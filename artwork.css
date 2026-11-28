@@ -318,3 +318,8 @@ dialog.show-pop.is-closing::backdrop { background-color: rgba(18, 18, 18, 0); }
    is ready. Thin, but a step taller than the 6px strip on the card. */
 .opening-band { height: 14px; background: linear-gradient(90deg, #81c2ed 0 22%, #f3c7b4 22% 28%, #eea77e 28% 39%, #e1dddf 39% 45%, #b1a66e 45% 62%, #465b54 62% 72%, #73c9f3 72% 100%); }
 @media (max-width: 559px) { .opening-band { height: 10px; } }
+
+/* Featured work inside the three-column grid (site.js): two columns wide, whole, caption under it at the left. */
+.works.masonry > .work-featured.in-grid { display: block; }
+.works.masonry > .work-featured.in-grid img { width: 100%; height: auto; max-width: 100%; max-height: none; object-fit: initial; }
+.works.masonry > .work-featured.in-grid figcaption { padding-top: 14px; padding-bottom: 0; }

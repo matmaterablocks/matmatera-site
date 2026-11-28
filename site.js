@@ -668,6 +668,13 @@
   if (!lists.length) return;
   function px(v) { return parseFloat(v) || 0; }
   function layout(list) {
+    // Three columns: the section's featured work moves into the grid and spans the first two columns, so
+    // the third column carries on beside it. Fewer columns: it goes back above the grid at full width.
+    var sec = list.closest ? list.closest('section') : null;
+    var home = sec && sec.querySelector('.featured');
+    var feat = sec && sec.querySelector('.work-featured');
+    if (feat && home && feat.parentNode === list) { home.appendChild(feat); }
+    if (feat) { feat.style.width = feat.style.transform = ''; feat.classList.remove('in-grid'); }
     list.classList.remove('masonry');
     list.style.height = '';
     var items = Array.prototype.filter.call(list.children, function (n) { return n.classList.contains('work') && !n.hidden; });
@@ -684,6 +691,14 @@
     var hs = items.map(function (n) { return n.getBoundingClientRect().height; });
     var bottoms = [];
     for (var c = 0; c < cols; c++) bottoms.push(0);
+    if (feat && home && cols >= 3) {
+      list.insertBefore(feat, list.firstChild);
+      feat.classList.add('in-grid');
+      feat.style.width = (colW * 2 + colGap) + 'px';
+      feat.style.transform = 'translate(0px,0px)';
+      var fh = feat.getBoundingClientRect().height + rowGap;
+      bottoms[0] = bottoms[1] = fh;
+    }
     items.forEach(function (n, i) {
       var best = 0;
       for (var c = 1; c < cols; c++) if (bottoms[c] < bottoms[best] - 1) best = c;
