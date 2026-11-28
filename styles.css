@@ -69,6 +69,7 @@ main { padding-bottom: 96px; }
 /* Artwork grid: every image keeps its own proportions, captions sit under it */
 .works { display: grid; grid-template-columns: 1fr; gap: 48px 32px; align-items: start; }
 @media (min-width: 560px) { .works { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 768px) { .works { grid-template-columns: repeat(3, 1fr); } }
 @media (min-width: 960px) { .works { grid-template-columns: repeat(3, 1fr); gap: 64px 40px; } }
 .work a.zoom { display: block; cursor: zoom-in; }
 .work img { width: 100%; max-width: min(100%, var(--w, 100%)); }  /* --w is the file's own width, so no image is enlarged */

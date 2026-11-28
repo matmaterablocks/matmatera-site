@@ -227,7 +227,7 @@ dialog.show-pop.is-closing::backdrop { background-color: rgba(18, 18, 18, 0); }
 .works { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .works > .work { grid-column: span 2; }
 .works > .work:nth-child(2n+1):last-child { grid-column: 2 / span 2; }
-@media (min-width: 960px) {
+@media (min-width: 768px) {
   .works { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .works > .work:nth-child(2n+1):last-child { grid-column: span 2; }
   .works > .work:nth-child(3n+1):last-child { grid-column: 3 / span 2; }
