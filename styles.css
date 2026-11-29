@@ -298,3 +298,10 @@ dialog.view .view-close:hover svg { stroke-width: 2; }
 @media (min-width: 800px) { .view-close { top: calc(16px + env(safe-area-inset-top, 0px)); right: calc(24px + env(safe-area-inset-right, 0px)); } }
 @media (max-width: 699px), (max-width: 1099px) and (orientation: portrait) { .view-inner { padding-top: calc(60px + env(safe-area-inset-top, 0px)); padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); } }
 .view-main { overflow: visible; }
+
+/* Loading tone: while an artwork is still arriving (slow connections), its exact space is held by a flat
+   block of that painting's own dominant colour (--c, written by scripts/add_tones.py). Flat colour, no
+   shimmer or motion, per the house rules. site.js clears it once the picture has loaded, so letterboxed
+   images (the featured piece) never show a coloured edge. */
+.work img { background-color: var(--c, var(--rule)); }
+.work img.is-in { background-color: transparent; }

@@ -743,3 +743,13 @@
   if (now >= until) when.hidden = true;
   else if (now >= from) when.textContent = 'On view';
 })();
+
+// Loading tones: drop each artwork's colour block once its picture has arrived.
+(function () {
+  var imgs = document.querySelectorAll('.work img');
+  for (var i = 0; i < imgs.length; i++) (function (im) {
+    function done() { im.classList.add('is-in'); }
+    if (im.complete && im.naturalWidth) done();
+    else { im.addEventListener('load', done); }
+  })(imgs[i]);
+})();

@@ -47,6 +47,10 @@ jobs:
         run: |
           python scripts/make_thumbs.py
 
+      - name: Add loading colours for new images
+        run: |
+          python scripts/add_tones.py
+
       - name: Commit and push changes
         run: |
           if [ -n "$(git status --porcelain)" ]; then
