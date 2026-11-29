@@ -305,3 +305,6 @@ dialog.view .view-close:hover svg { stroke-width: 2; }
    images (the featured piece) never show a coloured edge. */
 .work img { background-color: var(--c, var(--rule)); }
 .work img.is-in { background-color: transparent; }
+/* Test mode, matmatera.com/?slow — pretends to be a slow connection so Mat can see the loading tones on his
+   phone. Each picture is held just outside its frame (only its colour shows) until site.js lets it in. */
+html.slow .work img:not(.shown) { object-position: -99999px 0; background-color: var(--c, var(--rule)); }

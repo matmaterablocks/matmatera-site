@@ -753,3 +753,12 @@
     else { im.addEventListener('load', done); }
   })(imgs[i]);
 })();
+
+// Test mode (?slow): let the pictures in one at a time over about eight seconds, like a slow connection.
+(function () {
+  if (!document.documentElement.classList.contains('slow')) return;
+  var imgs = document.querySelectorAll('.work img');
+  for (var i = 0; i < imgs.length; i++) (function (im, n) {
+    setTimeout(function () { im.classList.add('shown'); }, 1500 + n * 450 + Math.random() * 1500);
+  })(imgs[i], i);
+})();
