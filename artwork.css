@@ -315,8 +315,10 @@ dialog.show-pop.is-closing::backdrop { background-color: rgba(18, 18, 18, 0); }
 }
 
 /* Opening strip (Dec 3 2026): Mat's painted strip with see-through edges, full column width, sitting close
-   above the first section heading. The picture element swaps in the 10:1 phone cut under 960px. */
-.opening-strip img { display: block; width: 100%; height: auto; }
+   above the first section heading. Narrower screens crop its right side rather than shrinking it. */
+.opening-strip { container-type: inline-size; }
+/* 1160 wide -> 80 tall (the whole picture); 350 wide -> about 35 tall, showing the left two thirds. */
+.opening-strip img { display: block; width: 100%; height: calc(5.556cqw + 15.6px); max-height: 80px; object-fit: cover; object-position: left center; }
 .opening-strip + .section { padding-top: 20px; }
 @media (max-width: 559px) { .opening-strip + .section { padding-top: 14px; } }
 
