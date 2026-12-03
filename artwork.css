@@ -32,10 +32,10 @@ main:has(> .pair:last-child) { padding-bottom: 0; }
 main > .pair:last-child { position: relative; margin-top: 120px; padding: 86px 0 112px; color: var(--band-ink); }
 main > .pair:last-child::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: 50%; width: 100vw; transform: translateX(-50%); background: var(--band); }
 main > .pair:last-child::after { content: ""; position: absolute; top: 0; left: 50%; width: 100vw; height: 8px; transform: translateX(-50%);
-  background: linear-gradient(90deg, #81c2ed 0 22%, #f3c7b4 22% 28%, #eea77e 28% 39%, #e1dddf 39% 45%, #b1a66e 45% 62%, #465b54 62% 72%, #73c9f3 72% 100%); }
+  background: linear-gradient(90deg, #9cc6e2 0 18%, #f4ab9f 18% 26%, #e0522a 26% 42%, #ec98a2 42% 50%, #d9773e 50% 56%, #b3b867 56% 70%, #8fd3c9 70% 78%, #73c9f3 78% 100%); }
 main > .pair:last-child p { font-size: 1.125rem; line-height: 1.45; color: var(--band-soft); }
 main > .pair:last-child .act { color: var(--band-ink); font-size: 1.125rem; }
-main > .pair:last-child :focus-visible { outline-color: #eea77e; }
+main > .pair:last-child :focus-visible { outline-color: #f4ab9f; }
 @media (min-width: 800px) { main > .pair:last-child { padding: 104px 0 136px; } }
 
 /* Tighter space between Artwork sections now that the Top links are gone (Top floats bottom right instead). */
@@ -87,23 +87,23 @@ html { touch-action: pan-x pan-y; }
 .show-line[hidden] { display: none; }
 .show-line a { display: block; max-width: var(--max); margin: 0 auto; padding: 11px var(--pad) 10px; text-decoration: none; }
 .show-line a:hover .show-what { text-decoration: underline; text-underline-offset: .18em; }
-.show-line .show-k { color: #eea77e; font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; margin-right: 8px; }
+.show-line .show-k { color: #f4ab9f; font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; margin-right: 8px; }
 .show-line .show-what::after { content: "\00a0\2192"; }
-.show-line :focus-visible, .show-line a:focus-visible { outline-color: #eea77e; outline-offset: -4px; }
+.show-line :focus-visible, .show-line a:focus-visible { outline-color: #f4ab9f; outline-offset: -4px; }
 
 /* The show card: opens over the artwork on a first visit. Same deep blue block and swatch strip as before. */
 dialog.show-pop { width: min(26rem, calc(100vw - 32px)); max-height: calc(100dvh - 32px); margin: auto; padding: 0; border: 0; background: none; color: var(--band-ink); overflow: auto; }
 dialog.show-pop::backdrop { background: rgba(18, 18, 18, .62); }
 .show-card { position: relative; padding: 40px 32px 28px; background: var(--card); }
 .show-card::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 6px;
-  background: linear-gradient(90deg, #81c2ed 0 22%, #f3c7b4 22% 28%, #eea77e 28% 39%, #e1dddf 39% 45%, #b1a66e 45% 62%, #465b54 62% 72%, #73c9f3 72% 100%); }
-.show-card h2 { color: #eea77e; font-size: .8125rem; letter-spacing: .14em; text-transform: uppercase; padding-bottom: 14px; }
+  background: linear-gradient(90deg, #9cc6e2 0 18%, #f4ab9f 18% 26%, #e0522a 26% 42%, #ec98a2 42% 50%, #d9773e 50% 56%, #b3b867 56% 70%, #8fd3c9 70% 78%, #73c9f3 78% 100%); }
+.show-card h2 { color: #f4ab9f; font-size: .8125rem; letter-spacing: .14em; text-transform: uppercase; padding-bottom: 14px; }
 .show-card p { color: var(--band-soft); }
 .show-card .show-title { color: var(--band-ink); font-size: 2rem; line-height: 1.1; letter-spacing: -.015em; padding-bottom: 12px; }
 .show-card .show-place { color: var(--band-ink); font-size: 1.125rem; }
 .show-card .show-facts { display: grid; gap: 12px; margin: 18px 0 6px; padding-top: 16px; border-top: 1px solid rgba(244, 238, 227, .24); }
 .show-card .show-facts div { display: grid; gap: 2px; }
-.show-card .show-facts dt { color: #eea77e; font-size: .8125rem; letter-spacing: .12em; text-transform: uppercase; }
+.show-card .show-facts dt { color: #f4ab9f; font-size: .8125rem; letter-spacing: .12em; text-transform: uppercase; }
 .show-card .show-facts dd { color: var(--band-ink); }
 .show-links { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-top: 14px; }
 .show-links a { color: var(--band-ink); padding: 10px 0; }
@@ -117,7 +117,7 @@ dialog.show-pop::backdrop { background: rgba(18, 18, 18, .62); }
 .show-close svg { width: 36px; height: 36px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: square; }
 .show-close:hover circle { fill: var(--band-ink); }
 .show-close:hover path { stroke: var(--card); }
-.show-card :focus-visible { outline-color: #eea77e; }
+.show-card :focus-visible { outline-color: #f4ab9f; }
 .show-card:focus { outline: none; }
 /* Closing: the words fade, the dimming lifts, and the blue card folds into the top line (site.js). */
 dialog.show-pop::backdrop { transition: background-color .5s ease .1s; }
@@ -140,7 +140,7 @@ dialog.show-pop.is-closing::backdrop { background-color: rgba(18, 18, 18, 0); }
 :root { --strip-h: 34px; }
 .show-line { position: sticky; top: 0; z-index: 4; height: var(--strip-h); overflow: hidden; background: var(--strip); font-size: .8125rem; line-height: 1; }
 .show-line a { display: flex; align-items: center; height: 100%; padding: 0 var(--pad); white-space: nowrap; }
-.show-line .show-k { flex: none; color: #eea77e; font-size: .6875rem; letter-spacing: .14em; text-transform: uppercase; margin: 0 4px 0 -6px; padding: 3px 6px; }
+.show-line .show-k { flex: none; color: #f4ab9f; font-size: .6875rem; letter-spacing: .14em; text-transform: uppercase; margin: 0 4px 0 -6px; padding: 3px 6px; }
 :root[data-theme="dark"] .show-line .show-k { color: #dfa17f; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .show-line .show-k { color: #dfa17f; } }
 .show-line .show-more { display: flex; align-items: center; min-width: 0; overflow: hidden; color: #d6dde0; }
@@ -331,7 +331,7 @@ dialog.show-pop.is-closing::backdrop { background-color: rgba(18, 18, 18, 0); }
 
 /* Opening band (Nov 26 2026): the show card's color strip, used under the links until Mat's own opening image
    is ready. Thin, but a step taller than the 6px strip on the card. */
-.opening-band { height: 14px; background: linear-gradient(90deg, #81c2ed 0 22%, #f3c7b4 22% 28%, #eea77e 28% 39%, #e1dddf 39% 45%, #b1a66e 45% 62%, #465b54 62% 72%, #73c9f3 72% 100%); }
+.opening-band { height: 14px; background: linear-gradient(90deg, #9cc6e2 0 18%, #f4ab9f 18% 26%, #e0522a 26% 42%, #ec98a2 42% 50%, #d9773e 50% 56%, #b3b867 56% 70%, #8fd3c9 70% 78%, #73c9f3 78% 100%); }
 @media (max-width: 559px) { .opening-band { height: 10px; } }
 
 /* Featured work inside the three-column grid (site.js): two columns wide, whole, caption under it at the left. */
