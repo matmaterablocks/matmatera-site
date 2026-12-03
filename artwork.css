@@ -317,10 +317,15 @@ dialog.show-pop.is-closing::backdrop { background-color: rgba(18, 18, 18, 0); }
 /* Opening strip (Dec 3 2026): Mat's painted strip with see-through edges, sitting close
    above the first section heading. Narrower screens crop its right side rather than shrinking it. */
 /* Full width: breaks out of the content column to the window edges (body clips the sideways overflow).
-   1160px and wider: the whole picture, height growing with the window (14.5:1). Narrower: a little shorter
-   and cropped on the right, about 390x37 on a phone. */
-.opening-strip { width: 100vw; margin-left: calc(50% - 50vw); }
-.opening-strip img { display: block; width: 100%; height: max(calc(100vw / 14.46), calc(5.556vw + 15.6px)); object-fit: cover; object-position: left center; }
+   Height: 80px from 1160px wide up (wider screens show a middle slice of the painting, cropped top and bottom);
+   narrower screens get a little shorter and crop the painting's right side, about 37px tall on a phone.
+   The broken edges come from the mask, stretched to the box, so they are never cropped away. */
+.opening-strip { width: 100vw; margin-left: calc(50% - 50vw);
+  -webkit-mask: url(assets/opening/opening-edge-mask.png) 0 0 / 100% 100% no-repeat;
+          mask: url(assets/opening/opening-edge-mask.png) 0 0 / 100% 100% no-repeat; }
+.opening-strip img { display: block; width: 100%; height: min(80px, max(calc(100vw / 14.46), calc(5.556vw + 15.6px))); object-fit: cover; object-position: left 50%; }
+/* Wide screens: sit closer under the links. */
+@media (min-width: 960px) { .opening-strip { margin-top: -20px; } }
 .opening-strip + .section { padding-top: 20px; }
 @media (max-width: 559px) { .opening-strip + .section { padding-top: 14px; } }
 
