@@ -324,10 +324,10 @@ dialog.show-pop.is-closing::backdrop { background-color: rgba(18, 18, 18, 0); }
   -webkit-mask: url(assets/opening/opening-edge-mask.png) 0 0 / 100% 100% no-repeat;
           mask: url(assets/opening/opening-edge-mask.png) 0 0 / 100% 100% no-repeat; }
 .opening-strip img { display: block; width: 100%; height: min(80px, max(calc(100vw / 14.46), calc(5.556vw + 15.6px))); object-fit: cover; object-position: left 50%; }
-/* Wide screens: sit closer under the links. */
-@media (min-width: 960px) { .opening-strip { margin-top: -20px; } }
-.opening-strip + .section { padding-top: 20px; }
-@media (max-width: 559px) { .opening-strip + .section { padding-top: 14px; } }
+/* Snug under the links at every width: the header drops its bottom margin on pages with the strip, and the
+   first section heading comes up close underneath. */
+#main > .opening-strip + section.section { padding-top: 24px; }
+@media (max-width: 559px) { #main > .opening-strip + section.section { padding-top: 16px; } }
 
 /* Opening band (Nov 26 2026): the show card's color strip, used under the links until Mat's own opening image
    is ready. Thin, but a step taller than the 6px strip on the card. */
@@ -338,3 +338,11 @@ dialog.show-pop.is-closing::backdrop { background-color: rgba(18, 18, 18, 0); }
 .works.masonry > .work-featured.in-grid { display: block; }
 .works.masonry > .work-featured.in-grid img { width: 100%; height: auto; max-width: 100%; max-height: none; object-fit: initial; }
 .works.masonry > .work-featured.in-grid figcaption { padding-top: 14px; padding-bottom: 0; }
+
+/* Header with the opening strip (Dec 3 2026): no gap between the links and the strip at any width. */
+body:has(.opening-strip) .site-head:has(.nav-art) { margin-bottom: 0; }
+
+/* Name (Dec 3 2026): stands out from the links like a title, a step below the section headings in size,
+   a little heavier, with gentle spacing. */
+.site-name { font-size: 1.625rem; font-weight: 500; letter-spacing: .025em; line-height: 1.15; }
+@media (max-width: 559px) { .site-name { font-size: 1.375rem; } }
