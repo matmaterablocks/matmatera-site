@@ -314,11 +314,13 @@ dialog.show-pop.is-closing::backdrop { background-color: rgba(18, 18, 18, 0); }
   .work-featured figcaption { flex: 1 0 200px; padding-top: 14px; padding-bottom: 2px; }
 }
 
-/* Opening strip (Dec 3 2026): Mat's painted strip with see-through edges, full column width, sitting close
+/* Opening strip (Dec 3 2026): Mat's painted strip with see-through edges, sitting close
    above the first section heading. Narrower screens crop its right side rather than shrinking it. */
-.opening-strip { container-type: inline-size; }
-/* 1160 wide -> 80 tall (the whole picture); 350 wide -> about 35 tall, showing the left two thirds. */
-.opening-strip img { display: block; width: 100%; height: calc(5.556cqw + 15.6px); max-height: 80px; object-fit: cover; object-position: left center; }
+/* Full width: breaks out of the content column to the window edges (body clips the sideways overflow).
+   1160px and wider: the whole picture, height growing with the window (14.5:1). Narrower: a little shorter
+   and cropped on the right, about 390x37 on a phone. */
+.opening-strip { width: 100vw; margin-left: calc(50% - 50vw); }
+.opening-strip img { display: block; width: 100%; height: max(calc(100vw / 14.46), calc(5.556vw + 15.6px)); object-fit: cover; object-position: left center; }
 .opening-strip + .section { padding-top: 20px; }
 @media (max-width: 559px) { .opening-strip + .section { padding-top: 14px; } }
 
