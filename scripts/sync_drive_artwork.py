@@ -298,7 +298,7 @@ def insert_into_artwork_html(figure_html: str, section_id: str) -> bool:
     content = ARTWORK_HTML.read_text(encoding="utf-8")
 
     # Match section and its inner <div class="works">
-    pattern = rf'(<section\b[^>]*\bid=["\']{re.escape(section_id)}["\'][^>]*>[\s\S]*?<div class="works">)(\s*)'
+    pattern = rf'(<section\b[^>]*\bid=["\']{re.escape(section_id)}["\'][^>]*>[\s\S]*?\n<div class="works">)(\s*)'
     match = re.search(pattern, content)
     if not match:
         print(f"[Error] Could not find <div class=\"works\"> inside section id '{section_id}' in artwork.html.")
@@ -318,11 +318,11 @@ def insert_into_index_html(figure_html: str) -> bool:
 
     content = INDEX_HTML.read_text(encoding="utf-8")
 
-    pattern = r'(<section\b[^>]*aria-labelledby=["\']paintings["\'][^>]*>[\s\S]*?<div class="works">)(\s*)'
+    pattern = r'(<section\b[^>]*aria-labelledby=["\']paintings["\'][^>]*>[\s\S]*?\n<div class="works">)(\s*)'
     match = re.search(pattern, content)
     if not match:
         # Fallback search for section with Paintings heading
-        pattern = r'(<h2\b[^>]*id=["\']paintings["\'][^>]*>[\s\S]*?<div class="works">)(\s*)'
+        pattern = r'(<h2\b[^>]*id=["\']paintings["\'][^>]*>[\s\S]*?\n<div class="works">)(\s*)'
         match = re.search(pattern, content)
         if not match:
             print("[Error] Could not find Paintings <div class=\"works\"> in index.html.")
