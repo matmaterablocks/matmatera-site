@@ -1,26 +1,18 @@
-/* Info page only. The one page that is all reading, so it takes its color from a painting:
-   the warm ground, blue-black ink, burnt peach and deep cloth blue all come from Peach Drops.
+/* Info page only (Dec 4 2026): same wall, header and palette as the Artwork page (artwork.css loads first and
+   supplies the ink, grey, accent and the exhibition bar, name, links and painted strip). The cream ground is gone;
+   the deep blue band and swatch strip at the bottom match the Artwork page's. Peach Drops stays as a detail.
    Still hard edges: no rounded corners, shadows or gradients. */
 :root {
-  --bg: #f4eee3;          /* warm ground, not white */
-  --ink: #1d3341;         /* blue-black from the shadows */
-  --grey: #4a5760;        /* 6.4:1 on the ground */
-  --rule: #d9cebd;
-  --accent: #b5512a;      /* burnt peach, for large type only */
-  --tint: #f5dccc;        /* pale peach behind the upcoming show */
-  --band: #1d4155;        /* the deep blue of the cloth */
+  --tint: #fbefe8;        /* upcoming show: a pale wash of the burnt peach on the white wall */
+  --cband: var(--band);   /* contact band: deep blue, like the bottom of the Artwork page */
   --band-ink: #f4eee3;
   --band-soft: #c9d5d9;
-  --field-bg: #f4eee3;
-  --field-ink: #1d3341;
   --peach: #f4ab9f;
 }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #13222c; --ink: #f1e9dc; --grey: #b8bfc0; --rule: #33505f; --accent: #f4ab9f; --tint: #2f2620;
-  --band: #1d4155; --band-ink: #f4eee3; --band-soft: #c9d5d9; --field-bg: #13222c; --field-ink: #f1e9dc; } }
-:root[data-theme="dark"] {
-  --bg: #13222c; --ink: #f1e9dc; --grey: #b8bfc0; --rule: #33505f; --accent: #f4ab9f; --tint: #2f2620;
-  --band: #1d4155; --band-ink: #f4eee3; --band-soft: #c9d5d9; --field-bg: #13222c; --field-ink: #f1e9dc; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --tint: var(--panel); --cband: var(--panel); } }
+:root[data-theme="dark"] { --tint: var(--panel); --cband: var(--panel); }
+/* Info is all reading, so pinch-zoom stays on here (the Artwork page turns it off for the grid). */
+html { touch-action: auto; }
 
 /* Full-bleed blocks break out of the centered column. */
 .info-hero, .info-contact { width: 100vw; margin-left: calc(50% - 50vw); }
@@ -28,8 +20,9 @@
 /* Opening: a big detail of the painting, cut off at the edge of the screen, beside a few lines set large. */
 .info-hero { display: grid; grid-template-columns: var(--pad) minmax(0, 1fr) var(--pad); row-gap: 36px; }
 .info-detail, .info-intro { grid-column: 1 / -1; }
-.info-detail a.zoom { display: block; cursor: zoom-in; }
-.info-detail img { width: 100%; height: min(64vh, 560px); object-fit: cover; object-position: 50% 32%; }
+.info-detail a.zoom { display: block; overflow: hidden; cursor: zoom-in; }
+/* Always a detail (Mat, Dec 4 2026): enlarged into the candies and the lettering on the tin; a click opens the whole painting. */
+.info-detail img { width: 100%; height: min(56vh, 460px); object-fit: cover; object-position: 50% 34%; transform: scale(1.4); transform-origin: 46% 38%; }
 .info-detail figcaption { padding: 10px var(--pad) 0; font-size: .875rem; color: var(--grey); }
 .info-intro { grid-column: 2; }
 .info-kicker { font-size: .875rem; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); padding-bottom: 20px; }
@@ -47,7 +40,7 @@
   }
   .info-intro { grid-column: 2; grid-row: 1; padding-bottom: 40px; }
   .info-detail { grid-column: 4 / -1; grid-row: 1; }
-  .info-detail img { height: min(calc(100vh - 150px), 860px); min-height: 560px; object-position: 46% 30%; }
+  .info-detail img { height: min(calc(100vh - 220px), 700px); min-height: 480px; object-position: 46% 30%; }
   .info-detail figcaption { padding-left: 0; }
 }
 
@@ -78,7 +71,7 @@
 
 /* Contact: the deep blue of the cloth, full width down to the footer, opened by a strip of the painting's colors. */
 main:has(.info-contact) { padding-bottom: 0; }
-.info-contact { position: relative; margin-top: 120px; background: var(--band); color: var(--band-ink); }
+.info-contact { position: relative; margin-top: 120px; background: var(--cband); color: var(--band-ink); }
 .chips { display: flex; height: 8px; }
 .chips span { flex: 1; }
 .chips span:nth-child(1) { flex: 18; background: #9cc6e2; }
@@ -122,3 +115,8 @@ main:has(.info-contact) { padding-bottom: 0; }
   .contact-prints { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 40px; align-items: center; }
   .prints-qr { width: 260px; }
 }
+
+/* Under the painted strip: the same gap the Artwork page leaves above its first heading. */
+#main > .opening-strip + .info-hero { padding-top: 24px; }
+@media (max-width: 559px) { #main > .opening-strip + .info-hero { padding-top: 16px; } }
+@media (min-width: 960px) { #main > .opening-strip + .info-hero { padding-top: 32px; } }

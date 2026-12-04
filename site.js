@@ -537,7 +537,7 @@
 
 /* Artwork page: block Safari's page pinch-zoom on the grid (the large view has its own zoom). */
 (function () {
-  if (!document.querySelector('.nav-art')) return;
+  if (!document.querySelector('#main[data-see-all]')) return;
   ['gesturestart', 'gesturechange'].forEach(function (t) {
     document.addEventListener(t, function (e) {
       if (!(e.target.closest && e.target.closest('dialog.view'))) e.preventDefault();
@@ -551,7 +551,12 @@
 (function () {
   var pop = document.getElementById('show');
   var line = document.querySelector('.show-line');
-  if (!pop) return;
+  // Other pages (Info) carry the same bar as a plain link to the card on the front page; it goes after the show too.
+  if (!pop) {
+    var end = line && Date.parse(line.getAttribute('data-until') || '');
+    if (end && Date.now() >= end) line.hidden = true;
+    return;
+  }
   var until = Date.parse(pop.getAttribute('data-until') || '');
   if (until && Date.now() >= until) {
     if (line) line.hidden = true;
@@ -723,7 +728,7 @@
    scrolls back to the top instead of reloading. */
 (function () {
   var name = document.querySelector('a.site-name');
-  if (!name || !document.querySelector('.nav-art')) return;
+  if (!name || !document.querySelector('#main[data-see-all]')) return;
   name.addEventListener('click', function (e) {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
     e.preventDefault();
