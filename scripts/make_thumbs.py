@@ -72,7 +72,7 @@ def rewrite_page(path: Path, has_thumb: set) -> int:
             return f'<img src="{src}"{rest}>'
         width = int(re.search(r'width="(\d+)"', rest).group(1))
         # The Home lead image is the first one in .lead
-        lead = 'loading="lazy"' not in rest and path.name == "index.html"
+        lead = 'loading="lazy"' not in rest
         count += 1
         return f'<img src="{src}"{srcset_attrs(src, width, has_thumb[src], lead)}{rest}>'
 
