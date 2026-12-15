@@ -183,9 +183,10 @@
     }
     function groupFor(a) {
       var sec = secOf(a);
+      // in page order as it is now ("Show more" moves the works it opens to the end of their grid)
       return zooms.filter(function (z) {
         return secOf(z) === sec && !(z.closest && z.closest('[hidden]'));
-      });
+      }).sort(function (x, y) { return x.compareDocumentPosition(y) & 4 ? -1 : 1; });
     }
 
     var at = 0, startAt = 0;
@@ -591,7 +592,8 @@
     if (starred.length) rest = works.filter(function (w) { return !w.hasAttribute('data-star'); });
     else if (limit && works.length > limit) rest = works.slice(first);
     if (!rest || !rest.length) return;
-    rest.forEach(function (w) { w.hidden = true; });
+    // the rest wait at the end of the grid, so "Show more" opens them below the starred works
+    rest.forEach(function (w) { w.hidden = true; grid.appendChild(w); });
     var more = document.createElement('button');
     more.type = 'button';
     more.className = 'more-works';
