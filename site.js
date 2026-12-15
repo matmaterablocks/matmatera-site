@@ -4,8 +4,10 @@
    Still Life, Figure), each a mix of every medium. A work's subject is data-subject on its <figure>, set from
    Mat's picking page. The subject sections are copies of the works, made here before everything else runs, so
    the large view, "See all", the masonry and the section bar treat them like any section. A work with no
-   data-subject yet (new from the Drive sync) goes under "More work". The choice lasts for the visit and is in
-   the address (?by=subject). Without JavaScript the page stays by medium. To turn it off, delete this block. */
+   data-subject yet (new from the Drive sync) goes under "More work". Order in a subject: data-subj-pos (from the
+   picking page, via scripts/apply_picks.py) where set, works without one first; with none set, works are taken in
+   turn from each medium. data-subj-top puts a work in the subject's big top spot. The choice lasts for the visit
+   and is in the address (?by=subject). Without JavaScript the page stays by medium. To turn it off, delete this block. */
 (function () {
   var main = document.getElementById('main');
   var nav = document.querySelector('.nav-art');
@@ -16,6 +18,8 @@
   // the grid picture size, for copies of a section's large featured work
   var gridImg = main.querySelector('.works > .work img[sizes]');
   var gridSizes = gridImg ? gridImg.getAttribute('sizes') : null;
+  var featImg = main.querySelector('.featured .work-featured img[sizes]');
+  var featSizes = featImg ? featImg.getAttribute('sizes') : null;
   // each medium's works in page order (its featured work first); subjects take them in turn from each medium,
   // so a subject opens with a mix rather than all its paintings first
   var queues = mediums.map(function (s) { return Array.prototype.slice.call(s.querySelectorAll('figure.work')); });
@@ -36,22 +40,35 @@
       lists.forEach(function (l) { if (i < l.length) { picks.push(l[i]); more = true; } });
     }
     if (!picks.length) return;
+    // Mat's own order, where he has set one (stable: works with no position keep their turn order, first)
+    var pos = function (f) { var v = f.getAttribute('data-subj-pos'); return v === null ? -1 : +v; };
+    if (picks.some(function (f) { return pos(f) >= 0; })) {
+      picks = picks.map(function (f, i) { return [f, i]; })
+        .sort(function (a, b) { return (pos(a[0]) - pos(b[0])) || (a[1] - b[1]); })
+        .map(function (x) { return x[0]; });
+    }
+    var top = null;
+    picks = picks.filter(function (f) { if (!top && f.hasAttribute('data-subj-top')) { top = f; return false; } return true; });
     var sec = document.createElement('section');
     sec.className = 'section subj subj-' + id;
     sec.id = id;
     sec.setAttribute('aria-labelledby', id + '-h');
     sec.hidden = true;
-    sec.innerHTML = '<div class="section-head"><h2 id="' + id + '-h"></h2></div><div class="works"></div>';
+    sec.innerHTML = '<div class="section-head"><h2 id="' + id + '-h"></h2></div><div class="featured"></div><div class="works"></div>';
     sec.querySelector('h2').textContent = x[1];
     var grid = sec.querySelector('.works');
-    picks.forEach(function (f) {
+    function copy(f, big) {
       var c = f.cloneNode(true);
       c.classList.remove('work-featured', 'in-grid');
+      if (big) c.classList.add('work-featured');
       c.removeAttribute('style');
       var im = c.querySelector('img');
-      if (im && gridSizes) im.setAttribute('sizes', gridSizes);
-      grid.appendChild(c);
-    });
+      if (im && (big ? featSizes : gridSizes)) im.setAttribute('sizes', big ? featSizes : gridSizes);
+      if (im && big) im.removeAttribute('loading');
+      return c;
+    }
+    if (top) sec.querySelector('.featured').appendChild(copy(top, true));
+    picks.forEach(function (f) { grid.appendChild(copy(f, false)); });
     after.parentNode.insertBefore(sec, after.nextSibling);
     after = sec;
     subjects.push(sec);
