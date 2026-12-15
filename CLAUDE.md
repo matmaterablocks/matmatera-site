@@ -1,0 +1,72 @@
+# CLAUDE.md — matmatera.com
+
+This is Mat Matera's art portfolio: a static site (HTML, CSS, JS) with no build step. It's live at matmatera.com. This repo is the source of truth. The old Claude artifact "Website rebuild takeover" is only a reference now. Read `README.md` for the file layout and `ANTIGRAVITY.md` for the Drive sync pipeline. This file covers how to work here and the design decisions Mat has already made.
+
+Mat is a painter and a principal interaction designer. He's not a developer, and he often works from his phone (a folding Pixel). Explain changes in plain terms: what changed on the page, not which lines of code.
+
+## Every session
+
+1. **`git pull origin main` before editing.** The Drive sync commits to `main` every hour.
+2. After editing any `.css` or `.js` file, **run `python3 scripts/bust_cache.py`** before committing.
+3. **Commit and push to `main`.** Each push deploys live through Cloudflare Pages within a minute or two. Mat prefers changes made on the live site so he can test them on his phone. Don't keep a separate prototype unless he asks for one.
+4. Before saying a change is done, check the page at phone width and desktop width, and in light and dark mode.
+5. If a Drive-sync commit doesn't show up live, any small commit to `main` triggers a fresh deploy.
+
+## Working with Mat
+
+- If a planned approach fails, stop and ask before switching to a different method.
+- If there's a quicker or cheaper way to do what he asked, mention it briefly and let him choose.
+- For anything visual and uncertain, offer a couple of options or make it easy to undo.
+- Keep hosting and storage at $0/month: Cloudflare Pages, free GitHub, GitHub Actions within the free minutes.
+- Don't take down or delete the old Netlify project or the local `D:\PortfolioWebsite` copy. They're kept as references for a future design-work portfolio.
+
+## What the site is for
+
+- The site is about **his painting and drawing**. Visitors should see the work and be able to buy originals (by email inquiry, shown as price on request) or prints (on Etsy). His design career comes second.
+- Keep it **simple and professional, with no AI design clichés**: no pill badges, no labeled metadata fields, no gratuitous gradients or floating widgets.
+- There's no Home page. The Artwork page (`index.html`) is the front page. The top menu is: the section links, **Prints** and **Info**. The "Mat Matera" name in the header always links back to the artwork page.
+
+## Artwork sections
+
+| Nav / heading | Section id in `index.html` | Image folder |
+|---|---|---|
+| Paintings | `#oils` | `assets/paintings/` |
+| Digital | `#digital` | `assets/digital/` |
+| Pastels | `#pastels` | `assets/pastels/` |
+| Drawings | `#charcoal` | `assets/drawings/` |
+
+- Sections are organized by medium, never by year.
+- **Adding art:** Mat drops images, usually from his phone, into the Drive folder `matmatera-incoming`, in the subfolder for the section (Paintings, Pastels, Drawings, Digital). The **file name becomes the title**, so no note file is needed. The hourly workflow (`.github/workflows/publish-art.yml`) publishes them. It can also be run by hand from GitHub Actions (`workflow_dispatch`).
+- Medium labels: every pastel is just **"Oil pastel"**. The Self-Portrait is **"Charcoal"**. The figure studies are mostly pencil; only Figure Study 3 (the seated figure from behind) is charcoal.
+- Titles: the site's existing titles beat Drive file names. Figure Study 1–6 are numbered in page order "for now", which is an exception Mat chose. Don't start new numbered series without asking, because removing one leaves a gap. `ANTIGRAVITY.md` still says "never number"; Mat's newer choice for the figure studies wins.
+- **Sold originals** get `data-sold="1"` on the `.zoom` link, which shows "Original sold". Where a print exists, add `data-print="<Etsy listing URL>"`, which shows "Print available" and a "Buy a print" link in the large view. Sold: Calvin Theater, Joe's Pizza, Downtown, Northampton Panorama, Dad's Shed.
+- **Featured piece:** "Hiding" (the donuts painting, oil on wood) sits in the `.featured` slot at the top of Paintings. The Drive sync never touches that slot.
+- Northampton Panorama also appears as a decorative band at the top, inside the content column. It stays a normal work in Paintings too; the band must not replace it.
+
+## Layout decisions already made
+
+- Gallery-grey light-mode wall **`#F2F2F0`** (not pure white), plus a dark mode.
+- The section bar sticks to the top while scrolling. On phone widths only, it has an up arrow back to the top. No floating Top or Etsy buttons.
+- Masonry grid: two columns on phones (folded Pixel), three when the Pixel is opened or held in landscape. At three-column widths the featured piece spans two columns, with other works stacked in the third column beside it.
+- Sections over about 20 pieces show the first 6 plus a "See all" link to a page for that section.
+- No page pinch-zoom on the Artwork page; zoom happens only in the large view.
+- Large view: picture full width with no top gap. Small images may stretch. Previous, Next and Close stay fixed on top of the picture and flip light or dark to stand out from it. No "ask about this painting" link.
+- The Prints link in the top menu shows a small pop-up saying the visitor is leaving for Etsy (shop: etsy.com/shop/MatMateraArt).
+- Each artwork's space shows its own colour while loading (`--c`, added by `scripts/add_tones.py`). `matmatera.com/?slow` simulates a slow connection so Mat can check it on his phone.
+- Colour stripes (exhibition pop-up, bottom band, Info page) match the painted opening strip in lighter tints: warm middle, cool light-blue ends, a touch of saturated red, the original saturated blue as the last rectangle. Pop-up label text uses the stripe's light coral.
+
+## Info page
+
+- One page for About and Contact. Its header matches the Artwork page's, and its colours match the Artwork palette (no cream background).
+- Contact is an email link (matmatera@gmail.com). There's no form.
+- The exhibition list is titled "Selected Exhibitions & Collections" and is set like an artist's CV.
+
+## Exhibition pop-up
+
+- `<dialog id="show">` in `index.html` announces the current show (now: Think Small at Bromfield Gallery). It's opened from a slim bar at the top, not automatically. Its button reads "Back to Artwork →" and opens the "Hiding" large view.
+- Set `data-until` on the dialog when the show changes. It hides itself after that date.
+
+## Parked work
+
+- The **Design page** is not linked anywhere on the site until Mat says it's ready. Keep it intact. The material that was taken off it (the Lexia ELD description and last two images, and the GSN Casino Unity story and its video link) is saved in the "Website rebuild takeover" artifact at `project/art-first/_source/src/parked/design-parked.html`.
+- When Design comes back, it gets its own page in the top menu, kept distinct from Artwork.
