@@ -17,12 +17,16 @@
   --ink: #e9e5dd; --grey: #aebbc1; --accent: #dfa17f; --r-oils: #dfa17f; --r-pastels: #81c2ed; --r-charcoal: #e1dddf; --r-digital: #b1a66e; }
 
 /* Section heads: larger names over a thick rule in a color taken from the paintings, one per medium. */
-:is(#oils, #pastels, #charcoal, #digital) > .section-head { border-bottom: 2px solid var(--rule-c, var(--ink)); padding-bottom: 14px; }
-:is(#oils, #pastels, #charcoal, #digital) > .section-head h2 { font-size: 1.75rem; letter-spacing: -.01em; line-height: 1.1; }
+:is(#oils, #pastels, #charcoal, #digital, .subj) > .section-head { border-bottom: 2px solid var(--rule-c, var(--ink)); padding-bottom: 14px; }
+:is(#oils, #pastels, #charcoal, #digital, .subj) > .section-head h2 { font-size: 1.75rem; letter-spacing: -.01em; line-height: 1.1; }
 #oils { --rule-c: var(--r-oils); }
 #pastels { --rule-c: var(--r-pastels); }
 #charcoal { --rule-c: var(--r-charcoal); }
 #digital { --rule-c: var(--r-digital); }
+.subj-landscape { --rule-c: var(--r-oils); }
+.subj-still-life { --rule-c: var(--r-pastels); }
+.subj-figure { --rule-c: var(--r-charcoal); }
+.subj-more { --rule-c: var(--r-digital); }
 
 /* Header: the medium links pick up the accent on hover. */
 .nav-art a:hover { color: var(--accent); }
@@ -328,6 +332,9 @@ dialog.show-pop.is-closing::backdrop { background-color: rgba(18, 18, 18, 0); }
    first section heading comes up close underneath. */
 #main > .opening-strip + section.section { padding-top: 24px; }
 @media (max-width: 559px) { #main > .opening-strip + section.section { padding-top: 16px; } }
+/* in the view by subject, the first subject sits as close under the strip as Paintings does */
+#main > section.section.subj-first { padding-top: 24px; }
+@media (max-width: 559px) { #main > section.section.subj-first { padding-top: 16px; } }
 
 /* Opening band (Nov 26 2026): the show card's color strip, used under the links until Mat's own opening image
    is ready. Thin, but a step taller than the 6px strip on the card. */
@@ -346,3 +353,16 @@ body:has(.opening-strip) .site-head:has(.nav-art) { margin-bottom: 0; }
    a little heavier, with gentle spacing. */
 .site-name { font-size: 1.625rem; font-weight: 500; letter-spacing: .025em; line-height: 1.15; }
 @media (max-width: 559px) { .site-name { font-size: 1.375rem; } }
+
+/* View by subject (Dec 2026): the swap button at the start of the section links, in the links' own colour,
+   with a 40px tap area. It flips the row between Paintings, Digital, Pastels, Drawings and Landscape,
+   Still Life, Figure (site.js). */
+.nav-art [hidden], #main > .section[hidden] { display: none !important; }
+.view-swap { display: inline-grid; place-items: center; width: 40px; height: 40px; margin: 0 6px 0 -10px; align-self: center; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; vertical-align: middle; border-radius: 50%; }
+.view-swap svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: square; stroke-linejoin: miter; transition: transform .25s ease; }
+.view-swap:hover { color: var(--accent); }
+.view-swap:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.view-swap[aria-pressed="true"] svg { transform: scaleX(-1); }
+@media (max-width: 559px) { .view-swap { flex: none; margin: 0 -6px 0 -10px; } }
+@media (max-width: 369px) { .view-swap { width: 32px; margin-right: -4px; } }
+@media (prefers-reduced-motion: reduce) { .view-swap svg { transition: none; } }

@@ -1,4 +1,115 @@
 // matmatera.com. Everything here is an enhancement: pages read fully without it.
+/* Artwork page: view by subject (Dec 2026). A small swap button at the start of the section links turns the
+   artwork from sections by medium (Paintings, Digital, Pastels, Drawings) into sections by subject (Landscape,
+   Still Life, Figure), each a mix of every medium. A work's subject is data-subject on its <figure>, set from
+   Mat's picking page. The subject sections are copies of the works, made here before everything else runs, so
+   the large view, "See all", the masonry and the section bar treat them like any section. A work with no
+   data-subject yet (new from the Drive sync) goes under "More work". The choice lasts for the visit and is in
+   the address (?by=subject). Without JavaScript the page stays by medium. To turn it off, delete this block. */
+(function () {
+  var main = document.getElementById('main');
+  var nav = document.querySelector('.nav-art');
+  if (!main || !nav || !main.hasAttribute('data-see-all') || !main.querySelector('figure.work[data-subject]')) return;
+  var SUBJECTS = [['landscape', 'Landscape'], ['still-life', 'Still Life'], ['figure', 'Figure'], ['more', 'More work']];
+  var mediums = Array.prototype.slice.call(main.querySelectorAll(':scope > section.section[id]'));
+  var mediumLinks = Array.prototype.slice.call(nav.querySelectorAll('a[href^="#"]'));
+  // the grid picture size, for copies of a section's large featured work
+  var gridImg = main.querySelector('.works > .work img[sizes]');
+  var gridSizes = gridImg ? gridImg.getAttribute('sizes') : null;
+  // each medium's works in page order (its featured work first); subjects take them in turn from each medium,
+  // so a subject opens with a mix rather than all its paintings first
+  var queues = mediums.map(function (s) { return Array.prototype.slice.call(s.querySelectorAll('figure.work')); });
+  var known = SUBJECTS.map(function (x) { return x[0]; });
+  var after = mediums[mediums.length - 1];
+  var subjects = [], subjectLinks = [];
+  SUBJECTS.forEach(function (x) {
+    var id = x[0];
+    var lists = queues.map(function (q) {
+      return q.filter(function (f) {
+        var s = f.getAttribute('data-subject');
+        return id === 'more' ? known.indexOf(s) < 0 || s === 'more' : s === id;
+      });
+    });
+    var picks = [];
+    for (var i = 0, more = true; more; i++) {
+      more = false;
+      lists.forEach(function (l) { if (i < l.length) { picks.push(l[i]); more = true; } });
+    }
+    if (!picks.length) return;
+    var sec = document.createElement('section');
+    sec.className = 'section subj subj-' + id;
+    sec.id = id;
+    sec.setAttribute('aria-labelledby', id + '-h');
+    sec.hidden = true;
+    sec.innerHTML = '<div class="section-head"><h2 id="' + id + '-h"></h2></div><div class="works"></div>';
+    sec.querySelector('h2').textContent = x[1];
+    var grid = sec.querySelector('.works');
+    picks.forEach(function (f) {
+      var c = f.cloneNode(true);
+      c.classList.remove('work-featured', 'in-grid');
+      c.removeAttribute('style');
+      var im = c.querySelector('img');
+      if (im && gridSizes) im.setAttribute('sizes', gridSizes);
+      grid.appendChild(c);
+    });
+    after.parentNode.insertBefore(sec, after.nextSibling);
+    after = sec;
+    subjects.push(sec);
+    var a = document.createElement('a');
+    a.href = '#' + id;
+    a.textContent = x[1];
+    a.className = 'by-subject';
+    a.hidden = true;
+    nav.appendChild(a);
+    subjectLinks.push(a);
+  });
+  if (!subjects.length) return;
+  subjects[0].classList.add('subj-first');
+
+  var btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'view-swap';
+  btn.setAttribute('aria-label', 'View by subject');
+  btn.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 7h12M12.5 4l3 3-3 3M16.5 13h-12M7.5 10l-3 3 3 3"/></svg>';
+  nav.insertBefore(btn, nav.firstChild);
+
+  var root = document.documentElement;
+  var params = window.URLSearchParams ? new URLSearchParams(location.search) : null;
+  var only = params && params.get('section');
+  var onPage = !!only;
+
+  function set(bySubject, user) {
+    mediums.forEach(function (s) { s.hidden = bySubject; });
+    subjects.forEach(function (s) { s.hidden = !bySubject; });
+    mediumLinks.forEach(function (a) { a.hidden = bySubject; });
+    subjectLinks.forEach(function (a) { a.hidden = !bySubject; });
+    root.classList.toggle('by-subject', bySubject);
+    btn.setAttribute('aria-pressed', bySubject ? 'true' : 'false');
+    btn.title = bySubject ? 'View by medium' : 'View by subject';
+    try { sessionStorage.setItem('view-by', bySubject ? 'subject' : 'medium'); } catch (e) {}
+    if (!user) return;
+    if (history.replaceState) history.replaceState(null, '', location.pathname + (bySubject ? '?by=subject' : ''));
+    document.dispatchEvent(new CustomEvent('works-relayout'));
+    // stay at the start of the artwork if the visitor was further down
+    var first = bySubject ? subjects[0] : mediums[0];
+    var bar = parseFloat(getComputedStyle(root).getPropertyValue('--bar-h')) || 0;
+    if (first && first.getBoundingClientRect().top < 0) window.scrollTo(0, first.getBoundingClientRect().top + window.scrollY - bar - 8);
+  }
+
+  btn.addEventListener('click', function () {
+    var to = btn.getAttribute('aria-pressed') !== 'true';
+    // a "See all" page shows one section: swapping goes back to the whole artwork in the other view
+    if (onPage) { location.href = '/' + (to ? '?by=subject' : ''); return; }
+    set(to, true);
+  });
+
+  var want = false;
+  if (only) want = subjects.some(function (s) { return s.id === only; });
+  else if (params && params.get('by') === 'subject') want = true;
+  else { try { want = sessionStorage.getItem('view-by') === 'subject'; } catch (e) {} }
+  set(want, false);
+})();
+
 (function () {
   'use strict';
   function all(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
@@ -441,6 +552,7 @@
   if (page) {
     // One section on its own page.
     sections.forEach(function (s) { if (s !== page) s.hidden = true; });
+    page.hidden = false;
     document.documentElement.classList.add('section-page');
     var h2 = page.querySelector('h2');
     if (h2) document.title = h2.textContent + ' | Mat Matera';
@@ -606,7 +718,7 @@
   var go = pop.querySelector('.show-go');
   go.addEventListener('click', function (e) {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
-    var work = document.querySelector('a.zoom[href="' + go.getAttribute('data-work') + '"]');
+    var work = Array.prototype.filter.call(document.querySelectorAll('a.zoom[href="' + go.getAttribute('data-work') + '"]'), function (z) { return !z.closest('[hidden]'); })[0];
     if (!work) return;
     e.preventDefault();
     pop.close();
@@ -714,6 +826,7 @@
   }
   function all() { lists.forEach(layout); }
   all();
+  document.addEventListener('works-relayout', all);
   var lastW = window.innerWidth, t = 0;
   window.addEventListener('resize', function () {
     if (window.innerWidth === lastW) return;  // phones fire resize when the address bar slides
