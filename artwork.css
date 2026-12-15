@@ -9,12 +9,12 @@
   --band-ink: #f4eee3;
   --card: #1d4155;       /* show card: always solid deep blue (dark mode sets --band transparent) */
   --band-soft: #c9d5d9;
-  --r-oils: #b5512a; --r-pastels: #3f86b8; --r-charcoal: #1d3341; --r-digital: #8f8446;
+  --r-oils: #b5512a; --r-pastels: #3f86b8; --r-charcoal: #9b3d6e; --r-digital: #8f8446;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --ink: #e9e5dd; --grey: #aebbc1; --accent: #dfa17f; --r-oils: #dfa17f; --r-pastels: #81c2ed; --r-charcoal: #e1dddf; --r-digital: #b1a66e; } }
+  --ink: #e9e5dd; --grey: #aebbc1; --accent: #dfa17f; --r-oils: #dfa17f; --r-pastels: #81c2ed; --r-charcoal: #e08fb4; --r-digital: #b1a66e; } }
 :root[data-theme="dark"] {
-  --ink: #e9e5dd; --grey: #aebbc1; --accent: #dfa17f; --r-oils: #dfa17f; --r-pastels: #81c2ed; --r-charcoal: #e1dddf; --r-digital: #b1a66e; }
+  --ink: #e9e5dd; --grey: #aebbc1; --accent: #dfa17f; --r-oils: #dfa17f; --r-pastels: #81c2ed; --r-charcoal: #e08fb4; --r-digital: #b1a66e; }
 
 /* Section heads: larger names over a thick rule in a color taken from the paintings, one per medium. */
 :is(#oils, #pastels, #charcoal, #digital, .subj) > .section-head { border-bottom: 2px solid var(--rule-c, var(--ink)); padding-bottom: 14px; }
