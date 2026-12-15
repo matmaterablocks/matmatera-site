@@ -526,8 +526,10 @@
 })();
 
 /* Artwork page: section pages and "See all".
-   A section with more than data-see-all works (20) shows its first data-show (6) and a "See all" link to
-   /?section=<id>, which shows that one section in full. Without JavaScript everything shows. */
+   Starred works (data-star="1" on the <figure>, set from Mat's picking page) lead each section: a section with
+   any starred work shows just those, plus a "Show N more" button that opens the rest in place. A section with no
+   stars yet and more than data-see-all works (20) shows its first data-show (6) the same way. /?section=<id>
+   still shows one section in full. Without JavaScript everything shows. */
 (function () {
   var main = document.getElementById('main');
   var nav = document.querySelector('.nav-art');
@@ -563,12 +565,28 @@
     });
     return;
   }
-  if (!limit) return;
   sections.forEach(function (s) {
-    var works = s.querySelectorAll('.works > .work');
-    if (works.length <= limit) return;
-    for (var i = first; i < works.length; i++) works[i].hidden = true;
-    headLink(s, '/?section=' + encodeURIComponent(s.id), 'See all ' + works.length, 'act-all');
+    var grid = s.querySelector('.works');
+    if (!grid) return;
+    var works = Array.prototype.slice.call(grid.querySelectorAll(':scope > .work'));
+    var starred = works.filter(function (w) { return w.hasAttribute('data-star'); });
+    var rest;
+    if (starred.length) rest = works.filter(function (w) { return !w.hasAttribute('data-star'); });
+    else if (limit && works.length > limit) rest = works.slice(first);
+    if (!rest || !rest.length) return;
+    rest.forEach(function (w) { w.hidden = true; });
+    var more = document.createElement('button');
+    more.type = 'button';
+    more.className = 'more-works';
+    more.textContent = 'Show ' + rest.length + ' more';
+    grid.parentNode.insertBefore(more, grid.nextSibling);
+    more.addEventListener('click', function () {
+      rest.forEach(function (w) { w.hidden = false; });
+      more.remove();
+      document.dispatchEvent(new CustomEvent('works-relayout'));
+      var z = rest[0].querySelector('a.zoom');
+      if (z) z.focus({ preventScroll: true });
+    });
   });
 })();
 

@@ -24,7 +24,7 @@ Mat is a painter and a principal interaction designer. He's not a developer, and
 
 - The site is about **his painting and drawing**. Visitors should see the work and be able to buy originals (by email inquiry, shown as price on request) or prints (on Etsy). His design career comes second.
 - Keep it **simple and professional, with no AI design clichés**: no pill badges, no labeled metadata fields, no gratuitous gradients or floating widgets.
-- There's no Home page. The Artwork page (`index.html`) is the front page. The top menu is: the section links, **Prints** and **Info**. The "Mat Matera" name in the header always links back to the artwork page.
+- There's no Home page. The Artwork page (`index.html`) is the front page. The top menu is: a swap icon, the section links, **Prints** and **Info**. The "Mat Matera" name in the header always links back to the artwork page.
 
 ## Artwork sections
 
@@ -35,7 +35,8 @@ Mat is a painter and a principal interaction designer. He's not a developer, and
 | Pastels | `#pastels` | `assets/pastels/` |
 | Drawings | `#charcoal` | `assets/drawings/` |
 
-- Sections are organized by medium, never by year.
+- Sections are organized by medium, never by year. The swap icon at the start of the section links switches to a second set, by subject: **Landscape**, **Still Life**, **Figure**, each a mix of every medium (cats and other animals count as Figure; Kitchen is Landscape). A work's subject is `data-subject` on its `<figure>`. A new work from the sync has none and shows under "More work" until it's tagged.
+- **Stars and subjects come from Mat's private "Artwork picking" page** (artifact slug `06420370-c2b7-4e73-b229-d390b44a5270`). He stars the pieces that lead their section and sets each piece's subject there. One star counts in both views. When he says he's changed picks: export the page's `picks` collection (db_list with as_file), run `python3 scripts/apply_picks.py <that file>`, then commit. It sets `data-subject` and `data-star="1"` on the figures. Add newly published works to the picking page's `works.json` and `t/` thumbnails so he can star them.
 - **Adding art:** Mat drops images, usually from his phone, into the Drive folder `matmatera-incoming`, in the subfolder for the section (Paintings, Pastels, Drawings, Digital). The **file name becomes the title**, so no note file is needed. The hourly workflow (`.github/workflows/publish-art.yml`) publishes them. It can also be run by hand from GitHub Actions (`workflow_dispatch`).
 - **File names:** files Mat doesn't show visitors are lowercase with hyphens (`childs-gallery.jpg`). The sync turns an all-lowercase name's hyphens into spaces and capitalizes each word ("Childs Gallery"). A short one-line Drive description on the image overrides that title, for what a file name can't hold ("Child's Gallery").
 - **Photo prep:** new photos wait in the Drive folder `matmatera-art-storage` (by section), which is never published. When Mat says a photo is there: download it with the Drive connector (the image is saved to a local file), run `scripts/prep_photo.py` (needs `pip install opencv-python-headless`), and look at its `_check.jpg`. Then upload the jpg to that section's `Ready` subfolder with the site title as its Drive description, and send Mat the check sheet. He answers with a code such as **B3** (colour A–D, sheen 1–4), and you rerun with `--pick B3`. The default is B2: Mat found strong sheen taming made the paint stop looking like paint. Moving a file into `matmatera-incoming` publishes it, so only do that when he asks.
@@ -50,7 +51,7 @@ Mat is a painter and a principal interaction designer. He's not a developer, and
 - Gallery-grey light-mode wall **`#F2F2F0`** (not pure white), plus a dark mode.
 - The section bar sticks to the top while scrolling. On phone widths only, it has an up arrow back to the top. No floating Top or Etsy buttons.
 - Masonry grid: two columns on phones (folded Pixel), three when the Pixel is opened or held in landscape. At three-column widths the featured piece spans two columns, with other works stacked in the third column beside it.
-- Sections over about 20 pieces show the first 6 plus a "See all" link to a page for that section.
+- A section with starred works shows just those (plus the `.featured` slot), then a "Show N more" button that opens the rest in place. A section with no stars yet and over about 20 pieces shows its first 6 the same way. `/?section=<id>` still shows one section in full.
 - No page pinch-zoom on the Artwork page; zoom happens only in the large view.
 - Large view: picture full width with no top gap. Small images may stretch. Previous, Next and Close stay fixed on top of the picture and flip light or dark to stand out from it. No "ask about this painting" link.
 - The Prints link in the top menu shows a small pop-up saying the visitor is leaving for Etsy (shop: etsy.com/shop/MatMateraArt).
