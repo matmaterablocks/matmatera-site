@@ -49,7 +49,7 @@ Mat is a painter and a principal interaction designer. He's not a developer, and
 ## Layout decisions already made
 
 - Gallery-grey light-mode wall **`#F2F2F0`** (not pure white), plus a dark mode.
-- Each section has its own colour for the rule under its heading and for its menu link while it's in view: Paintings and Landscape orange, Pastels and Still Life blue, Digital olive, Drawings and Figure berry (`#9b3d6e`, dark mode `#e08fb4`; Mat asked for a distinct colour on 2026-12-15, replacing the near-black navy).
+- The menu links stay the text colour (blackish in light mode, whitish in dark). The link of the section in view turns the accent orange with an underline, the same for every section (Mat tried per-section colours on 2026-12-15 and took them back). Hover colour applies only with a real hover, so a tap doesn't leave a link orange on phones.
 - The section bar sticks to the top while scrolling. On phone widths only, it has an up arrow back to the top. No floating Top or Etsy buttons.
 - Masonry grid: two columns on phones (folded Pixel), three when the Pixel is opened or held in landscape. At three-column widths the featured piece spans two columns, with other works stacked in the third column beside it.
 - A section with starred works shows just those (plus the `.featured` slot), then a "Show N more" button that opens the rest in place. A section with no stars yet and over about 20 pieces shows its first 6 the same way. `/?section=<id>` still shows one section in full.
