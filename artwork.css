@@ -28,8 +28,15 @@
 .subj-figure { --rule-c: var(--r-charcoal); }
 .subj-more { --rule-c: var(--r-digital); }
 
-/* Header: the medium links pick up the accent on hover. */
-.nav-art a:hover { color: var(--accent); }
+/* Header: the link of the section in view takes that section's colour (the rule under its heading) and an
+   underline; links pick up the accent on hover, only where there is a real hover (a tap on a phone doesn't stick). */
+@media (hover: hover) { .nav-art a:hover { color: var(--accent); } }
+.nav-art a[href$="#oils"], .nav-art a[href$="#landscape"] { --here-c: var(--r-oils); }
+.nav-art a[href$="#digital"], .nav-art a[href$="#more"] { --here-c: var(--r-digital); }
+.nav-art a[href$="#pastels"], .nav-art a[href$="#still-life"] { --here-c: var(--r-pastels); }
+.nav-art a[href$="#charcoal"], .nav-art a[href$="#figure"] { --here-c: var(--r-charcoal); }
+.nav-art a { transition: color .2s ease; }
+@media (prefers-reduced-motion: reduce) { .nav-art a { transition: none; } }
 
 /* Bottom: the two ways to buy sit on the deep blue band, full width down to the footer, opened by the swatch strip. */
 main:has(> .pair:last-child) { padding-bottom: 0; }
@@ -51,7 +58,7 @@ main > .pair:last-child :focus-visible { outline-color: #f4ab9f; }
 .site-head:has(.nav-art) { position: sticky; top: 0; z-index: 3; padding-bottom: 12px; margin-bottom: 12px; }
 .site-head:has(.nav-art)::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: 50%; width: 100vw; transform: translateX(-50%); background: var(--bg); }
 .site-head.is-stuck::after { content: ""; position: absolute; bottom: 0; left: 50%; width: 100vw; height: 1px; transform: translateX(-50%); background: var(--rule); }
-.nav-art a.is-here { text-decoration: underline; }
+.nav-art a.is-here { color: var(--here-c, var(--accent)); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .25em; }
 html { scroll-padding-top: calc(var(--bar-h, 0px) + 12px); }
 @media (min-width: 800px) { .site-head:has(.nav-art) { padding-bottom: 14px; margin-bottom: 22px; } }
 /* Phones: the four links in one row under the name, so the bar that stays is a single short line. */
