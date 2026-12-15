@@ -2,13 +2,14 @@
 """Web photo prep for matmatera.com: one photo of a painting in, a clean web image out.
 
   pip install opencv-python-headless pillow numpy   (not needed by the hourly sync)
-  python3 scripts/prep_photo.py PHOTO OUTDIR [--sheen off|light|medium|strong] [--corners x,y,x,y,x,y,x,y]
+  python3 scripts/prep_photo.py PHOTO OUTDIR [--pick B2] [--title "Child's Gallery"] [--corners x,y,x,y,x,y,x,y]
 
 Steps (all automatic):
   1. find the painting's four corners and straighten it (true proportions from the camera's focal length)
   2. balance colour on neutral things around the painting (white wall / trim, grey easel), then set black and white points
-  3. tame sheen: small bright glints on ridges and canvas weave, several strengths
-  4. save  <slug>.jpg  (lowercase, hyphens), plus a check sheet of the steps and the sheen strengths
+  3. tame sheen: small bright glints on ridges and canvas weave
+  4. save  <slug>.jpg  (lowercase, hyphens), plus a check sheet: colour A-D and sheen 1-4.
+     Mat answers with a code like B3 and the file is made again with --pick B3.
 """
 import json, math, re, sys, argparse
 from pathlib import Path
@@ -346,7 +347,12 @@ def apply_colour(img, gains, levels=True):
 
 
 # ---------------------------------------------------------------- sheen
-SHEEN = {"off": 0, "light": .45, "medium": .8, "strong": 2.0}
+# sheen levels, as numbered on the check sheet. Mat, 2026-12-15: two full passes took off far too much, the paint stopped looking like paint
+SHEEN = {"1": 0, "2": .3, "3": .55, "4": 1.0}
+SHEEN_NAMES = {"1": "none", "2": "light", "3": "medium", "4": "strong"}
+# colour choices, as lettered on the check sheet: A as photographed, B balanced on the neutrals round the painting, C warmer, D cooler
+COLOURS = {"A": "as photographed", "B": "balanced", "C": "warmer", "D": "cooler"}
+DEFAULT_PICK = "B2"
 
 
 def sheen_mask(img):
@@ -397,45 +403,46 @@ def finish_size(img):
 
 
 # ---------------------------------------------------------------- check sheet
-def sheet(steps, sheen_set, crop_box, path):
-    """Top row: photo with corners, straightened, colour. Bottom row: the same detail at each sheen strength."""
-    def fit(a, h):
-        k = h / a.shape[0]
-        return cv2.resize(a, (round(a.shape[1] * k), h), interpolation=cv2.INTER_AREA)
-    row1 = [fit(s[1], 700) for s in steps]
-    x0, y0, cw, ch = crop_box
-    tiles = []
-    for name, im in sheen_set:
-        c = im[y0:y0 + ch, x0:x0 + cw]
-        c = cv2.resize(c, (cw * 2, ch * 2), interpolation=cv2.INTER_NEAREST)
-        tiles.append((name, c))
-    th = 520
-    row2 = [fit(c, th) for _, c in tiles]
-    gap = 16
-    W1 = sum(r.shape[1] for r in row1) + gap * (len(row1) + 1)
-    W2 = sum(r.shape[1] for r in row2) + gap * (len(row2) + 1)
-    Wt = max(W1, W2)
-    Ht = 700 + th + gap * 3 + 80
+def sheet(rows, path):
+    """rows: [(row title, [(label, image, chosen?), ...], height)]. Chosen tiles get a dark frame."""
+    gap, head = 18, 46
+    built = []
+    for title, tiles, h in rows:
+        ims = []
+        for label, im, on in tiles:
+            k = h / im.shape[0]
+            r = cv2.resize(im, (round(im.shape[1] * k), h), interpolation=cv2.INTER_AREA if k < 1 else cv2.INTER_NEAREST)
+            ims.append((label, r, on))
+        built.append((title, ims, h))
+    Wt = max(sum(r.shape[1] for _, r, _ in ims) + gap * (len(ims) + 1) for _, ims, _ in built)
+    Ht = sum(h + head * 2 + gap for _, _, h in built) + gap
     can = np.full((Ht, Wt, 3), 242, np.uint8)
-    x = gap
-    for (label, _), r in zip(steps, row1):
-        can[gap + 40:gap + 40 + r.shape[0], x:x + r.shape[1]] = r[:min(r.shape[0], 700)]
-        cv2.putText(can, label, (x, gap + 28), cv2.FONT_HERSHEY_SIMPLEX, .8, (40, 40, 40), 2, cv2.LINE_AA)
-        x += r.shape[1] + gap
-    x = gap; y = gap * 2 + 740 + 40
-    for (label, _), r in zip(tiles, row2):
-        can[y:y + r.shape[0], x:x + r.shape[1]] = r
-        cv2.putText(can, "Sheen: " + label, (x, y - 12), cv2.FONT_HERSHEY_SIMPLEX, .8, (40, 40, 40), 2, cv2.LINE_AA)
-        x += r.shape[1] + gap
+    y = gap
+    for title, ims, h in built:
+        cv2.putText(can, title, (gap, y + 30), cv2.FONT_HERSHEY_SIMPLEX, 1.0, (20, 20, 20), 2, cv2.LINE_AA)
+        y += head
+        x = gap
+        for label, r, on in ims:
+            cv2.putText(can, label, (x, y + 30), cv2.FONT_HERSHEY_SIMPLEX, .85, (60, 60, 60), 2, cv2.LINE_AA)
+            yy = y + head
+            if on:
+                can[yy - 6:yy + r.shape[0] + 6, x - 6:x + r.shape[1] + 6] = (30, 30, 30)
+            can[yy:yy + r.shape[0], x:x + r.shape[1]] = r
+            x += r.shape[1] + gap
+        y += head + h + gap
     Image.fromarray(can).save(path, quality=88)
 
 
 # ---------------------------------------------------------------- main
-def run(photo, outdir, sheen="medium", corners=None, title=None):
+def run(photo, outdir, pick=DEFAULT_PICK, corners=None, title=None):
+    pick = pick.upper()
+    ck, sk = pick[0], pick[1:]
+    if ck not in COLOURS or sk not in SHEEN:
+        raise SystemExit(f"pick is a colour letter A-D and a sheen number 1-4, like B2 (got {pick})")
     outdir = Path(outdir); outdir.mkdir(parents=True, exist_ok=True)
     rgb, f35 = load(photo)
     H, W = rgb.shape[:2]
-    rep = {"photo": Path(photo).name, "size": [W, H]}
+    rep = {"photo": Path(photo).name, "size": [W, H], "pick": pick}
     if corners:
         Q = np.array(corners, float).reshape(4, 2); conf = 1.0; rep["corners_from"] = "given"
     else:
@@ -448,24 +455,33 @@ def run(photo, outdir, sheen="medium", corners=None, title=None):
 
     flat, winfo = warp(rgb, Q, f35); rep.update(winfo)
     gains, ginfo = neutral_gains(rgb, Q); rep["colour"] = ginfo
-    col, linfo = apply_colour(flat, gains); rep["colour"].update(linfo)
+    g = gains if gains is not None else np.ones(3)
+    gain_for = {"A": None, "B": g, "C": g * np.array([1.035, 1, .94]), "D": g * np.array([.965, 1, 1.06])}
+    cols = {}
+    for k, gg in gain_for.items():
+        if gg is not None:
+            gg = gg / (.2126 * gg[0] + .7152 * gg[1] + .0722 * gg[2])
+        cols[k], linfo = apply_colour(flat, gg)
+        if k == ck:
+            rep["colour"].update(linfo); rep["colour"]["choice"] = COLOURS[k]
+    col = cols[ck]
 
     mb = sheen_mask(col)
-    sheen_set = []
-    for name in ["off", "light", "medium", "strong"]:
-        im, cover = tame(col, SHEEN[name], mb)
-        sheen_set.append((name, im))
-        if name == sheen:
-            chosen, rep["sheen"] = im, {"strength": name, "glints_percent": round(cover, 2)}
+    sheen_set = {}
+    for k in SHEEN:
+        im, cover = tame(col, SHEEN[k], mb)
+        sheen_set[k] = im
+        if k == sk:
+            chosen, rep["sheen"] = im, {"level": SHEEN_NAMES[k], "glints_percent": round(cover, 2)}
     final, note = finish_size(chosen)
     if note:
         rep["size_note"] = note
     stem = slug(title or Path(photo).stem)
-    rep["file"] = stem + ".jpg"; rep["site_title"] = site_title(stem)
+    rep["file"] = stem + ".jpg"; rep["site_title"] = title or site_title(stem)
     Image.fromarray(final).save(outdir / rep["file"], quality=92, subsampling=0, optimize=True)
     rep["out_size"] = [final.shape[1], final.shape[0]]
 
-    # check sheet: corners on the photo, straightened, colour; sheen at 2x on the most glinty detail
+    # check sheet: corners on the photo and the saved result; colour A-D; sheen 1-4 at 2x on the most glinty detail
     vis = rgb.copy()
     cv2.polylines(vis, [np.int32(Q)], True, (255, 40, 200), max(3, W // 300), cv2.LINE_AA)
     m = mb[0]
@@ -474,9 +490,13 @@ def run(photo, outdir, sheen="medium", corners=None, title=None):
     pad = s // 2 + 2
     ii[:pad] = ii[-pad:] = 0; ii[:, :pad] = ii[:, -pad:] = 0
     cy, cx = np.unravel_index(np.argmax(ii), ii.shape)
-    box = (int(cx - s // 2), int(cy - s // 2), s, s)
-    sheet([("1 photo + corners", vis), ("2 straightened", flat), ("3 colour", col)], sheen_set, box,
-          outdir / (stem + "_check.jpg"))
+    x0, y0 = int(cx - s // 2), int(cy - s // 2)
+    rows = [
+        ("Corners found, and the saved file (" + pick + ")", [("photo", vis, False), ("saved: " + pick, chosen, False)], 640),
+        ("Colour", [(k + "  " + COLOURS[k], cols[k], k == ck) for k in COLOURS], 420),
+        ("Sheen, close up", [(k + "  " + SHEEN_NAMES[k], sheen_set[k][y0:y0 + s, x0:x0 + s], k == sk) for k in SHEEN], 420),
+    ]
+    sheet(rows, outdir / (stem + "_check.jpg"))
     (outdir / (stem + "_report.json")).write_text(json.dumps(rep, indent=1))
     return rep
 
@@ -484,9 +504,9 @@ def run(photo, outdir, sheen="medium", corners=None, title=None):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("photo"); ap.add_argument("outdir")
-    ap.add_argument("--sheen", default="medium", choices=list(SHEEN))
+    ap.add_argument("--pick", default=DEFAULT_PICK, help="colour letter A-D + sheen number 1-4, as on the check sheet, e.g. B2")
     ap.add_argument("--corners", help="x,y x4 in photo pixels: top-left, top-right, bottom-right, bottom-left")
-    ap.add_argument("--title")
+    ap.add_argument("--title", help="the title as it should read on the site, e.g. \"Child's Gallery\"")
     a = ap.parse_args()
     c = [float(v) for v in a.corners.split(",")] if a.corners else None
-    print(json.dumps(run(a.photo, a.outdir, a.sheen, c, a.title), indent=1))
+    print(json.dumps(run(a.photo, a.outdir, a.pick, c, a.title), indent=1))

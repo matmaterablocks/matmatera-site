@@ -146,7 +146,7 @@ def list_folder_contents(service, folder_id: str) -> List[Dict]:
     while True:
         resp = service.files().list(
             q=q,
-            fields="nextPageToken, files(id, name, mimeType, size)",
+            fields="nextPageToken, files(id, name, mimeType, size, description)",
             spaces="drive",
             supportsAllDrives=True,
             includeItemsFromAllDrives=True,
@@ -358,12 +358,24 @@ DIMENSIONS_RE = re.compile(r"^\s*\d+(\.\d+)?\s*(\"|in)?\s*[x\u00d7]\s*\d+(\.\d+)
 
 
 def title_from_stem(stem: str) -> str:
-    """Turn a file name into a title: keep the user's capitals if any, else capitalize words."""
+    """Turn a file name into a title: keep the user's capitals if any, else capitalize words.
+    An all-lowercase name is a file-style name ('childs-gallery'): its hyphens become spaces too."""
     text = re.sub(r"[_]+", " ", stem).strip()
-    text = re.sub(r"\s+", " ", text)
+    if text and text == text.lower():
+        text = re.sub(r"-+", " ", text)
+    text = re.sub(r"\s+", " ", text).strip()
     if text and text == text.lower():
         text = " ".join(w[:1].upper() + w[1:] for w in text.split(" "))
     return text or "Untitled"
+
+
+def title_from_description(desc: Optional[str]) -> str:
+    """A short one-line Drive description is the title as it should read ('Child's Gallery'),
+    for what a file name can't hold, such as an apostrophe."""
+    d = (desc or "").strip()
+    if not d or "\n" in d or len(d) > 80:
+        return ""
+    return d
 
 
 def parse_file_name(stem: str) -> Dict[str, str]:
@@ -419,6 +431,8 @@ def publish_images(service, image_files, note_files, parent_id, processed_id,
                 print(f"[Warning] Failed to download note {note_item['name']}: {e}")
 
         from_name = parse_file_name(stem)
+        if title_from_description(img_item.get("description")):
+            from_name["title"] = title_from_description(img_item.get("description"))
         metadata = parse_metadata(note_text, fallback_title=from_name["title"])
         note_has = {k: bool(re.search(rf"^\s*{k}\s*:", note_text, re.I | re.M)) for k in ("medium", "dimensions", "section")}
 
