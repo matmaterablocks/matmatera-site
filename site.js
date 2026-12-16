@@ -22,7 +22,7 @@
   var featSizes = featImg ? featImg.getAttribute('sizes') : null;
   // each medium's works in page order (its featured work first); subjects take them in turn from each medium,
   // so a subject opens with a mix rather than all its paintings first
-  var queues = mediums.map(function (s) { return Array.prototype.slice.call(s.querySelectorAll('figure.work')); });
+  var queues = mediums.map(function (s) { return Array.prototype.slice.call(s.querySelectorAll('figure.work:not([data-hold])')); });
   var known = SUBJECTS.map(function (x) { return x[0]; });
   var after = mediums[mediums.length - 1];
   var subjects = [], subjectLinks = [];
@@ -547,7 +547,8 @@
    Starred works (data-star="1" on the <figure>, set from Mat's picking page) lead each section: a section with
    any starred work shows just those, plus a "Show N more" button that opens the rest in place. A section with no
    stars yet and more than data-see-all works (20) shows its first data-show (6) the same way. /?section=<id>
-   still shows one section in full. Without JavaScript everything shows. */
+   still shows one section in full. Works on hold (data-hold, set from the picking page) carry the hidden attribute
+   and are left out everywhere: kept in the page so they can come back, never shown or counted. */
 (function () {
   var main = document.getElementById('main');
   var nav = document.querySelector('.nav-art');
@@ -586,7 +587,7 @@
   sections.forEach(function (s) {
     var grid = s.querySelector('.works');
     if (!grid) return;
-    var works = Array.prototype.slice.call(grid.querySelectorAll(':scope > .work'));
+    var works = Array.prototype.slice.call(grid.querySelectorAll(':scope > .work:not([data-hold])'));
     var starred = works.filter(function (w) { return w.hasAttribute('data-star'); });
     var rest;
     if (starred.length) rest = works.filter(function (w) { return !w.hasAttribute('data-star'); });

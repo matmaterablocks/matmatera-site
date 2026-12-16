@@ -248,6 +248,7 @@ dialog.show-pop.is-closing::backdrop { background-color: rgba(18, 18, 18, 0); }
 .works.masonry { display: block; position: relative; }
 .works.masonry > .work { position: absolute; top: 0; left: 0; }
 .works.masonry > .work[hidden] { display: none; }
+.work[data-hold] { display: none !important; }
 
 
 /* Section links land on the section's heading, not on the empty space above it, so the end of the previous

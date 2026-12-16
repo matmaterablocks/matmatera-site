@@ -2,7 +2,8 @@
 """Copy Mat's picks from the "Artwork picking" page onto index.html.
 
 The picking page keeps two collections:
-  picks/<id>   {"id", "g": "Landscape" | "Still Life" | "Figure", "f": starred}
+  picks/<id>   {"id", "g": "Landscape" | "Still Life" | "Figure", "f": starred, "h": on hold,
+                "t": title on the site (only when Mat changed it), "m": medium (only when Mat changed it)}
   order/<tab>  {"id": tab, "ids": [work ids in order], "top": id of the big top spot, or null}
                tab is paintings, digital, pastels, drawings (sections by medium) or landscape, still-life, figure.
 
@@ -11,6 +12,9 @@ What it changes on each work's <figure>:
   data-star="1"  starred: leads its section, the rest wait behind "Show N more"
   data-subj-pos  its place in its subject (only for subjects Mat has put in order)
   data-subj-top  it holds its subject's big top spot
+  data-hold="1" hidden   on hold: off the site (in neither view, not under "Show more") but kept in the page,
+                 ready to come back. A work on hold is never starred and never takes a big top spot.
+And where Mat retitled a work or changed its medium: data-title, data-medium, the caption and the alt text.
 For a medium tab with an order, the works are moved into that order in the section's grid, and its top piece is
 moved into the section's big top spot (the one there before goes back into the grid). Works the order doesn't
 list yet (new from the Drive sync) stay first, as the sync puts them.
@@ -82,7 +86,28 @@ def as_grid(fig):
     return fig
 
 
-def order_section(html, sec_id, doc, log):
+def esc(s):
+    return s.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def retitle(fig, title, medium):
+    """Change a work's title and/or medium everywhere it shows: data attributes, caption and alt text."""
+    old_t = re.search(r'\sdata-title="([^"]*)"', fig)
+    old_m = re.search(r'\sdata-medium="([^"]*)"', fig)
+    if title and old_t and old_t.group(1) != esc(title):
+        o, n = old_t.group(1), esc(title)
+        fig = fig.replace('data-title="%s"' % o, 'data-title="%s"' % n, 1)
+        fig = fig.replace('<span class="t">%s</span>' % o, '<span class="t">%s</span>' % n, 1)
+        fig = re.sub(r'(\salt=")%s(,)' % re.escape(o), lambda m: m.group(1) + n + m.group(2), fig, count=1)
+    if medium and old_m and old_m.group(1) != esc(medium):
+        o, n = old_m.group(1), esc(medium)
+        fig = fig.replace('data-medium="%s"' % o, 'data-medium="%s"' % n, 1)
+        fig = fig.replace('<span class="m">%s</span>' % o, '<span class="m">%s</span>' % n, 1)
+        fig = re.sub(r'(\salt="[^",]*, )%s(, by )' % re.escape(o.lower()), lambda m: m.group(1) + n.lower() + m.group(2), fig, count=1)
+    return fig
+
+
+def order_section(html, sec_id, doc, log, held):
     m = re.search(r'(<section\b[^>]*\bid="%s"[^>]*>)(.*?)(</section>)' % re.escape(sec_id), html, re.S)
     if not m:
         return html
@@ -96,7 +121,7 @@ def order_section(html, sec_id, doc, log):
     figs = {fig_id(f): f for f in feat + grid}
     cur_top = fig_id(feat[0]) if feat else None
     top = doc.get("top", cur_top) if "top" in doc else cur_top
-    if top not in figs:
+    if top not in figs or top in held:
         top = None
     listed = [i for i in doc["ids"] if i in figs and i != top]
     unlisted = [fig_id(f) for f in feat + grid if fig_id(f) not in listed and fig_id(f) != top]
@@ -119,6 +144,7 @@ def main():
     log = []
 
     # subject positions and top spots, only for subjects Mat has put in order
+    held = {i for i, p in picks.items() if p.get("h")}
     pos, tops = {}, set()
     for tab in SUBJECT_TABS:
         d = orders.get(tab)
@@ -126,7 +152,7 @@ def main():
             continue
         for n, i in enumerate(x for x in d["ids"] if x != d.get("top")):
             pos[i] = n
-        if d.get("top"):
+        if d.get("top") and d["top"] not in held:
             tops.add(d["top"])
     ordered_subjects = any(t in orders for t in SUBJECT_TABS)
     changed = []
@@ -141,12 +167,16 @@ def main():
             if subj:
                 t = set_attr(t, "data-subject", subj)
             if wid in picks:
-                t = set_attr(t, "data-star", "1" if pick.get("f") else None)
+                hold = wid in held
+                t = set_attr(t, "data-star", "1" if pick.get("f") and not hold else None)
+                t = set_attr(t, "data-hold", "1" if hold else None)
+                t = set_attr(t, "hidden", "" if hold else None)
             if ordered_subjects:
                 t = set_attr(t, "data-subj-pos", str(pos[wid]) if wid in pos else None)
                 t = set_attr(t, "data-subj-top", "1" if wid in tops else None)
             return t
         new = edit_tag(fig, tag)
+        new = retitle(new, str(pick.get("t") or "").strip(), str(pick.get("m") or "").strip())
         if new != fig:
             changed.append(wid)
         return new
@@ -154,12 +184,13 @@ def main():
     html = FIG.sub(fix, html)
     for tab, sec_id in MEDIUM_SECTION.items():
         if tab in orders:
-            html = order_section(html, sec_id, orders[tab], log)
+            html = order_section(html, sec_id, orders[tab], log, held)
     open(a.html, "w", encoding="utf-8").write(html)
     print("works with new marks: %d %s" % (len(changed), ", ".join(changed)))
     for line in log:
         print("reordered " + line)
     print("starred on the page: %d" % len(re.findall(r'<figure[^>]*data-star="1"', html)))
+    print("on hold: %d" % len(re.findall(r'<figure[^>]*data-hold="1"', html)))
 
 
 if __name__ == "__main__":
