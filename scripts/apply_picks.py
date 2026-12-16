@@ -20,11 +20,12 @@ moved into the section's big top spot (the one there before goes back into the g
 list yet (new from the Drive sync) stay first, as the sync puts them.
 
 Usage: python3 scripts/apply_picks.py EXPORT [EXPORT ...] [--html index.html]
-Each EXPORT is a database export of the picking page (one JSON object per line, with the doc under "data"),
-or a JSON list of docs. Pass the picks export and the order export. Prints what changed.
+Each EXPORT is a file or a folder of files: a database export of the picking page (one JSON object per line, with the doc under "data"),
+a JSON list of docs, or one doc per file. Pass the picks export and the order export. Prints what changed.
 """
 import argparse
 import json
+import os
 import re
 import sys
 
@@ -40,11 +41,18 @@ GRID_SIZES = "(min-width: 1240px) 380px, (min-width: 960px) 31vw, (min-width: 56
 
 def load(paths):
     picks, orders = {}, {}
-    for path in paths:
-        text = open(path, encoding="utf-8").read().strip()
-        if text.startswith("["):
-            rows = json.loads(text)
+    files = []
+    for path in paths:  # a folder counts as every file in it (some exports save one file per doc)
+        if os.path.isdir(path):
+            files += sorted(os.path.join(d, f) for d, _, fs in os.walk(path) for f in fs)
         else:
+            files.append(path)
+    for path in files:
+        text = open(path, encoding="utf-8").read().strip()
+        try:
+            rows = json.loads(text)  # a list of docs, or one doc on its own
+            rows = rows if isinstance(rows, list) else [rows]
+        except ValueError:
             rows = [json.loads(l) for l in text.splitlines() if l.strip().startswith("{")]
         for r in rows:
             d = r.get("data", r) if isinstance(r, dict) else None
