@@ -68,10 +68,11 @@ Mat is a painter and a principal interaction designer. He's not a developer, and
 - Contact is an email link (matmatera@gmail.com). There's no form.
 - The exhibition list is titled "Selected Exhibitions & Collections" and is set like an artist's CV.
 
-## Exhibition pop-up
+## Exhibition bar and pop-up (off since December 22, 2026)
 
-- `<dialog id="show">` in `index.html` announces the current show (now: Think Small at Bromfield Gallery). It's opened from a slim bar at the top, not automatically. Its button reads "Back to Artwork →" and opens the "Hiding" large view.
-- Set `data-until` on the dialog when the show changes. It hides itself after that date.
+- The slim bar at the top and the card it opens (`<dialog id="show">`) came down after Think Small ended. Their markup and the steps to turn them back on are in `parked/exhibition-bar.md`.
+- Their styles in `artwork.css` and code in `site.js` stay in place, idle, for the next show. Don't remove them as unused.
+- The card opens only from the bar, never automatically.
 
 ## Parked work
 
