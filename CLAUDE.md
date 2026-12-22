@@ -67,6 +67,7 @@ Mat is a painter and a principal interaction designer. He's not a developer, and
 - One page for About and Contact. Its header matches the Artwork page's, and its colours match the Artwork palette (no cream background).
 - Contact is an email link (matmatera@gmail.com). There's no form.
 - The exhibition list is titled "Selected Exhibitions & Collections" and is set like an artist's CV.
+- The most recent show leads that list in the larger type on the tinted block (`li.next`). Once a show has ended, its entry is just the name and the gallery, with no dates and no "Upcoming" label (Mat, December 22, 2026).
 
 ## Exhibition bar and pop-up (off since December 22, 2026)
 

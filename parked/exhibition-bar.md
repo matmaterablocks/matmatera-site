@@ -18,7 +18,10 @@ nothing while the markup is absent. **Don't delete them as unused code.**
    The bar and card then hide by themselves.
 5. In piece 2, "Back to Artwork" opens one painting in the large view. Point both its `href` and `data-work` at the
    image of a work in the new show.
-6. Add the show to the exhibition list in `info.html`.
+6. Add the show to the top of the exhibition list in `info.html` as the `li.next` entry (large type, tinted block), and
+   take `class="next"` off the show before it. While it is coming up or on view it can also carry its dates and a label:
+   `data-from` and `data-until` on the `<li>`, plus `<span class="v">dates</span><span class="when">Upcoming</span>`.
+   `site.js` changes the label to "On view" and hides it afterwards. Remove the dates once the show ends.
 7. Check phone and desktop widths in light and dark, then push to `main`. `scripts/bust_cache.py` is only needed if
    the CSS or JS changed too.
 
