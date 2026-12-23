@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>SurfacePaint</title>
+<meta name="robots" content="noindex">
+<meta name="claude:search" content="A full-screen finger painting app for a phone or tablet, ported from a Windows tablet drawing tool. Paint on a pixel canvas with round, Tattoo Inker and angled square brushes, pick colors from a floating hue ring and square, a triangular pigment palette or a background picker, hold to sample a color, undo, and open or save PNG images. Dark, minimal interface with draggable floating panels, similar to a sketchbook app.">
+<meta name="theme-color" content="#181818">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+:root{color-scheme:dark;--panel:#2b2b2b;--line:#666;--ink:#fff;--dim:#bbb;--btn:#3a3a3a;--btn2:#4a4a4a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#181818;color:var(--ink);font:14px/1.35 system-ui,"Segoe UI",Roboto,sans-serif;
+  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+button,select,input{font:inherit;color:var(--ink)}
+button{background:var(--btn);border:1px solid #707070;border-radius:4px;padding:8px 12px;min-height:40px;cursor:pointer}
+button:active{background:var(--btn2)}
+button:disabled{opacity:.4}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #9cf;outline-offset:1px}
+select,input[type=text]{background:#1f1f1f;border:1px solid #707070;border-radius:4px;padding:8px;min-height:40px;font-size:16px}
+#viewport{position:fixed;inset:0;overflow:hidden}
+#paint{position:absolute;transform-origin:50% 50%;image-rendering:auto}
+#overlay{position:fixed;inset:0;pointer-events:none;z-index:5}
+#settingsBtn{position:fixed;left:16px;top:16px;z-index:10;font-size:16px;padding:10px 15px;min-height:44px}
+#settings{position:fixed;left:16px;top:72px;z-index:9;width:330px;max-width:calc(100vw - 32px);max-height:calc(100% - 88px);overflow:auto;
+  background:rgba(43,43,43,.94);border:1px solid var(--line);border-radius:8px;padding:14px;touch-action:pan-y}
+#settings h2{margin:0;font-size:16px;font-weight:600;letter-spacing:.02em}
+.head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.lab{color:var(--dim);font-size:11px;font-weight:700;margin:0 0 5px}
+.sub{color:var(--dim);font-size:10px;font-weight:600;margin:0 0 3px}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.row input[type=text]{width:84px}
+#status,#msg{color:var(--dim);margin:0 0 14px}
+#msg{color:#f0b0a0;margin:-6px 0 12px;min-height:0}
+#msg:empty{display:none}
+select{width:100%;margin-bottom:8px}
+#swatchBtn{padding:0;min-height:40px;width:52px;background:none;border:1px solid #707070}
+#swatch{display:block;width:100%;height:38px;border-radius:3px;background:#171717}
+hr{border:0;border-top:1px solid #555;margin:4px 0 12px}
+.check{display:flex;align-items:center;gap:10px;margin-bottom:8px;min-height:40px}
+.check input{width:22px;height:22px;accent-color:#ddd}
+.note{color:#999;font-size:12px;margin:8px 0 0}
+#fsBtn{width:100%;margin-top:10px}
+/* brush panel */
+#brushPanel{position:fixed;right:16px;top:50%;z-index:8;width:136px;background:rgba(43,43,43,.72);border:1px solid rgba(85,85,85,.4);border-radius:10px;padding:10px;
+  transform:translate(var(--dx,0px),calc(-50% + var(--dy,0px)))}
+.bp-head{display:flex;align-items:center;height:44px;margin-bottom:6px}
+#grip{flex:1;align-self:stretch;display:flex;align-items:center;padding:0 6px;color:#ccc;font-size:10px;font-weight:600;cursor:move}
+#bpMin{width:40px;min-height:36px;padding:0;margin-left:6px}
+.val{text-align:center;font-size:12px;margin:1px 0 3px}
+.cap{text-align:center;color:var(--dim);font-size:9px;margin:2px 0 8px}
+.slider{position:relative;height:155px;cursor:pointer}
+.slider .track{position:absolute;left:50%;top:24px;bottom:24px;width:4px;margin-left:-2px;background:#777;border-radius:2px}
+.slider .thumb{position:absolute;left:50%;width:48px;height:48px;margin-left:-24px;display:grid;place-items:center}
+.slider .thumb::after{content:"";width:34px;height:34px;border-radius:50%;background:#eee;border:2px solid #555}
+#bpUndo{width:100%;margin-top:2px}
+#bpRestore{position:fixed;right:16px;top:16px;z-index:8;width:48px;height:48px;padding:0;font-size:21px}
+/* floating windows */
+#floating{position:fixed;inset:0;pointer-events:none;z-index:30}
+.float{position:absolute;pointer-events:auto;touch-action:none}
+.float[hidden]{display:none}
+.alt{display:flex;flex-direction:column;align-items:center;padding:8px;pointer-events:none}
+.alt>*{pointer-events:auto} /* empty parts of the picker let strokes through, like the Surface build's transparent window */
+.alt-prev{width:98px;height:98px;flex:none;cursor:move;margin-bottom:6px}
+.alt-pad{display:block;touch-action:none}
+.alt-x{align-self:flex-end;width:44px;min-height:32px;padding:0;margin-top:4px;color:rgba(255,255,255,.82);background:rgba(45,45,45,.3);border-color:rgba(210,210,210,.35)}
+.painter{background:#2a2a2a;border:1px solid #5a5a5a;display:flex;flex-direction:column}
+.p-head{height:34px;flex:none;display:flex;align-items:center;background:#303030;gap:4px;padding-right:2px}
+.p-title{flex:1;align-self:stretch;display:flex;align-items:center;padding-left:12px;color:#dcdcdc;font-size:11px;font-weight:600;cursor:move}
+.p-head button{min-height:28px;padding:2px 8px;font-size:12px}
+.tog[aria-pressed=true]{background:#d8d8d8;color:#111}
+.p-x{width:36px}
+.p-pad{display:block;margin:6px;touch-action:none}
+.p-prev{width:88px;height:88px;cursor:move}
+.bgp{border-radius:50%}
+.bg-pad{display:block;touch-action:none}
+.bg-move{position:absolute;left:9px;top:9px;width:34px;height:34px;cursor:move;border:1px solid #888}
+.bg-size,.bg-x{position:absolute;top:8px;min-height:32px;padding:0 6px;font-size:11px;background:#373737;border-color:#828282}
+.bg-x{right:8px;width:36px;font-size:20px}
+.bg-size{right:52px;width:48px}
+</style>
+</head>
+<body>
+<div id="viewport"><canvas id="paint" width="1" height="1"></canvas></div>
+<canvas id="overlay"></canvas>
+
+<button id="settingsBtn">☰&nbsp; Settings</button>
+<div id="settings" hidden>
+  <div class="head"><h2>SURFACEPAINT</h2><button id="setClose" aria-label="Close settings" style="width:44px;padding:0;font-size:18px">×</button></div>
+  <p class="lab">CANVAS</p>
+  <div class="row">
+    <input type="text" id="wBox" inputmode="numeric" value="1500" aria-label="Canvas width in pixels">
+    <span>×</span>
+    <input type="text" id="hBox" inputmode="numeric" value="1000" aria-label="Canvas height in pixels">
+    <button id="newBtn">New</button>
+  </div>
+  <p id="status">1500 × 1000 px</p>
+  <p id="msg"></p>
+  <p class="lab">BRUSH</p>
+  <select id="shape" aria-label="Brush shape"><option value="0">Round</option><option value="1">Tattoo Inker</option><option value="2">Angled Square</option></select>
+  <p class="sub">EDGE</p>
+  <select id="edge" aria-label="Brush edge"><option value="0">Hard edge</option><option value="1">Softer edge</option></select>
+  <div class="row"><button id="painterBtn">Painter</button></div>
+  <div class="row" style="margin:8px 0 14px">
+    <span style="color:#ccc">Brush color</span>
+    <button id="swatchBtn" aria-label="Choose brush color"><span id="swatch"></span></button>
+    <button id="bgBtn">Background</button>
+  </div>
+  <p class="lab">TOUCH</p>
+  <label class="check"><input type="checkbox" id="taper"> Speed taper: faster finger strokes paint thinner</label>
+  <div class="row"><span style="color:#ccc">Picker size</span>
+    <select id="pscale" aria-label="Picker size" style="width:auto;margin:0"><option value="1">Normal</option><option value="1.25">Large</option></select></div>
+  <hr>
+  <div class="row">
+    <button id="openBtn">Open PNG</button>
+    <button id="saveBtn">Save PNG</button>
+    <button id="undoBtn">Undo</button>
+  </div>
+  <button id="fsBtn">Enter full screen</button>
+  <p class="note">Hold a finger still to pick a color · tap with two fingers to bring up the color picker</p>
+</div>
+
+<div id="brushPanel">
+  <div class="bp-head"><div id="grip">BRUSH</div><button id="bpMin" aria-label="Minimize brush controls">−</button></div>
+  <div class="val" id="sizeText">7 px</div>
+  <div class="slider" id="sizeSlider" role="slider" aria-label="Brush size"><div class="track"></div><div class="thumb"></div></div>
+  <div class="cap">SIZE</div>
+  <div class="val" id="opText">100%</div>
+  <div class="slider" id="opSlider" role="slider" aria-label="Brush opacity"><div class="track"></div><div class="thumb"></div></div>
+  <div class="cap">OPACITY</div>
+  <button id="bpUndo">↶ Undo</button>
+</div>
+<button id="bpRestore" hidden aria-label="Show brush size and opacity">◉</button>
+
+<div id="floating"></div>
+<input type="file" id="fileIn" accept="image/png" hidden>
+
+<script src="js/engine.js"></script>
+<script src="js/pickers.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

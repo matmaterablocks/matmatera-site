@@ -81,6 +81,13 @@ Mat is a painter and a principal interaction designer. He's not a developer, and
 - It moved here from the "Paint reference" Claude artifact, because artifacts can't serve the recognition model's files. The artifact is the older version without recognition. Make changes here.
 - Photos never leave the device. Keep it that way.
 
+## SurfacePaint (Mat's own drawing app, not part of the portfolio)
+
+- The Pixel Fold web version of the drawing app on his Surface Pro 3. It lives in `assets/surfacepaint/`; `surfacepaint.html` sends matmatera.com/surfacepaint there. Published December 23, 2026. **Don't link to it from the site**, and keep its `noindex`.
+- It's in `assets/` because the build publishes only the top-level pages and `assets/`. Keep its files together: every path inside is relative, and `sw.js` must sit beside its `index.html`.
+- The brush panel starts minimized on narrow screens (the folded phone) so it doesn't cover the color picker.
+- The desktop version is a separate Windows app that Mat develops in Antigravity. Its source isn't in this repo.
+
 ## Parked work
 
 - The **Design page** is not linked anywhere on the site until Mat says it's ready. Keep it intact. The material that was taken off it (the Lexia ELD description and last two images, and the GSN Casino Unity story and its video link) is saved in the "Website rebuild takeover" artifact at `project/art-first/_source/src/parked/design-parked.html`.
