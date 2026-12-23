@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Paint reference</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/assets/favicon.ico" sizes="48x48">
+<link rel="icon" href="/assets/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f2f2f0,#17191a);--stage:light-dark(#dededb,#0f1011);--ink:light-dark(#1d3341,#e9e5dd);--grey:light-dark(#4a5760,#b3b8ba);--rule:light-dark(#8b949a,#62696d);--accent:light-dark(#b5512a,#dfa17f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "Helvetica Neue",Helvetica,Arial,sans-serif;display:grid;grid-template:auto minmax(220px,1fr) auto/minmax(0,1fr);overflow-x:clip}
+header{display:flex;align-items:center;gap:8px;padding:8px 16px}
+h1{font-size:20px;line-height:1.1;margin:0 auto 0 0;font-weight:700}
+button,.btn{font:inherit;color:var(--ink);background:none;border:1px solid var(--rule);border-radius:0;min-height:44px;padding:0 14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
+.main{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible,.btn:focus-within{outline:3px solid var(--accent);outline-offset:2px}
+#file{position:absolute;opacity:0;width:1px;height:1px}
+#stage{background:var(--stage);position:relative;overflow:hidden;display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#pic{position:absolute;cursor:crosshair}
+#pic canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#pic.photo #out,#pic.photo .mark,#pic:not(.photo) #orig{visibility:hidden}
+.mark{position:absolute;width:44px;height:44px;min-height:0;margin:-22px 0 0 -22px;padding:0;border:0;cursor:move;touch-action:none}
+.mark::after{content:"";width:16px;height:16px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1.5px #000,inset 0 0 0 1.5px #000}
+#cuts{position:absolute;inset:0;cursor:crosshair;touch-action:none}
+#pic.photo #cuts{visibility:hidden}#pic.cutting .mark{display:none}
+#grip{position:absolute;width:44px;height:44px;min-height:0;margin:-22px 0 0 -22px;padding:0;border:0;cursor:nesw-resize;touch-action:none}
+#grip::after{content:"";width:20px;height:20px;border-radius:50%;background:var(--accent);border:2px solid #fff;box-shadow:0 0 0 1.5px #000}
+#cutbox{display:grid;gap:8px}#cutbox p{margin:0;color:var(--grey);font-size:14px}#cutbox .row button{flex:1}
+[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#area{position:absolute;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1.5px #000,inset 0 0 0 1.5px #000;pointer-events:none}
+#sliders{display:grid;gap:inherit}
+#panel{padding:10px 16px 14px;display:grid;gap:8px;align-content:start}
+#say{margin:0;color:var(--grey);font-size:15px}
+#clip,#credit{margin:0;color:var(--grey);font-size:14px}
+.row{display:flex;gap:8px}#tools button{flex:1}
+fieldset{border:0;margin:0;padding:0;display:flex;flex:1}
+fieldset label{flex:1;position:relative;min-height:44px;display:grid;place-items:center;border:1px solid var(--rule);margin-left:-1px;cursor:pointer;padding:0 6px}
+fieldset label:first-of-type{margin-left:0}
+fieldset input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+fieldset label:has(:checked){background:var(--ink);color:var(--bg);border-color:var(--ink)}
+fieldset label:has(:focus-visible){outline:3px solid var(--accent);outline-offset:2px;z-index:1}
+.slide{display:grid;grid-template-columns:8.6em 1fr;align-items:center;gap:10px}
+input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:40px;margin:0;background:none;cursor:pointer;touch-action:pan-y}
+input[type=range]::-webkit-slider-runnable-track{height:3px;background:var(--rule)}
+input[type=range]::-moz-range-track{height:3px;background:var(--rule)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-10.5px;background:var(--accent);border:0;border-radius:50%}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;background:var(--accent);border:0;border-radius:50%}
+#saver{border:0;padding:16px;width:100%;height:100%;max-width:none;max-height:none;background:var(--bg);color:var(--ink)}
+#saver img{max-width:100%;max-height:calc(100% - 120px);display:block;margin:12px 0}
+#saver p{margin:0}
+@media(min-width:760px),(min-aspect-ratio:5/4){
+body{grid-template:auto minmax(180px,1fr)/minmax(0,1fr) clamp(280px,32vw,360px)}
+header{grid-column:1/-1}#panel{gap:14px;padding:16px;overflow-y:auto}.slide{grid-template-columns:1fr;gap:0}.row{flex-wrap:wrap}fieldset{flex-basis:100%}#cutbox{gap:14px}#cutbox .row{display:grid;grid-template-columns:1fr 1fr}}
+@media(max-width:759px) and (max-height:700px){#sliders{gap:2px}#panel{gap:6px;padding-block:6px 8px}input[type=range]{height:36px}}
+@media(max-width:380px){header{padding-inline:12px}h1{font-size:18px}button,.btn{padding:0 10px}.slide{grid-template-columns:8.2em 1fr}.row{gap:6px}.row button{padding:0 8px}fieldset label{padding:0 2px}}
+</style>
+</head>
+<body>
+<header>
+<h1>Paint reference</h1>
+<label class="btn">Open photo<input type="file" id="file" accept="image/*"></label>
+<button id="save" class="main" disabled>Save</button>
+</header>
+<div id="stage"><div id="pic" tabindex="0" role="group" aria-label="Picture. Press Enter to add a mark in the middle, then move it with the arrow keys."><canvas id="out"></canvas><canvas id="orig"></canvas><div id="area" hidden></div><div id="cuts" hidden tabindex="0" role="group" aria-label="Cutouts. Tap an object to cut it out, or draw a loop around it. N picks the next cutout, arrow keys move it, plus and minus resize it, Delete puts it back."><canvas id="scene"></canvas><canvas id="over"></canvas><button id="grip" tabindex="-1" aria-hidden="true" hidden></button></div></div></div>
+<section id="panel" aria-label="Controls">
+<p id="say" role="status">Loading…</p>
+<div class="row" id="viewrow">
+<fieldset id="views" aria-label="View">
+<label><input type="radio" name="view" id="v-color" value="color" checked>Color</label>
+<label><input type="radio" name="view" id="v-values" value="values">Values</label>
+<label><input type="radio" name="view" id="v-lines" value="lines">Lines</label>
+</fieldset>
+</div>
+<div class="row" id="tools">
+<button id="photo" aria-pressed="false">Original</button>
+<button id="undo" disabled>Undo</button>
+<button id="cutmode" disabled>Cutouts</button>
+</div>
+<div id="cutbox" hidden>
+<div class="slide"><label for="size">Size</label><input type="range" id="size" min="50" max="160" value="100" disabled></div>
+<div class="row"><button id="more" aria-pressed="false" disabled>Add</button><button id="less" aria-pressed="false" disabled>Trim</button><button id="front" disabled>In front</button><button id="back" disabled>Put back</button></div>
+<p>Save now to keep a plain photo. Done takes it to the paint sliders.</p>
+</div>
+<div id="sliders">
+<div class="slide"><label for="open">Open shadows</label><input type="range" id="open" min="0" max="100" value="50"></div>
+<div class="slide"><label for="simple">Simplify shapes</label><input type="range" id="simple" min="0" max="100" value="60"></div>
+<div class="slide"><label for="lose">Lose edges</label><input type="range" id="lose" min="0" max="100" value="45"></div>
+<div class="slide"><label for="felt">Felt size</label><input type="range" id="felt" min="0" max="100" value="0"></div>
+</div>
+<p id="clip" hidden></p>
+<p id="credit">Sample photo by Rachel Michetti, public domain. Photos you open stay on this device.</p>
+</section>
+<dialog id="saver"><button id="done">Done</button><img id="big" alt="Your finished reference"><p>Press and hold the picture to save it. If nothing happens, open this page in your phone’s browser and save from there.</p></dialog>
+<script src="assets/paint-reference/core.js?v=b35b46aa"></script>
+<script src="assets/paint-reference/cutouts.js?v=b35b46aa"></script>
+<script>const FILES = "assets/paint-reference/", V = document.currentScript.previousElementSibling.src.replace(/^[^?]*/, "");</script>
+<script>
+{
+const $ = id => document.getElementById(id), PREVIEW = 900, FULL = 2000, KEY = "paint-reference";
+const pic = $("pic"), stage = $("stage"), out = $("out"), orig = $("orig"), area = $("area"), sliders = ["open", "simple", "lose", "felt"];
+const worker = new Worker(FILES + "core.js" + V);
+let cutting = false, own = false, cutsFed = "[]";
+let img = null, name = "sample", photo = 0, ready = false, busy = false, dirty = false, saving = false, points = [], past = [], ratio = 1.5, count = 0, note = "", map = null; // map: where Felt size has pushed things in the picture on screen
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) sliders.forEach(k => { if (Number.isFinite(s[k])) $(k).value = s[k]; }); } catch {}
+
+const view = () => document.querySelector("[name=view]:checked").value;
+const options = () => ({ open: $("open").value / 100, simple: $("simple").value / 100, lose: $("lose").value / 100, felt: $("felt").value / 100, points, view: view() });
+const say = t => $("say").textContent = t;
+function idle() {
+  if (cutting) return say(cutter.hint());
+  if (note) return say(note);
+  say(!points.length && +$("felt").value ? "Felt size needs a mark. Tap what matters." : !points.length ? "Tap what matters. Drag to cover more." : view() === "lines" ? "Lines fade out where an edge is lost." : `${count} shapes. Tap a mark to remove it.`);
+}
+function fit() {
+  const W = stage.clientWidth, H = stage.clientHeight, w = Math.min(W, H * ratio);
+  pic.style.width = w + "px"; pic.style.height = w / ratio + "px";
+}
+new ResizeObserver(() => { fit(); if (cutting) cutter.draw(); }).observe(stage);
+
+/* the engine does one job at a time; only the newest settings are drawn */
+function draw() { dirty = true; next(); }
+function next() {
+  if (busy || !ready || !dirty) return;
+  dirty = false; busy = true;
+  worker.postMessage({ type: "draw", photo, o: options() });
+}
+function pixels(max, plain) { // the photo as it now stands, with any cutouts moved
+  const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+  const x = c.getContext("2d", { willReadFrequently: true });
+  x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = "high"; if (!plain && cutter.changed()) cutter.compose(x, c.width, c.height); else x.drawImage(img, 0, 0, c.width, c.height);
+  return { c, d: x.getImageData(0, 0, c.width, c.height) };
+}
+const put = (c, m) => { c.width = m.w; c.height = m.h; c.getContext("2d").putImageData(new ImageData(m.px, m.w, m.h), 0, 0); };
+
+worker.onmessage = ({ data: m }) => {
+  if (m.type === "save" || (m.type === "error" && m.during === "save")) { finishSave(m); return; }
+  if (m.type === "loaded") {
+    if (m.photo !== photo) return;
+    ready = true;
+    const p = Math.round(m.black * 100);
+    $("clip").dataset.on = p < 2 ? "" : 1; $("clip").hidden = p < 2 || cutting;
+    $("clip").textContent = `About ${p}% of this photo is solid black, with no color recorded there to bring back. A second, brighter photo would show you what’s in it.`;
+    draw(); if (own) setTimeout(p => p === photo && cutter.warm(() => pixels(FULL, true)), 1200, photo); return;
+  }
+  busy = false;
+  if (m.photo === photo) {
+    if (m.type === "error") { note = "That didn’t work on this photo. Try a smaller copy of it."; idle(); }
+    else { put(out, m); count = m.count; map = m.map; if (!act) marksDraw(); if (!cutting) $("save").disabled = saving; if (!dirty && !saving) idle(); }
+  }
+  next();
+};
+worker.onerror = () => { busy = false; note = "The picture engine didn’t load. Reload the page to try again."; idle(); };
+
+/* hand the photo, cutouts and all, to the paint engine */
+function feed() {
+  photo++; ready = false; map = null; note = ""; $("save").disabled = true; cutsFed = JSON.stringify(cutter.get()); say("Finding the shapes…");
+  const { c, d } = pixels(PREVIEW); out.width = c.width; out.height = c.height; out.getContext("2d").drawImage(c, 0, 0); last = ""; marksDraw();
+  worker.postMessage({ type: "load", photo, px: d.data, w: d.width, h: d.height }, [d.data.buffer]);
+}
+
+/* cutouts */
+const cutter = makeCutouts({ $, say, remember: b => remember(b), state: () => state(), idle });
+function cutMode(on, quiet) {
+  cutting = on; pic.classList.toggle("cutting", on); showPhoto(false); note = "";
+  for (const [id, h] of [["cuts", !on], ["cutbox", !on], ["viewrow", on], ["sliders", on], ["credit", on]]) $(id).hidden = h;
+  if (on) $("clip").hidden = true; $("cutmode").textContent = on ? "Done" : "Cutouts";
+  if (on) { cutter.open(() => pixels(FULL, true)); $("save").disabled = saving; idle(); return; }
+  cutter.close(); if (quiet) return;
+  if (JSON.stringify(cutter.get()) !== cutsFed) feed(); else { $("clip").hidden = !($("clip").textContent && $("clip").dataset.on); $("save").disabled = saving || !ready; idle(); }
+}
+$("cutmode").onclick = () => cutMode(!cutting);
+
+function openPhoto(src, label, marks) {
+  const i = new Image();
+  i.onload = () => {
+    if (!i.naturalWidth) return i.onerror();
+    if (cutting) cutMode(false, true);
+    img = i; name = label; points = marks; past = []; ratio = i.naturalWidth / i.naturalHeight; cutter.reset(); $("undo").disabled = true; $("cutmode").disabled = false;
+    const { c } = pixels(PREVIEW, true); orig.width = c.width; orig.height = c.height; orig.getContext("2d").drawImage(c, 0, 0);
+    showPhoto(false); fit(); feed();
+  };
+  i.onerror = () => { say("That file couldn’t be opened as a photo. Try a JPG or PNG."); };
+  i.src = src;
+}
+function take(f) {
+  if (!f) return;
+  $("credit").textContent = "Your photo stays on this device."; own = true;
+  openPhoto(URL.createObjectURL(f), f.name.replace(/\.[^.]*$/, "") || "photo", []);
+}
+$("file").onchange = e => { take(e.target.files[0]); e.target.value = ""; };
+addEventListener("dragover", e => e.preventDefault());
+addEventListener("drop", e => { e.preventDefault(); take(e.dataTransfer.files[0]); });
+
+/* undo */
+const state = () => JSON.stringify({ points, s: sliders.map(k => $(k).value), cuts: cutter.get() });
+let last = "", act = null;
+function remember(before) { past.push(before); if (past.length > 60) past.shift(); $("undo").disabled = false; last = state(); keep(); }
+function keep() { try { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(sliders.map(k => [k, +$(k).value])))); } catch {} }
+$("undo").onclick = () => {
+  const s = JSON.parse(past.pop()); points = s.points; sliders.forEach((k, i) => $(k).value = s.s[i]);
+  cutter.set(s.cuts); $("undo").disabled = !past.length; last = state(); keep(); marksDraw();
+  if (cutting) idle(); else if (JSON.stringify(s.cuts) !== cutsFed) feed(); else draw();
+};
+sliders.forEach(k => { $(k).oninput = draw; $(k).onchange = () => { if (last !== state()) remember(last); draw(); }; });
+$("views").onchange = () => { showPhoto(false); draw(); };
+
+/* marks, kept as positions in the photo */
+function marksDraw() {
+  const on = document.activeElement?.dataset?.i;
+  pic.querySelectorAll(".mark").forEach(e => e.remove());
+  points.forEach((p, i) => {
+    const b = document.createElement("button"); b.className = "mark"; b.dataset.i = i; const [x, y] = toFelt(map, p.x, p.y); b.style.left = x * 100 + "%"; b.style.top = y * 100 + "%";
+    b.setAttribute("aria-label", `Mark ${i + 1}. Arrow keys move it, Delete removes it.`); pic.append(b);
+    if (on === String(i)) b.focus({ preventScroll: true });
+  });
+  last = last || state();
+}
+function ring(p) {
+  area.hidden = !p; if (!p) return;
+  const r = p.r * Math.max(pic.clientWidth, pic.clientHeight);
+  Object.assign(area.style, { left: p.x * pic.clientWidth - r + "px", top: p.y * pic.clientHeight - r + "px", width: 2 * r + "px", height: 2 * r + "px" });
+}
+pic.onpointerdown = e => {
+  if (act || cutting || !ready || e.button || pic.classList.contains("photo")) return;
+  const b = pic.getBoundingClientRect(), i = e.target.classList.contains("mark") ? +e.target.dataset.i : -1;
+  const p = i < 0 ? { x: (e.clientX - b.left) / b.width, y: (e.clientY - b.top) / b.height, r: .12 } : { ...points[i] };
+  if (i >= 0) [p.x, p.y] = toFelt(map, p.x, p.y); // work in screen positions until the finger lifts
+  act = { id: e.pointerId, i, p, x: e.clientX, y: e.clientY, from: { ...p }, moved: false, b, before: state() };
+  pic.setPointerCapture(e.pointerId); ring(p);
+};
+pic.onpointermove = e => {
+  if (!act || e.pointerId !== act.id) return;
+  const dx = e.clientX - act.x, dy = e.clientY - act.y, d = Math.hypot(dx, dy); if (d > 8) act.moved = true;
+  if (!act.moved) return;
+  if (act.i < 0) act.p.r = Math.min(.6, Math.max(.04, d / Math.max(act.b.width, act.b.height)));
+  else { act.p.x = Math.min(1, Math.max(0, act.from.x + dx / act.b.width)); act.p.y = Math.min(1, Math.max(0, act.from.y + dy / act.b.height)); }
+  ring(act.p);
+};
+pic.onpointerup = e => {
+  if (!act || e.pointerId !== act.id) return;
+  const { i, p, moved, before } = act; act = null; ring(null); [p.x, p.y] = fromFelt(map, p.x, p.y);
+  if (i < 0) points = [...points, p]; else if (moved) points = points.map((q, k) => k === i ? p : q); else points = points.filter((_, k) => k !== i);
+  marksDraw(); remember(before); draw();
+};
+pic.onpointercancel = () => { act = null; ring(null); };
+pic.onkeydown = e => {
+  if (!ready || cutting || pic.classList.contains("photo")) return;
+  const before = state(), i = e.target.classList.contains("mark") ? +e.target.dataset.i : -1, step = { ArrowLeft: [-.02, 0], ArrowRight: [.02, 0], ArrowUp: [0, -.02], ArrowDown: [0, .02] }[e.key];
+  if (i < 0 && e.key === "Enter") points = [...points, { x: .5, y: .5, r: .12 }];
+  else if (i >= 0 && step) points = points.map((q, k) => k === i ? { ...q, x: Math.min(1, Math.max(0, q.x + step[0])), y: Math.min(1, Math.max(0, q.y + step[1])) } : q);
+  else if (i >= 0 && /^(Delete|Backspace|Enter)$/.test(e.key)) points = points.filter((_, k) => k !== i);
+  else return;
+  e.preventDefault(); marksDraw(); remember(before); draw();
+  const f = pic.querySelectorAll(".mark")[i < 0 ? points.length - 1 : i]; (f && !/Delete|Backspace/.test(e.key) ? f : pic).focus();
+};
+
+/* compare: hold to peek, tap to switch */
+function showPhoto(on) { pic.classList.toggle("photo", on); $("photo").setAttribute("aria-pressed", on); }
+let held = null;
+$("photo").onpointerdown = () => { held = { t: performance.now(), was: pic.classList.contains("photo") }; showPhoto(true); };
+const release = () => { if (!held) return; showPhoto(performance.now() - held.t > 350 ? false : !held.was); held = null; };
+$("photo").onpointerup = release; $("photo").onpointerleave = release; $("photo").onpointercancel = release;
+$("photo").onclick = e => { if (!e.detail) showPhoto(!pic.classList.contains("photo")); };
+$("photo").oncontextmenu = e => e.preventDefault();
+
+/* save */
+let savedAs = "";
+$("save").onclick = () => {
+  if (saving || !(ready || cutting)) return;
+  if (cutting) { saving = true; $("save").disabled = true; savedAs = `${name}-cutouts.jpg`; return deliver(pixels(FULL).c, .96); }
+  saving = true; $("save").disabled = true; say("Making the full-size picture…");
+  const v = view(), { d } = pixels(FULL); savedAs = `${name}-${v === "color" ? "reference" : v}.jpg`;
+  worker.postMessage({ type: "save", photo, px: d.data, w: d.width, h: d.height, o: options() }, [d.data.buffer]);
+};
+const end = t => { saving = false; $("save").disabled = !(ready || cutting); say(t); };
+function finishSave(m) {
+  if (m.type === "error") return end("The full-size picture didn’t finish. Try again, or use a smaller copy of the photo.");
+  const c = document.createElement("canvas"); put(c, m); deliver(c, .94);
+}
+async function deliver(c, q) {
+  const blob = await new Promise(r => c.toBlob(r, "image/jpeg", q));
+  const a = document.createElement("a"); if ("download" in a) { a.href = URL.createObjectURL(blob); a.download = savedAs; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); return end("Saved to your downloads."); }
+  $("big").src = URL.createObjectURL(blob); $("saver").showModal(); end("Your picture is ready.");
+}
+$("done").onclick = () => $("saver").close();
+$("saver").onclose = () => { URL.revokeObjectURL($("big").src); $("big").removeAttribute("src"); };
+
+openPhoto(FILES + "sample.jpg", "sample", [{ x: .49, y: .3, r: .13 }]);
+}
+</script>
+</body>
+</html>

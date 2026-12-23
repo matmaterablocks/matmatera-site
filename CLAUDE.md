@@ -75,6 +75,12 @@ Mat is a painter and a principal interaction designer. He's not a developer, and
 - Their styles in `artwork.css` and code in `site.js` stay in place, idle, for the next show. Don't remove them as unused.
 - The card opens only from the bar, never automatically.
 
+## Paint reference (Mat's own tool, not part of the portfolio)
+
+- `paint-reference.html` plus `assets/paint-reference/`, live at matmatera.com/paint-reference since December 23, 2026. Mat opens a photo, reworks its shapes with four sliders, or taps objects in Cutouts to lift them off, move and resize them. **Don't link to it from the site**, and keep its `noindex`.
+- It moved here from the "Paint reference" Claude artifact, because artifacts can't serve the recognition model's files. The artifact is the older version without recognition. Make changes here.
+- Photos never leave the device. Keep it that way.
+
 ## Parked work
 
 - The **Design page** is not linked anywhere on the site until Mat says it's ready. Keep it intact. The material that was taken off it (the Lexia ELD description and last two images, and the GSN Casino Unity story and its video link) is saved in the "Website rebuild takeover" artifact at `project/art-first/_source/src/parked/design-parked.html`.

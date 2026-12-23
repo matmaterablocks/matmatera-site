@@ -12,6 +12,9 @@ pat = re.compile(r'((?:href|src)=")([a-z]+\.(?:css|js))(?:\?v=[0-9a-f]+)?(")')
 for page in sorted(root.glob('*.html')):
     s = page.read_text()
     t = pat.sub(lambda m: f'{m.group(1)}{m.group(2)}?v={ver(m.group(2))}{m.group(3)}' if (root / m.group(2)).exists() else m.group(0), s)
+    # the paint reference tool: one version for all of its scripts
+    tool = hashlib.sha256(b''.join(f.read_bytes() for f in sorted((root / 'assets/paint-reference').glob('*.js')))).hexdigest()[:8]
+    t = re.sub(r'(assets/paint-reference/(?:core|cutouts)\.js\?v=)[0-9a-f]+', rf'\g<1>{tool}', t)
     if t != s:
         page.write_text(t)
         print('updated', page.name)
