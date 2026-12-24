@@ -23,7 +23,7 @@ const MORE = `about added aged also amount and any apple aluminum artichoke asso
  salami bologna pastrami capicola mortadella soppressata pancetta veal duck venison bison swordfish halibut trout mackerel herring calamari squid octopus flounder sole bass ravioli tortellini orzo farfalle rigatoni ziti fettuccine
  bourbon vodka tequila whiskey champagne prosecco kefir lassi cardamom coriander fenugreek allspice cloves marjoram chervil lavender eucalyptus better don't tab tabs choc bath bubble yerba mate nori tamari cough drop drops similar anything something ones con non lite gum gummy gummies mop bucket hose bulb bulbs plant plants bird fish ham hams egg eggs pea peas gel balm floss swab swabs pill pills eucalypt incense magazine newspaper stamps envelope envelopes tape glue scissors pens pencils`.split(/\s+/);
 // Heard or typed as one thing, meant as another.
-const PHRASES = [[/\bso?r?ou?gh dough\b|\bsour dough\b/i, 'sourdough'], [/\bcheese zits?\b|\bcheez its?\b|\bcheese its\b/i, 'Cheez-Its'], [/\bice cre[ae]?me?\b(?<!ice cream)/i, 'ice cream']];
+const PHRASES = [[/\b(?!sourdough\b)s[aeiouwr]*r[a-z]{0,6}[ -]?d(ou?gh?|oe?h?|ow)\b|\bs[aou]+[a-z]{0,3}gh[ -]?dough\b/i, 'sourdough'], [/\bcheese zits?\b|\bcheez its?\b|\bcheese its\b/i, 'Cheez-Its'], [/\bice cre[ae]?me?\b(?<!ice cream)/i, 'ice cream']];
 
 const cap = w => w.replace(/^./u, c => c.toUpperCase()), low = w => w.toLowerCase().replace(/’/g, "'");
 const PROPER = new Map(NAMES.map(n => [low(n), n]));

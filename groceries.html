@@ -43,6 +43,21 @@ h1, h2, p, ul { margin: 0; padding: 0; } ul { list-style: none; }
 .bar { display: flex; align-items: center; gap: 10px; margin: 0 4px 8px; }
 .bar > div { flex: 1; min-width: 0; }
 h1 { position: relative; width: fit-content; font-size: min(1.75rem, 6.7vw); line-height: 1.1; font-weight: 600; }
+.title { display: flex; align-items: center; } .title h1 { flex: none; white-space: nowrap; }
+#bell { flex: none; width: 48px; height: 44px; margin: -6px -14px -6px -4px; display: grid; place-items: center; } #bell svg { width: 30px; height: 30px; }
+.swing, .clap { transform-box: view-box; transform-origin: 50% 8%; }
+.ding .swing { animation: swing 1.5s ease-in-out; } .ding .clap { animation: swing 1.5s .07s ease-in-out reverse; }
+@keyframes swing { 10% { transform: rotate(26deg); } 25% { transform: rotate(-24deg); } 40% { transform: rotate(18deg); } 55% { transform: rotate(-14deg); } 70% { transform: rotate(8deg); } 85% { transform: rotate(-4deg); } }
+/* A ring from the other phone: a shop bell drops from the awning on its cord, with a sign saying what's new. */
+#ding { position: fixed; z-index: 4; top: 0; left: 0; right: 0; display: grid; justify-items: center; pointer-events: none; animation: drop .7s cubic-bezier(.3, 1.5, .5, 1) both; } #ding.up { animation: up .45s ease-in both; }
+@keyframes drop { from { transform: translateY(-110%); } } @keyframes up { to { transform: translateY(-115%); } }
+#ding > svg { width: 150px; height: 190px; margin-top: -12px; overflow: visible; filter: drop-shadow(0 6px 10px rgb(0 0 0 / .3)); }
+#ding .swing, #ding .clap { animation-duration: 2.4s; animation-delay: .35s; }
+#ding .wave { opacity: 0; animation: wave .8s .6s 3; transform-box: fill-box; transform-origin: center; } @keyframes wave { 30% { opacity: 1; } 100% { opacity: 0; transform: scale(1.35); } }
+#ding button { pointer-events: auto; display: flex; align-items: center; gap: 12px; max-width: min(23rem, calc(100vw - 28px)); margin-top: 4px; padding: 12px 20px 12px 12px; border-radius: 20px; background: var(--paper); color: var(--ink); border: 2.5px solid #f7b92b; box-shadow: 0 8px 28px rgb(0 0 0 / .35); line-height: 1.25; overflow-wrap: anywhere; }
+#ding button b { display: block; font-size: 1.375rem; font-weight: 600; } #ding .face { width: 52px; height: 52px; }
+@media (prefers-reduced-motion: reduce) { #ding, #ding *, #bell * { animation: none !important; } }
+#bell-box { margin: auto; text-align: center; } #bell-box svg { width: 84px; height: 84px; } #bell-box p { margin: 8px 0 18px; } #bell-box .link { width: 100%; margin-top: 8px; text-align: center; }
 h1 svg { width: 17px; height: 17px; margin-left: 8px; }
 h1 select { position: absolute; inset: -8px 0 -2px; width: 100%; opacity: 0; font-size: 1rem; cursor: pointer; }
 h1:has(select:focus-visible) { outline: 3px solid var(--go); outline-offset: 2px; }
@@ -134,7 +149,7 @@ dialog .solid { width: 100%; margin-top: 4px; }
   <div class="top">
     <div class="bar">
       <div>
-        <h1><span id="title">Grocery list</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M3 5.5l5 5 5-5"/></svg><select id="store" aria-label="Which store"></select></h1>
+        <div class="title"><h1><span id="title">Grocery list</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M3 5.5l5 5 5-5"/></svg><select id="store" aria-label="Which store"></select></h1><button id="bell" aria-label="Ring the bell on the other phone"></button></div>
         <p class="sub"><span id="count"></span><a class="link" id="text">Text the link</a></p>
       </div>
       <button id="trolley" aria-label="Go to the cart"><span aria-hidden="true"><span id="pile"></span><svg viewBox="0 0 78 72" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15h9l10 36h38"/><path d="M14 25h56l-7 19H20z" fill="currentColor" fill-opacity=".22"/><path d="M31 26l3 17M44 26v17M57 26l-3 17" stroke-width="2.5"/><circle cx="28" cy="61" r="5" fill="currentColor" stroke="none"/><circle cx="55" cy="61" r="5" fill="currentColor" stroke="none"/></svg></span><b id="trolley-n" hidden></b></button>
@@ -171,6 +186,7 @@ dialog .solid { width: 100%; margin-top: 4px; }
 </div>
 <div id="undo" hidden><div><span id="undo-text" role="status"></span><button class="link" id="undo-go">Undo</button></div></div>
 <div id="tell" hidden><div><span id="tell-text" role="status"></span><button class="link" id="tell-no">Not now</button><button class="solid" id="tell-go"></button></div></div>
+<dialog id="bell-box" aria-labelledby="bell-t"><div id="bell-pic"></div><h2 id="bell-t">Should this phone ring too?</h2><p id="bell-p"></p><button class="solid" id="bell-yes">Yes, alert me</button><button class="link" id="bell-no">No thanks</button></dialog>
 <dialog id="num" aria-labelledby="num-t">
   <form method="dialog" id="num-form"><div id="num-face"></div><h2 id="num-t">What’s their number?</h2><p class="grey" style="margin:8px 0 14px">Asked just once, and kept only on this phone.</p>
     <label>Mobile number<input id="num-in" type="tel" inputmode="tel" autocomplete="off" maxlength="24"></label><button class="solid" id="num-ok">Save and text</button><button type="button" class="link" id="num-skip" style="width:100%;margin-top:8px;text-align:center">Pick in Messages each time</button></form>
@@ -189,23 +205,23 @@ dialog .solid { width: 100%; margin-top: 4px; }
   </form>
 </dialog>
 <script type="module">
-import { apply, inOrder, norm, tidy } from '/assets/groceries/ops.js?v=6ffc1d3d';
+import { apply, inOrder, news, norm, tidy } from '/assets/groceries/ops.js?v=e552ca05';
 import { drawing } from '/assets/groceries/art.js?v=29c7b5d6';
-import { capitals, suggestion, teach } from '/assets/groceries/spell.js?v=428ccf50';
+import { capitals, suggestion, teach } from '/assets/groceries/spell.js?v=a6b28429';
 import { drawn, picture, words } from '/assets/groceries/emoji.js?v=9e61ea71';
 const $ = id => document.getElementById(id), API = '/api/groceries?k=' + encodeURIComponent(KEY), STORE = 'groceries-' + KEY;
 const FEW = 12, STORES = { // strong, pale and night colours; our own picks, not the stores' branding
   'Lee’s': ['#0f6b7c', '#bfe3ea', '#0c2a31'], 'Market Basket': ['#c02f2b', '#fbcfc7', '#371513'], 'Trader Joe’s': ['#b04a08', '#ffd8ab', '#351a08'],
   'Whole Foods': ['#2f6d2b', '#cfe6b8', '#15290f'], 'Stop & Shop': ['#6a3f98', '#dfd0f3', '#231533'], '': ['#8f5300', '#ffe28c', '#2f2006'],
 };
-let server = [], store = '', orders = {}, rev = -1, queue = [], items = new Map(), showAll = false, pastOpen = false, fresh = new Set(), editing = null, undoOps = null, undoTimer, bad = '', drag = null;
+let server = [], store = '', orders = {}, bell = null, rev = -1, queue = [], items = new Map(), showAll = false, pastOpen = false, fresh = new Set(), editing = null, undoOps = null, undoTimer, bad = '', drag = null;
 let doubt = null; // { from, to }: a spelling to ask about, shown under the Add box
 const glow = new Map(); // just added, lit up for a moment so you see where it went
 
 const load = () => {
-  try { const s = JSON.parse(localStorage.getItem(STORE)); if (s) ({ server, store, orders = {}, rev, queue } = s); } catch { /* start fresh */ }
+  try { const s = JSON.parse(localStorage.getItem(STORE)); if (s) ({ server, store, orders = {}, bell = null, rev, queue } = s); } catch { /* start fresh */ }
 };
-const save = () => { try { localStorage.setItem(STORE, JSON.stringify({ server, store, orders, rev, queue })); } catch { /* storage off */ } };
+const save = () => { try { localStorage.setItem(STORE, JSON.stringify({ server, store, orders, bell, rev, queue })); } catch { /* storage off */ } };
 const work = () => { items = new Map(server.map(i => [i.norm, i])); items.store = store; items.orders = orders; queue.forEach(op => apply(items, op)); };
 
 /* ---- drawing ---- */
@@ -226,7 +242,7 @@ function setMe(who) {
   me = who; try { localStorage.setItem('groceries-me', who); } catch { /* storage off */ }
   $('me').replaceChildren(face(who)); $('me').hidden = false;
 }
-$('pick').append(...Object.keys(FACES).map(who => { const b = el('button'); b.append(face(who)); b.onclick = () => { setMe(who); $('who').close(); saveNumber(''); tell(); }; return b; }));
+$('pick').append(...Object.keys(FACES).map(who => { const b = el('button'); b.append(face(who)); b.onclick = () => { setMe(who); $('who').close(); saveNumber(''); tell(); if (CAN && Notification.permission === 'granted') enlist().catch(() => {}); }; return b; }));
 $('me').onclick = () => $('who').showModal();
 // The picture for an item: our own drawing where there is one, else the phone's emoji, else `spare`.
 function sticker(name, spare = '') {
@@ -294,6 +310,13 @@ function party() {
       { duration: 1500 + Math.random() * 1100, delay: Math.random() * 500, easing: 'cubic-bezier(.35,.1,.8,.8)' }).finished.finally(() => f.remove());
   }
 }
+// A long store name shrinks a little to leave room for the bell.
+function fitTitle() {
+  const h = document.querySelector('h1'); h.style.fontSize = '';
+  const room = document.querySelector('.title').clientWidth - 34, wide = h.offsetWidth; // 34: the bell, less the slack around it
+  if (wide > room) h.style.fontSize = parseFloat(getComputedStyle(h).fontSize) * (room - 25) / (wide - 25) + 'px'; // 25: the arrow keeps its size
+}
+addEventListener('resize', fitTitle); document.fonts?.ready.then(fitTitle);
 function draw() {
   if (drag) return; // a row is in hand; letting go draws
   const all = [...items.values()], by = s => all.filter(i => i.state === s);
@@ -301,7 +324,7 @@ function draw() {
   const out = by('out').sort((a, b) => a.at - b.at);
   const past = by('past').sort((a, b) => b.times - a.times || b.at - a.at);
   $('count').textContent = need.length ? `${need.length} to get` : '';
-  $('title').textContent = items.store ? items.store + ' list' : 'Grocery list'; $('store').value = items.store || '';
+  $('title').textContent = items.store ? items.store + ' list' : 'Grocery list'; $('store').value = items.store || ''; fitTitle();
   const paint = STORES[items.store] || STORES[''];
   ['--c', '--f', '--n'].forEach((v, n) => document.documentElement.style.setProperty(v, paint[n]));
   document.querySelector('meta[name=theme-color]').content = paint[0];
@@ -361,8 +384,91 @@ function act(ops, undo, text) {
   const t = Date.now(); ops = ops.map((o, n) => ({ who: me, ...o, t: t + n }));
   queue.push(...ops); ops.forEach(o => apply(items, o)); save(); draw(); sync();
   clearTimeout(undoTimer); undoOps = undo || null; $('undo').hidden = !undo;
-  if (undo) { $('undo-text').textContent = text; undoTimer = setTimeout(() => { $('undo').hidden = true; tell(); }, 7000); }
+  if (undo) { $('undo-go').hidden = false; $('undo-text').textContent = text; undoTimer = setTimeout(() => { $('undo').hidden = true; tell(); }, 7000); }
   tell();
+}
+
+/* ---- the bell: rings the other phone. If the list is open there, a shop bell drops from the awning; if not, the phone shows an alert ---- */
+const BELL = (cord = '') => `<svg viewBox="0 0 48 48" aria-hidden="true">${cord}<g class="clap"><circle cx="24" cy="40.5" r="4.2" fill="#a86a12"/></g><g class="swing"><path d="M24 3.5a3.7 3.7 0 0 1 3.7 3.7c0 .5-.1 1-.3 1.5 6 1.6 9.6 6.8 9.6 13.3 0 7 1.5 10 4.3 12.6 1.2 1.1.5 3.4-1.3 3.4H8c-1.8 0-2.5-2.3-1.3-3.4C9.5 32 11 29 11 22c0-6.5 3.6-11.7 9.6-13.3-.2-.5-.3-1-.3-1.5A3.7 3.7 0 0 1 24 3.5z" fill="#f7b92b"/><path d="M27.4 8.7C33.4 10.3 37 15.5 37 22c0 7 1.5 10 4.3 12.6 1.2 1.1.5 3.4-1.3 3.4h-9c2-4 2.5-9 2.3-15-.2-6.5-2.3-11.5-5.9-14.3z" fill="#dd9414"/><path d="M16.5 15.5c-1.7 2.3-2 5-2 8.5" fill="none" stroke="#ffe7a3" stroke-width="2.6" stroke-linecap="round"/><rect x="6" y="34" width="36" height="4" rx="2" fill="#c47f10"/></g></svg>`;
+$('bell').innerHTML = BELL();
+// The sound is made here, no file: two strikes of a small brass bell.
+let sound = null;
+const wake = () => { try { sound ||= new (window.AudioContext || window.webkitAudioContext)(); if (sound.state !== 'running') sound.resume(); } catch { /* no sound */ } };
+addEventListener('pointerup', wake); addEventListener('keydown', wake); // phones allow sound only after a touch
+function chime(strikes = [0, .3]) {
+  if (sound?.state !== 'running') return;
+  for (const s of strikes) for (const [ratio, loud, long] of [[1, .3, 1.5], [2.01, .16, 1.1], [2.76, .12, .7], [5.4, .06, .3]]) {
+    const o = sound.createOscillator(), g = sound.createGain(), t = sound.currentTime + s + .02;
+    o.frequency.value = 1180 * ratio; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(loud, t + .004); g.gain.exponentialRampToValueAtTime(.0001, t + long);
+    o.connect(g).connect(sound.destination); o.start(t); o.stop(t + long + .05);
+  }
+}
+let ringing = false;
+function toast(text) { // a line at the bottom, in the same bar as Undo
+  clearTimeout(undoTimer); undoOps = null; $('undo-text').textContent = text; $('undo-go').hidden = true; $('undo').hidden = false; tell();
+  undoTimer = setTimeout(() => { $('undo').hidden = true; tell(); }, 5000);
+}
+async function ring() {
+  if (ringing) return;
+  ringing = true; wake(); chime(); navigator.vibrate?.([40, 50, 40]);
+  $('bell').classList.remove('ding'); void $('bell').offsetWidth; $('bell').classList.add('ding');
+  let text = 'No connection, so the bell didn’t ring over there.';
+  try {
+    for (let n = 0; n < 12 && queue.length; n++) { await sync(); if (queue.length) await new Promise(ok => setTimeout(ok, 400)); } // what's new goes first
+    const r = await fetch(API, { method: 'POST', body: JSON.stringify({ ring: 1, who: me }), signal: AbortSignal.timeout(15000) });
+    if (!r.ok) throw new Error(r.status);
+    text = (await r.json()).sent ? 'Ding ding! Rang the other phone.' : 'Rang. They’ll see it when the list is open: alerts aren’t on over there yet.';
+  } catch { /* said below */ }
+  toast(text); setTimeout(() => { ringing = false; }, 4000);
+}
+const remember = (k, v) => { try { localStorage.setItem(k, v); } catch { /* storage off */ } }, recall = k => { try { return localStorage.getItem(k) || ''; } catch { return ''; } };
+// Alerts with the list closed. An iPhone allows them only for a page opened from its Home Screen.
+const CAN = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window, APPLE = /iPhone|iPad/.test(navigator.userAgent);
+async function enlist() {
+  const worker = await navigator.serviceWorker.ready;
+  let sub = await worker.pushManager.getSubscription();
+  if (!sub) {
+    const { key } = await (await fetch(API + '&sender=1', { signal: AbortSignal.timeout(12000) })).json();
+    sub = await worker.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)) });
+  }
+  const mark = me + ' ' + sub.endpoint;
+  if (recall('groceries-alerts') === mark) return;
+  const r = await fetch(API, { method: 'POST', body: JSON.stringify({ alert: sub.endpoint, who: me }) });
+  if (!r.ok) throw new Error(r.status);
+  remember('groceries-alerts', mark);
+}
+$('bell').onclick = () => {
+  const asked = recall('groceries-bell-asked');
+  if (asked === 'no' || (CAN ? Notification.permission !== 'default' : !APPLE || asked)) return ring();
+  $('bell-pic').innerHTML = BELL();
+  $('bell-p').textContent = CAN ? 'When the bell is rung for you, you’ll get an alert, even with the list closed.' : 'An iPhone can do that once the list is on your Home Screen: tap Share, then Add to Home Screen. Open it from there and tap the bell again.';
+  $('bell-yes').textContent = CAN ? 'Yes, alert me' : 'Got it'; $('bell-no').hidden = !CAN; $('bell-box').showModal();
+};
+$('bell-yes').onclick = async () => {
+  if (!CAN) { remember('groceries-bell-asked', 'told'); $('bell-box').close(); return ring(); }
+  const allowed = await Notification.requestPermission().catch(() => 'denied'); $('bell-box').close();
+  if (allowed !== 'granted') return toast('Alerts are off for this page. You can allow them in the browser’s settings.');
+  try { await enlist(); toast('Alerts are on. Tap the bell again to ring the other phone.'); } catch { toast('That didn’t work just now. It’ll try again next time the list opens.'); }
+};
+$('bell-no').onclick = () => { remember('groceries-bell-asked', 'no'); $('bell-box').close(); ring(); };
+// The other phone rang.
+function heard(bell) {
+  if (!bell || !me || drag || pinch || document.querySelector('dialog[open]') || bell.who === me || bell.at <= +recall('groceries-heard') || document.hidden) return;
+  remember('groceries-heard', bell.at);
+  if (Date.now() - bell.at > 72e5) return; // hours ago: old news
+  document.getElementById('ding')?.remove();
+  const box = el('div'), sign = el('button'), words = el('span'), fresh = news(items, bell), names = fresh.map(i => i.name); box.id = 'ding';
+  box.innerHTML = BELL('<g class="swing"><path d="M24-40V5" stroke="#8a5a14" stroke-width="1.500"/></g><g fill="none" stroke="#f7b92b" stroke-width="2.400" stroke-linecap="round"><path class="wave" d="M4 14c-3 5-3 11 0 16"/><path class="wave" d="M44 14c3 5 3 11 0 16"/></g>');
+  box.firstChild.classList.add('ding');
+  words.append(el('b', '', 'Ding ding!'), names.length ? `New: ${and(names.length > 4 ? [...names.slice(0, 3), names.length - 3 + ' more'] : names)}` : 'Take a look at the list.');
+  if (FACES[bell.who]) sign.append(face(bell.who)); sign.append(words); sign.setAttribute('role', 'status'); box.append(sign); document.body.append(box);
+  chime([.45, .8, 1.25, 1.6]); navigator.vibrate?.([90, 60, 90, 60, 220]);
+  let gone = false;
+  const away = () => {
+    if (gone) return; gone = true; box.classList.add('up'); setTimeout(() => box.remove(), STILL.matches ? 0 : 450);
+    fresh.forEach(i => glow.set(i.norm, Date.now())); draw(); if (fresh.length) show(fresh[0].norm); // then light up what's new
+  };
+  sign.onclick = away; setTimeout(away, 6500);
 }
 
 /* ---- sold out: marked items gather in a bar until you're ready to send one text about all of them ---- */
@@ -584,12 +690,12 @@ async function sync() {
       const d = await r.json(); ok = true;
       const was = bad; bad = '';
       if (d.items || was) {
-        if (d.items) { server = d.items; store = d.store; orders = d.orders || {}; rev = d.rev; queue = queue.slice(sent.length); work(); save(); }
+        if (d.items) { server = d.items; store = d.store; orders = d.orders || {}; bell = d.bell || null; rev = d.rev; queue = queue.slice(sent.length); work(); save(); }
         if (!pinch && !document.querySelector('[data-going]')) draw();
       }
     }
   } catch { bad = queue.length ? 'No connection. Your changes are saved here and will go through later.' : 'No connection. Showing the last list.'; }
-  busy = false;
+  busy = false; heard(bell);
   if (!ok) { $('say').hidden = !bad; $('say').textContent = bad; }
   else if (again || queue.length) sync();
 }
@@ -602,7 +708,11 @@ else {
   addEventListener('online', sync); addEventListener('pageshow', sync);
   // The same phone may have the list open twice; keep the other copy's unsent changes.
   addEventListener('storage', e => { if (e.key === STORE && !busy) { load(); work(); draw(); } });
-  navigator.serviceWorker?.register('/assets/groceries/sw.js?v=89b90cc2', { scope: '/groceries' }).catch(() => {});
+  navigator.serviceWorker?.register('/assets/groceries/sw.js?v=e4f5b205', { scope: '/groceries' }).then(async () => {
+    (await caches.open('groceries-2')).put('/groceries-api', new Response(API)); // so an alert can say what's new
+    if (CAN && Notification.permission === 'granted' && me) await enlist();
+  }).catch(() => {});
+  navigator.serviceWorker?.addEventListener('message', e => { if (e.data === 'bell') sync(); });
 }
 </script>
 </body>

@@ -13,6 +13,9 @@ export function inOrder(items, store = items.store || '') {
   return [...items.values()].filter(i => i.state === 'need').sort((a, b) => at(a) - at(b) || a.at - b.at);
 }
 
+// What the one who rang the bell has added since the last ring (three hours back at most). bell: { at, since, who }
+export const news = (items, bell) => [...items.values()].filter(i => i.state === 'need' && i.who === bell.who && i.at > Math.max(bell.since || 0, bell.at - 108e5)).sort((a, b) => a.at - b.at);
+
 // Changes `items` (a Map of norm -> item) in place. The store this trip is for rides along as items.store, the learned orders as items.orders.
 export function apply(items, op) {
   if (op.op === 'store') {

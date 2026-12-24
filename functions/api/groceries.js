@@ -2,10 +2,13 @@
 // The list's secret code comes with each request. It is kept only in the database: never write it in this public repo.
 // Tables:
 //   lists (key TEXT PRIMARY KEY, rev INTEGER NOT NULL DEFAULT 0, store TEXT NOT NULL DEFAULT '',
-//          orders TEXT NOT NULL DEFAULT '{}')  orders: JSON, each store's learned order of items
+//          orders TEXT NOT NULL DEFAULT '{}', bell TEXT NOT NULL DEFAULT '')
+//          orders: JSON, each store's learned order of items. bell: JSON, the last ring { at, since, who }
+//   alerts (endpoint TEXT PRIMARY KEY, list, who, made)  phones that want an alert when the bell rings
+//   sender (id = 1, pair)  the key pair that signs those alerts. Made here on first use; it never leaves the database.
 //   items (list TEXT, norm TEXT, name TEXT, note TEXT, state TEXT, times INTEGER, at INTEGER,
 //          star INTEGER, who TEXT, PRIMARY KEY (list, norm)) WITHOUT ROWID
-import { apply, inOrder } from '../../assets/groceries/ops.js';
+import { apply, inOrder, news } from '../../assets/groceries/ops.js';
 import { picture } from '../../assets/groceries/emoji.js';
 
 const reply = (body, status = 200, type = 'application/json') =>
@@ -22,13 +25,45 @@ const gather = (results, list) => {
   return items;
 };
 
+/* ---- the bell: a phone alert (Web Push), free and with no account. It carries no text; the phone then asks us what's new. ---- */
+const b64 = x => btoa(typeof x === 'string' ? x : String.fromCharCode(...new Uint8Array(x))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const EC = { name: 'ECDSA', namedCurve: 'P-256' };
+const PUSHERS = /^https:\/\/(fcm\.googleapis\.com|[\w.-]+\.push\.apple\.com|updates\.push\.services\.mozilla\.com|[\w.-]+\.notify\.windows\.com)\//;
+async function sender(db) {
+  const saved = () => db.prepare('SELECT pair FROM sender WHERE id = 1').first();
+  let row = await saved();
+  if (!row) {
+    const pair = await crypto.subtle.generateKey(EC, true, ['sign', 'verify']);
+    const made = { open: b64(await crypto.subtle.exportKey('raw', pair.publicKey)), secret: await crypto.subtle.exportKey('jwk', pair.privateKey) };
+    await db.prepare('INSERT OR IGNORE INTO sender (id, pair) VALUES (1, ?)').bind(JSON.stringify(made)).run();
+    row = await saved();
+  }
+  return JSON.parse(row.pair);
+}
+async function alertPhones(db, key, who) {
+  const { results } = await db.prepare('SELECT endpoint FROM alerts WHERE list = ? AND who <> ?').bind(key, who).all();
+  if (!results.length) return 0;
+  const { open, secret } = await sender(db), sign = await crypto.subtle.importKey('jwk', secret, EC, false, ['sign']);
+  const sent = await Promise.all(results.map(async ({ endpoint }) => {
+    try {
+      const claim = b64('{"typ":"JWT","alg":"ES256"}') + '.' + b64(JSON.stringify({ aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 36000, sub: 'https://matmatera.com' }));
+      const proof = b64(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, sign, new TextEncoder().encode(claim)));
+      const r = await fetch(endpoint, { method: 'POST', headers: { authorization: `vapid t=${claim}.${proof}, k=${open}`, ttl: '3600', urgency: 'high' }, signal: AbortSignal.timeout(8000) });
+      if (r.status === 404 || r.status === 410) await db.prepare('DELETE FROM alerts WHERE endpoint = ?').bind(endpoint).run(); // that phone turned them off
+      return r.ok;
+    } catch { return false; }
+  }));
+  return sent.filter(Boolean).length;
+}
+const parsed = s => { try { return JSON.parse(s) || null; } catch { return null; } };
+
 export async function onRequest({ request, env }) {
   const url = new URL(request.url), db = env.GROCERIES, key = url.searchParams.get('k') || '';
   const answer = (results, list) => {
     const items = gather(results, list), base = { rev: list.rev, store: list.store };
-    return reply(url.searchParams.get('view') === 'widget' ? { ...base, items: forWidget(items) } : { ...base, orders: items.orders, items: results });
+    return reply(url.searchParams.get('view') === 'widget' ? { ...base, items: forWidget(items) } : { ...base, orders: items.orders, bell: parsed(list.bell), items: results });
   };
-  const list = key && await db.prepare('SELECT rev, store, orders FROM lists WHERE key = ?').bind(key).first();
+  const list = key && await db.prepare('SELECT rev, store, orders, bell FROM lists WHERE key = ?').bind(key).first();
   if (!list) return reply({ error: 'no such list' }, 404);
 
   if (request.method === 'GET') {
@@ -39,6 +74,11 @@ export async function onRequest({ request, env }) {
         start_url: '/groceries?k=' + encodeURIComponent(key), background_color: '#f2f2f0', theme_color: '#f2f2f0', icons: [icon(192), icon(512)],
       }, 200, 'application/manifest+json');
     }
+    if (url.searchParams.has('sender')) return reply({ key: (await sender(db)).open });
+    if (url.searchParams.get('view') === 'bell') { // asked by a phone that just got an alert
+      const bell = parsed(list.bell), { results } = await db.prepare(ITEMS).bind(key).all();
+      return reply({ bell, names: bell ? news(gather(results, list), bell).map(i => i.name) : [] });
+    }
     // Phones ask every few seconds, so an unchanged list answers without reading the items.
     if (url.searchParams.get('since') === String(list.rev)) return reply({ rev: list.rev });
     const { results } = await db.prepare(ITEMS).bind(key).all();
@@ -46,8 +86,22 @@ export async function onRequest({ request, env }) {
   }
   if (request.method !== 'POST') return reply({ error: 'method' }, 405);
 
-  let ops;
-  try { ops = (await request.json()).ops; } catch { /* handled below */ }
+  let ops, said = {};
+  try { said = await request.json() || {}; ops = said.ops; } catch { /* handled below */ }
+  const who = String(said.who ?? '').slice(0, 20);
+  if (said.ring) {
+    const last = parsed(list.bell), at = Date.now();
+    if (last && at - last.at < 4000) return reply({ sent: 0, soon: 1 }); // a double tap
+    await db.prepare('UPDATE lists SET rev = rev + 1, bell = ? WHERE key = ?').bind(JSON.stringify({ at, since: last ? last.at : 0, who }), key).run();
+    return reply({ sent: await alertPhones(db, key, who) });
+  }
+  if (said.alert) {
+    const endpoint = String(said.alert);
+    if (endpoint.length > 1000 || !PUSHERS.test(endpoint)) return reply({ error: 'bad request' }, 400);
+    await db.prepare('INSERT OR REPLACE INTO alerts (endpoint, list, who, made) VALUES (?, ?, ?, ?)').bind(endpoint, key, who, Date.now()).run();
+    await db.prepare('DELETE FROM alerts WHERE list = ? AND endpoint NOT IN (SELECT endpoint FROM alerts WHERE list = ? ORDER BY made DESC LIMIT 6)').bind(key, key).run();
+    return reply({ ok: 1 });
+  }
   if (!Array.isArray(ops) || ops.length > 300) return reply({ error: 'bad request' }, 400);
 
   const { results } = await db.prepare(ITEMS).bind(key).all();
@@ -64,6 +118,6 @@ export async function onRequest({ request, env }) {
   const store = items.store === list.store ? null : items.store;
   const placed = items.orders === orders ? null : JSON.stringify(items.orders);
   if (work.length || store !== null || placed) work.push(db.prepare('UPDATE lists SET rev = rev + 1, store = COALESCE(?, store), orders = COALESCE(?, orders) WHERE key = ?').bind(store, placed, key));
-  const out = await db.batch([...work, db.prepare('SELECT rev, store, orders FROM lists WHERE key = ?').bind(key), db.prepare(ITEMS).bind(key)]);
+  const out = await db.batch([...work, db.prepare('SELECT rev, store, orders, bell FROM lists WHERE key = ?').bind(key), db.prepare(ITEMS).bind(key)]);
   return answer(out.at(-1).results, out.at(-2).results[0]);
 }

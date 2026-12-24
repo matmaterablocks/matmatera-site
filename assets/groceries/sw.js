@@ -38,6 +38,25 @@ self.addEventListener('install', e => { // save the page on the first visit, so 
   })());
 });
 self.addEventListener('activate', e => e.waitUntil(caches.delete('groceries-1').then(() => self.clients.claim())));
+// The bell rang: the alert itself is empty, so ask the list what's new. The page leaves the list's address in the cache for this.
+self.addEventListener('push', e => e.waitUntil((async () => {
+  const api = await (await (await caches.open(CACHE)).match('/groceries-api'))?.text(), pages = await self.clients.matchAll({ type: 'window' });
+  const open = pages.filter(p => p.visibilityState === 'visible'); open.forEach(p => p.postMessage('bell'));
+  if (open.length && /Chrome|Firefox/.test(navigator.userAgent)) return; // the page itself makes the show. An iPhone wants an alert every time
+  let names = [];
+  try { names = (await (await fetch(api + '&view=bell', { signal: AbortSignal.timeout(6000) })).json()).names; } catch { /* say it without */ }
+  const more = names.length - 3, body = names.length ? 'New on the list: ' + names.slice(0, 3).join(', ') + (more > 0 ? ` and ${more} more` : '') : 'Someone wants you to look at the grocery list.';
+  await self.registration.showNotification('Ding ding!', { body, icon: '/assets/groceries/icon-192.png', badge: '/assets/groceries/badge.png', tag: 'bell', renotify: true, vibrate: [90, 60, 90, 60, 220] });
+})()));
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil((async () => {
+    const page = (await self.clients.matchAll({ type: 'window' })).find(p => new URL(p.url).pathname === '/groceries');
+    if (page) return page.focus();
+    const api = await (await (await caches.open(CACHE)).match('/groceries-api'))?.text();
+    await self.clients.openWindow('/groceries' + (api ? new URL(api, location).search : ''));
+  })());
+});
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url), page = e.request.mode === 'navigate';
   if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname.startsWith('/api/')) return;
