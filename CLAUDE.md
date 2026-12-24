@@ -81,6 +81,13 @@ Mat is a painter and a principal interaction designer. He's not a developer, and
 - It moved here from the "Paint reference" Claude artifact, because artifacts can't serve the recognition model's files. The artifact is the older version without recognition. Make changes here.
 - Photos never leave the device. Keep it that way.
 
+## Light Maker (Mat's own tool, not part of the portfolio)
+
+- `light-maker.html` plus `assets/light-maker/`, at matmatera.com/light-maker since December 24, 2026. Mat picks colors on a cube and it describes the light. In Relight photo he taps an object, the tool finds its light and shadow sides, and he recolors them. **Don't link to it from the site**, and keep its `noindex`.
+- It grew from the "Cube light finder" Claude artifact, which Mat keeps as a separate page without tapping. Changes here don't reach it.
+- `core.js`, `cut.js`, `see.js` and `see/` are unchanged copies from Paint reference. `shapes.js` is Light Maker's own. Keep the license files in `see/`.
+- Photos never leave the device. Keep it that way.
+
 ## SurfacePaint (Mat's own drawing app, not part of the portfolio)
 
 - The Pixel Fold web version of the drawing app on his Surface Pro 3. It lives in `assets/surfacepaint/`; `surfacepaint.html` sends matmatera.com/surfacepaint there. Published December 23, 2026. **Don't link to it from the site**, and keep its `noindex`.

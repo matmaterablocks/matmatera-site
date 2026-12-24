@@ -15,6 +15,9 @@ for page in sorted(root.glob('*.html')):
     # the paint reference tool: one version for all of its scripts
     tool = hashlib.sha256(b''.join(f.read_bytes() for f in sorted((root / 'assets/paint-reference').glob('*.js')))).hexdigest()[:8]
     t = re.sub(r'(assets/paint-reference/(?:core|cutouts)\.js\?v=)[0-9a-f]+', rf'\g<1>{tool}', t)
+    # Light Maker: one version for all of its scripts
+    lm = hashlib.sha256(b''.join(f.read_bytes() for f in sorted((root / 'assets/light-maker').glob('*.js')))).hexdigest()[:8]
+    t = re.sub(r"(FILES='assets/light-maker/',V='\?v=)[0-9a-f]+", rf'\g<1>{lm}', t)
     if t != s:
         page.write_text(t)
         print('updated', page.name)

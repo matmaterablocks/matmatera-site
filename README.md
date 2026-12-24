@@ -10,5 +10,6 @@ Mat Matera's art portfolio: a plain static site (HTML, CSS, JS) with no build st
 - Grid images use 800px and 1200px copies made by `scripts/make_thumbs.py`; the Drive sync runs it automatically.
 - `paint-reference.html` is Mat's private-use photo tool (matmatera.com/paint-reference). Nothing links to it and search engines are told to skip it. Its files are in `assets/paint-reference/`; `see/` there holds the object-recognition model, which runs on the visitor's own device. The site's build only publishes the top-level pages and `assets/`, so a new top-level folder would not go live.
 - `surfacepaint.html` opens Mat's private-use drawing app for his phone (matmatera.com/surfacepaint). Nothing links to it and search engines are told to skip it. The app itself is in `assets/surfacepaint/`.
+- `light-maker.html` is Mat's private-use color and light tool (matmatera.com/light-maker). Nothing links to it and search engines are told to skip it. Its files are in `assets/light-maker/`, including its own copy of the object-recognition model.
 - The Design page isn't on the live site yet. It's still in the Claude artifact "Website rebuild takeover" and will be added later.
 - If a Drive-sync commit doesn't show up on the live site, any small commit to `main` triggers a fresh Cloudflare deploy.
