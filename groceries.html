@@ -727,6 +727,7 @@ $('shop-add').onchange = e => {
   const s = e.target.value; if (!s) return;
   folded.delete(s); keepFolds(); e.target.blur(); act([{ op: 'open', name: s }]);
   blocks.find(b => b.store === s)?.root.scrollIntoView({ behavior: STILL.matches ? 'auto' : 'smooth', block: 'center' });
+  if (isMany()) openShop(s); // straight on to who's going there
 };
 const toCart = b => (b.q('cart-box').hidden ? b.root : b.q('cart-box')).scrollIntoView({ behavior: STILL.matches ? 'auto' : 'smooth', block: 'center' });
 $('trolley').onclick = () => toCart(blocks[0]);
