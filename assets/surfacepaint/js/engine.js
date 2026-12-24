@@ -1,6 +1,6 @@
 // SurfacePaint web: painting engine, ported from CanvasView.cs.
 // One RGBA pixel buffer at the exact canvas size, 64 x 64 tile undo (10 steps),
-// stamp-based brushes (Round, Tattoo Inker, Angled Square) with per-stroke opacity.
+// stamp-based brushes (Round, Tattoo Inker, Angled Square, Achilles, Achilles Roller) with per-stroke opacity.
 'use strict';
 (function () {
   const TILE = 64, SHIFT = 6, TILE_PX = TILE * TILE, MAX_UNDO = 10, POOL_MAX = 256;
@@ -8,7 +8,7 @@
   const AS_ASPECT = 0.65, D2R = Math.PI / 180;
   const AS_COS = Math.cos(35 * D2R), AS_SIN = Math.sin(35 * D2R);
   const AS_COS_R = Math.cos(-55 * D2R), AS_SIN_R = Math.sin(-55 * D2R);
-  const HOLD_MS = 520;
+  const HOLD_MS = 520, LINE_HOLD_MS = 700;
 
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
@@ -38,7 +38,24 @@
     }
     return lut;
   }
+  function makeAchillesGrain() {
+    const lut = new Uint8Array(GS * GS);
+    const wf = 2 * Math.PI * 16 / GS;
+    for (let y = 0; y < GS; y++) {
+      const wy = Math.sin(y * wf);
+      for (let x = 0; x < GS; x++) {
+        const coarse = pnoise(x, y, 10, 0xA511E9B3);
+        const medium = pnoise(x, y, 22, 0x63D83595);
+        const fine = pnoise(x, y, 48, 0x1B873593);
+        const weave = 0.5 + 0.5 * Math.sin(x * wf) * wy;
+        const c = coarse * 0.34 + medium * 0.34 + fine * 0.18 + weave * 0.14;
+        lut[(y << GSHIFT) | x] = Math.round(clamp((c - 0.18) / 0.64, 0, 1) * 255);
+      }
+    }
+    return lut;
+  }
   const GRAIN = makeGrain();
+  const ACH_GRAIN = makeAchillesGrain();
 
   // Pixels are stored little-endian RGBA, so a Uint32 reads 0xAABBGGRR.
   const pack = (c) => (0xff000000 | (c.b << 16) | (c.g << 8) | c.r) >>> 0;
@@ -53,18 +70,23 @@
       this.background = { r: 167, g: 162, b: 173 };
       this.brush = { r: 23, g: 23, b: 23 };
       this.size = 7; this.opacity = 1;
-      this.kind = 0;   // 0 Round, 1 Tattoo Inker, 2 Angled Square
+      this.kind = 0;   // 0 Round, 1 Tattoo Inker, 2 Angled Square, 3 Achilles, 4 Achilles Roller
       this.edge = 0;   // 0 Hard, 1 Soft
+      this.straightLineHold = true;
       this.scale = 1; this.rotated = false;
       this.last = null; this.lastR = 0; this.lastP = 1;
       this.tattooIdx = 0;
+      this.strokeAngle = 0; this.hasStrokeAngle = false;
       this.undo = []; this.active = null; this.activeCov = []; this.pool = [];
       this.tilesX = 0; this.tilesY = 0; this.tileSlot = new Int32Array(0);
       this.dirty = false; this.dl = 0; this.dt = 0; this.dr = 0; this.db = 0;
       this.flushQueued = false;
-      // contact / long-press state
-      this.holdTimer = 0; this.pending = false; this.loupe = false;
+      // contact / long-press / straight-line state
+      this.holdTimer = 0; this.lineTimer = 0;
+      this.pending = false; this.loupe = false;
+      this.hasMovedLine = false; this.lineSnapped = false;
       this.cStart = null; this.cR = 0; this.cP = 1; this.eye = null;
+      this.lineAnchor = null; this.curPt = null; this.curR = 0; this.curP = 1;
       this.onColorPicked = null; this.onPaintingStarted = null; this.onLoupe = null; this.onStrokeDone = null;
     }
 
@@ -177,46 +199,112 @@
     radiusFor(p) {
       p = clamp(p, 0, 1);
       if (this.kind === 1) return Math.max(0.55, this.size * (0.10 + Math.pow(p, 1.25) * 0.90) * 0.5);
+      if (this.kind === 3) return Math.max(1.0, this.size * (0.42 + p * 0.58) * 0.5);
+      if (this.kind === 4) return Math.max(1.5, this.size * (0.88 + p * 0.12) * 0.5);
       return this.size * (0.25 + p * 0.75) * 0.5;
     }
-    get defaultPressure() { return this.kind === 1 ? 0.85 : 1.0; }
+    get defaultPressure() { return this.kind === 1 ? 0.85 : (this.kind === 3 || this.kind === 4) ? 0.78 : 1.0; }
+
+    spacingFor(mr) {
+      if (this.kind === 1) return Math.max(0.25, mr * 0.22);
+      if (this.kind === 2) return Math.max(0.30, mr * 0.20);
+      if (this.kind === 3) return Math.max(0.35, mr * 0.22);
+      if (this.kind === 4) return Math.max(0.35, Math.max(1.6, mr * 0.28) * 0.42);
+      return Math.max(0.35, mr * 0.45);
+    }
+    updateStrokeAngle(from, to, snapImmediate) {
+      const dx = to.x - from.x, dy = to.y - from.y;
+      if (dx * dx + dy * dy < 0.75) return;
+      const target = Math.atan2(dy, dx);
+      if (snapImmediate || !this.hasStrokeAngle) { this.strokeAngle = target; this.hasStrokeAngle = true; return; }
+      let diff = target - this.strokeAngle;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      this.strokeAngle += diff * 0.35;
+    }
 
     beginContact(pt, r, p) {
       this.last = null; this.cStart = pt; this.cR = r; this.cP = p;
+      this.curPt = pt; this.curR = r; this.curP = p;
+      this.lineAnchor = pt; this.hasMovedLine = false; this.lineSnapped = false;
+      this.hasStrokeAngle = false; this.strokeAngle = this.rotated ? -Math.PI / 2 : 0;
       this.pending = true; this.loupe = false;
       clearTimeout(this.holdTimer);
+      clearTimeout(this.lineTimer);
       this.holdTimer = setTimeout(() => {
         if (this.pending) { this.pending = false; this.loupe = true; this.eye = this.cStart; if (this.onLoupe) this.onLoupe(true, this.eye); }
       }, HOLD_MS);
     }
     continueContact(pt, r, p) {
+      this.curPt = pt; this.curR = r; this.curP = p;
       if (this.loupe) { this.eye = pt; this.pick(pt); if (this.onLoupe) this.onLoupe(true, pt); return; }
       if (this.pending) {
         const dx = pt.x - this.cStart.x, dy = pt.y - this.cStart.y;
         if (Math.sqrt(dx * dx + dy * dy) * this.scale < 12) return;
         clearTimeout(this.holdTimer); this.pending = false;
+        this.updateStrokeAngle(this.cStart, pt, true);
         this.addPoint(this.cStart.x, this.cStart.y, this.cR, this.cP);
       }
+      if (this.lineSnapped) {
+        this.snapToLine(pt, r, p);
+        return;
+      }
       this.addPoint(pt.x, pt.y, r, p);
+      if (this.straightLineHold) {
+        if (!this.hasMovedLine && Math.hypot(pt.x - this.cStart.x, pt.y - this.cStart.y) * this.scale >= 18) this.hasMovedLine = true;
+        if (this.hasMovedLine) {
+          if (!this.lineTimer || Math.hypot(pt.x - this.lineAnchor.x, pt.y - this.lineAnchor.y) * this.scale >= 8) {
+            this.lineAnchor = pt;
+            clearTimeout(this.lineTimer);
+            this.lineTimer = setTimeout(() => {
+              this.lineTimer = 0;
+              if (this.straightLineHold && !this.pending && !this.loupe && this.hasMovedLine && this.active) {
+                this.lineSnapped = true;
+                this.snapToLine(this.curPt, this.curR, this.curP);
+              }
+            }, LINE_HOLD_MS);
+          }
+        }
+      }
     }
     endContact(pt, r, p) {
       clearTimeout(this.holdTimer);
+      clearTimeout(this.lineTimer); this.lineTimer = 0;
       const wasLoupe = this.loupe;
       if (wasLoupe) { this.eye = pt; this.pick(pt); }
+      else if (this.lineSnapped) { this.snapToLine(pt, r, p); }
       else {
         if (this.pending) this.addPoint(this.cStart.x, this.cStart.y, this.cR, this.cP);
         this.addPoint(pt.x, pt.y, r, p);
       }
       this.finishStroke();
-      this.pending = false; this.loupe = false; this.last = null;
+      this.pending = false; this.loupe = false; this.hasMovedLine = false; this.lineSnapped = false; this.last = null;
       if (wasLoupe && this.onLoupe) this.onLoupe(false, null);
     }
     cancelContact(revert) {
       clearTimeout(this.holdTimer);
+      clearTimeout(this.lineTimer); this.lineTimer = 0;
       const wasLoupe = this.loupe;
-      this.pending = false; this.loupe = false; this.last = null;
+      this.pending = false; this.loupe = false; this.hasMovedLine = false; this.lineSnapped = false; this.last = null;
       if (revert) this.revertActive(); else this.discardActive();
       if (wasLoupe && this.onLoupe) this.onLoupe(false, null);
+    }
+    snapToLine(endPt, endR, endP) {
+      if (!this.px || !this.cStart) return;
+      this.revertActive();
+      this.active = { tiles: [], has: false, minX: 0, minY: 0, maxX: 0, maxY: 0 };
+      this.updateStrokeAngle(this.cStart, endPt, true);
+      const dx = endPt.x - this.cStart.x, dy = endPt.y - this.cStart.y;
+      const dist = Math.hypot(dx, dy);
+      const spacing = this.spacingFor(Math.min(this.cR, endR));
+      const count = Math.max(1, Math.ceil(dist / spacing));
+      const dr = endR - this.cR, dp = endP - this.cP;
+      this.stamp(this.cStart.x, this.cStart.y, this.cR, this.cP);
+      for (let i = 1; i <= count; i++) {
+        const t = i / count;
+        this.stamp(this.cStart.x + dx * t, this.cStart.y + dy * t, this.cR + dr * t, this.cP + dp * t);
+      }
+      this.last = { x: endPt.x, y: endPt.y }; this.lastR = endR; this.lastP = endP;
     }
     sample(pt) {
       if (!this.px) return null;
@@ -234,9 +322,9 @@
         if (this.onPaintingStarted) this.onPaintingStarted();
         this.stamp(x, y, radius, pressure);
       } else {
+        this.updateStrokeAngle(start, { x, y }, false);
         const dx = x - start.x, dy = y - start.y, dist = Math.sqrt(dx * dx + dy * dy);
-        const mr = Math.min(radius, sR);
-        const spacing = this.kind === 1 ? Math.max(0.25, mr * 0.22) : this.kind === 2 ? Math.max(0.30, mr * 0.20) : Math.max(0.35, mr * 0.45);
+        const spacing = this.spacingFor(Math.min(radius, sR));
         const count = Math.max(1, Math.ceil(dist / spacing));
         const dr = radius - sR, dp = pressure - sP;
         for (let i = 1; i <= count; i++) {
@@ -248,16 +336,34 @@
     }
 
     stamp(cx, cy, radius, pressure) {
-      const isT = this.kind === 1, isA = this.kind === 2, soft = this.edge === 1;
+      const isT = this.kind === 1, isA = this.kind === 2, isAch = this.kind === 3, isRoll = this.kind === 4;
+      const isBox = isA || isAch || isRoll, soft = this.edge === 1;
+      const pClamped = clamp(pressure, 0, 1);
       const W = this.w, H = this.h, px = this.px;
-      const outerRad = radius + 0.5, halfW = radius, halfH = Math.max(0.6, radius * AS_ASPECT);
-      const aFeather = soft ? clamp(radius * 0.25, 1.5, 6.0) : 0.9, aInv = 1 / aFeather;
-      const cosA = this.rotated ? AS_COS_R : AS_COS, sinA = this.rotated ? AS_SIN_R : AS_SIN;
+      const outerRad = radius + 0.5;
+      let halfW, halfH, boxFeather, cosA, sinA;
+      if (isAch) {
+        halfW = Math.max(0.8, radius * 0.62);
+        halfH = Math.max(1.0, radius);
+        boxFeather = soft ? clamp(radius * 0.28, 1.8, 7.0) : clamp(radius * 0.14, 1.1, 3.2);
+        cosA = Math.cos(this.strokeAngle); sinA = Math.sin(this.strokeAngle);
+      } else if (isRoll) {
+        halfW = Math.max(1.6, radius * 0.28);
+        halfH = Math.max(1.8, radius * 1.15);
+        boxFeather = soft ? clamp(radius * 0.16, 1.2, 3.6) : 1.0;
+        cosA = Math.cos(this.strokeAngle); sinA = Math.sin(this.strokeAngle);
+      } else {
+        halfW = radius;
+        halfH = Math.max(0.6, radius * AS_ASPECT);
+        boxFeather = soft ? clamp(radius * 0.25, 1.5, 6.0) : 0.9;
+        cosA = this.rotated ? AS_COS_R : AS_COS; sinA = this.rotated ? AS_SIN_R : AS_SIN;
+      }
+      const boxInv = 1 / boxFeather;
       let bx, by, cull;
-      if (isA) {
+      if (isBox) {
         const ac = Math.abs(cosA), as = Math.abs(sinA);
-        bx = halfW * ac + halfH * as + aFeather + 1; by = halfW * as + halfH * ac + aFeather + 1;
-        const cr = Math.sqrt(halfW * halfW + halfH * halfH) + aFeather; cull = cr * cr;
+        bx = halfW * ac + halfH * as + boxFeather + 1; by = halfW * as + halfH * ac + boxFeather + 1;
+        const cr = Math.sqrt(halfW * halfW + halfH * halfH) + boxFeather; cull = cr * cr;
       } else {
         const br = (soft || isT) ? outerRad : radius; bx = by = br;
         cull = (soft || isT) ? outerRad * outerRad : radius * radius;
@@ -276,9 +382,18 @@
       const tFeather = soft ? Math.max(2.8, outerRad * 0.52) : Math.max(2.2, outerRad * 0.34);
       const tCore = Math.max(0, outerRad - tFeather), tCoreSq = tCore * tCore, tInv = 1 / Math.max(0.5, tFeather);
       const tNoise = soft ? 0.45 : 0.52, tGain = soft ? 1.55 : 1.85;
-      const tFlow = (soft ? 0.16 : 0.26) + clamp(pressure, 0, 1) * (soft ? 0.28 : 0.40);
-      let offX = 0, offY = 0;
-      if (isT) { const i = ++this.tattooIdx; offX = (i * 37) & GMASK; offY = (i * 59) & GMASK; }
+      const tFlow = (soft ? 0.16 : 0.26) + pClamped * (soft ? 0.28 : 0.40);
+      const achLoad = isRoll ? (0.24 + pClamped * 0.76) : (0.28 + pClamped * 0.72);
+      const achFlow = isRoll ? ((soft ? 0.22 : 0.34) + pClamped * (soft ? 0.34 : 0.44)) : ((soft ? 0.20 : 0.30) + pClamped * (soft ? 0.32 : 0.44));
+      const achEdgeNoise = isRoll ? (0.32 - 0.14 * pClamped) : (0.48 - 0.22 * pClamped);
+      const invHalfH = 1 / Math.max(1, halfH), inv255 = 1 / 255;
+
+      let offX = 0, offY = 0, bristlePhase = 0;
+      if (isT || isAch || isRoll) {
+        const i = ++this.tattooIdx;
+        offX = (i * 37) & GMASK; offY = (i * 59) & GMASK;
+        bristlePhase = (i & 31) * 0.1963495;
+      }
 
       const tx0 = left >> SHIFT, tx1 = right >> SHIFT, ty0 = top >> SHIFT, ty1 = bottom >> SHIFT;
       for (let ty = ty0; ty <= ty1; ty++) {
@@ -304,7 +419,7 @@
                 if (d2 >= outerSq) continue;
                 const old = cov[li];
                 if (old >= 255) continue;
-                const g = (GRAIN[g2r | (x & GMASK)] * 0.60 + GRAIN[g1r | ((x + offX) & GMASK)] * 0.40) / 255;
+                const g = (GRAIN[g2r | (x & GMASK)] * 0.60 + GRAIN[g1r | ((x + offX) & GMASK)] * 0.40) * inv255;
                 let em;
                 if (d2 <= tCoreSq) em = 0.82 + 0.18 * g;
                 else {
@@ -318,16 +433,50 @@
                 if (fc <= old) continue;
                 if (fc > 255) fc = 255;
                 cov[li] = fc;
+              } else if (isAch || isRoll) {
+                const uSigned = dx * cosA + dySin, vSigned = -dx * sinA + dyCos;
+                const du = Math.abs(uSigned) - halfW, dv = Math.abs(vSigned) - halfH;
+                if (du >= boxFeather || dv >= boxFeather) continue;
+                const old = cov[li];
+                if (old >= 255) continue;
+                let shapeMask;
+                if (du <= 0 && dv <= 0) shapeMask = 1;
+                else {
+                  const out = (du > 0 && dv > 0) ? Math.sqrt(du * du + dv * dv) : Math.max(du, dv);
+                  if (out >= boxFeather) continue;
+                  const t = 1 - out * boxInv;
+                  shapeMask = t * t * (3 - 2 * t);
+                }
+                const gCanvas = ACH_GRAIN[g2r | (x & GMASK)] * inv255;
+                let tex;
+                if (isRoll) {
+                  const gNap = GRAIN[g1r | ((x + offX) & GMASK)] * inv255;
+                  tex = gCanvas * 0.55 + gNap * 0.45;
+                  const vRatio = Math.abs(vSigned) * invHalfH;
+                  if (vRatio > 0.86) shapeMask = clamp(shapeMask - (vRatio - 0.86) * 5 * (1 - tex) * 0.45, 0, 1);
+                } else {
+                  const bristle = 0.5 + 0.5 * Math.sin(vSigned * 0.65 + bristlePhase);
+                  tex = gCanvas * 0.74 + bristle * 0.26;
+                }
+                const edgeMask = shapeMask >= 0.999 ? 1 : clamp((shapeMask - (1 - tex) * achEdgeNoise) * 1.65, 0, 1);
+                if (edgeMask <= 0) continue;
+                const density = clamp((tex - (1 - achLoad) * 0.58) * 1.85, 0, 1);
+                const sc = (edgeMask * (0.35 * achLoad + 0.65 * density) * achFlow * 255 + 0.5) | 0;
+                if (sc <= 0) continue;
+                fc = old + Math.floor(((255 - old) * sc + 127) / 255);
+                if (fc <= old) continue;
+                if (fc > 255) fc = 255;
+                cov[li] = fc;
               } else if (isA) {
                 const u = Math.abs(dx * cosA + dySin), v = Math.abs(-dx * sinA + dyCos);
                 const du = u - halfW, dv = v - halfH;
-                if (du >= aFeather || dv >= aFeather) continue;
+                if (du >= boxFeather || dv >= boxFeather) continue;
                 let c;
                 if (du <= 0 && dv <= 0) c = 255;
                 else {
                   const out = (du > 0 && dv > 0) ? Math.sqrt(du * du + dv * dv) : Math.max(du, dv);
-                  if (out >= aFeather) continue;
-                  c = ((1 - out * aInv) * 255 + 0.5) | 0;
+                  if (out >= boxFeather) continue;
+                  c = ((1 - out * boxInv) * 255 + 0.5) | 0;
                   if (c <= 0) continue;
                 }
                 if (c <= cov[li]) continue;

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>SurfacePaint</title>
 <meta name="robots" content="noindex">
-<meta name="claude:search" content="A full-screen finger painting app for a phone or tablet, ported from a Windows tablet drawing tool. Paint on a pixel canvas with round, Tattoo Inker and angled square brushes, pick colors from a floating hue ring and square, a triangular pigment palette or a background picker, hold to sample a color, undo, and open or save PNG images. Dark, minimal interface with draggable floating panels, similar to a sketchbook app.">
+<meta name="claude:search" content="A full-screen finger painting app for a phone or tablet, ported from a Windows tablet drawing tool. Paint on a pixel canvas with round, Tattoo Inker, angled square, Achilles and Achilles Roller brushes, pick colors from a floating hue ring and square, a smooth triangular pigment palette or a background picker, hold to sample a color, undo, and open or save PNG images. Dark, minimal interface with draggable floating panels, similar to a sketchbook app.">
 <meta name="theme-color" content="#181818">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -25,8 +25,19 @@ select,input[type=text]{background:#1f1f1f;border:1px solid #707070;border-radiu
 #viewport{position:fixed;inset:0;overflow:hidden}
 #paint{position:absolute;transform-origin:50% 50%;image-rendering:auto}
 #overlay{position:fixed;inset:0;pointer-events:none;z-index:5}
-#settingsBtn{position:fixed;left:16px;top:16px;z-index:10;font-size:16px;padding:10px 15px;min-height:44px}
-#settings{position:fixed;left:16px;top:72px;z-index:9;width:330px;max-width:calc(100vw - 32px);max-height:calc(100% - 88px);overflow:auto;
+/* circular translucent corner buttons matching the color picker wheel */
+.circle-btn{position:fixed;top:16px;z-index:10;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;
+  background:rgba(170,170,170,.133);border:1px solid rgba(235,235,235,.30);display:grid;place-items:center}
+.circle-btn:hover{background:rgba(170,170,170,.21);border-color:rgba(235,235,235,.48)}
+.circle-btn:active{background:rgba(170,170,170,.31);border-color:rgba(245,245,245,.66)}
+.circle-btn[hidden]{display:none}
+#settingsBtn{left:16px}
+#topUndoBtn{left:68px}
+#colorRestore{right:68px;z-index:8}
+#bpRestore{right:16px;z-index:8}
+.bars{display:flex;flex-direction:column;gap:3.8px;align-items:center;justify-content:center}
+.bars span{display:block;width:16px;height:1.6px;border-radius:1px;background:rgba(245,245,245,.77)}
+#settings{position:fixed;left:16px;top:68px;z-index:9;width:330px;max-width:calc(100vw - 32px);max-height:calc(100% - 84px);overflow:auto;
   background:rgba(43,43,43,.94);border:1px solid var(--line);border-radius:8px;padding:14px;touch-action:pan-y}
 #settings h2{margin:0;font-size:16px;font-weight:600;letter-spacing:.02em}
 .head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
@@ -34,6 +45,8 @@ select,input[type=text]{background:#1f1f1f;border:1px solid #707070;border-radiu
 .sub{color:var(--dim);font-size:10px;font-weight:600;margin:0 0 3px}
 .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
 .row input[type=text]{width:84px}
+.row.split{flex-wrap:nowrap}
+.row.split select{flex:1;margin:0}
 #status,#msg{color:var(--dim);margin:0 0 14px}
 #msg{color:#f0b0a0;margin:-6px 0 12px;min-height:0}
 #msg:empty{display:none}
@@ -45,20 +58,42 @@ hr{border:0;border-top:1px solid #555;margin:4px 0 12px}
 .check input{width:22px;height:22px;accent-color:#ddd}
 .note{color:#999;font-size:12px;margin:8px 0 0}
 #fsBtn{width:100%;margin-top:10px}
-/* brush panel */
-#brushPanel{position:fixed;right:16px;top:50%;z-index:8;width:136px;background:rgba(43,43,43,.72);border:1px solid rgba(85,85,85,.4);border-radius:10px;padding:10px;
+/* slim translucent brush panel */
+#brushPanel{position:fixed;right:14px;top:50%;z-index:8;width:68px;background:rgba(170,170,170,.133);
+  border:1px solid rgba(235,235,235,.30);border-radius:14px;padding:7px 6px;
   transform:translate(var(--dx,0px),calc(-50% + var(--dy,0px)))}
-.bp-head{display:flex;align-items:center;height:44px;margin-bottom:6px}
-#grip{flex:1;align-self:stretch;display:flex;align-items:center;padding:0 6px;color:#ccc;font-size:10px;font-weight:600;cursor:move}
-#bpMin{width:40px;min-height:36px;padding:0;margin-left:6px}
-.val{text-align:center;font-size:12px;margin:1px 0 3px}
-.cap{text-align:center;color:var(--dim);font-size:9px;margin:2px 0 8px}
-.slider{position:relative;height:155px;cursor:pointer}
-.slider .track{position:absolute;left:50%;top:24px;bottom:24px;width:4px;margin-left:-2px;background:#777;border-radius:2px}
-.slider .thumb{position:absolute;left:50%;width:48px;height:48px;margin-left:-24px;display:grid;place-items:center}
-.slider .thumb::after{content:"";width:34px;height:34px;border-radius:50%;background:#eee;border:2px solid #555}
-#bpUndo{width:100%;margin-top:2px}
-#bpRestore{position:fixed;right:16px;top:16px;z-index:8;width:48px;height:48px;padding:0;font-size:21px}
+#brushPanel[hidden]{display:none}
+#grip{height:16px;display:grid;place-items:center;cursor:move;touch-action:none}
+#grip span{display:block;width:22px;height:3px;border-radius:1.5px;background:rgba(255,255,255,.46)}
+#brushTypeBtn{width:100%;min-height:0;margin:2px 0 4px;padding:5px 2px;border-radius:7px;
+  background:rgba(40,40,40,.20);border:1px solid rgba(235,235,235,.36);color:rgba(255,255,255,.94);
+  font-size:9.5px;font-weight:600;line-height:1.1;text-align:center;cursor:pointer;touch-action:none}
+#brushTypeBtn:active{background:rgba(40,40,40,.38)}
+.cap{text-align:center;color:rgba(255,255,255,.83);font-size:8.5px;font-weight:600;line-height:1.1;margin:-2px 0 6px;letter-spacing:.02em}
+.cap.op{margin:-2px 0 8px}
+.bp-div{height:1px;margin:0 8px 4px;background:rgba(235,235,235,.20)}
+.slider{position:relative;height:155px;cursor:pointer;touch-action:none}
+.slider .track{position:absolute;left:50%;top:9px;bottom:9px;width:4px;margin-left:-2px;
+  background:rgba(20,20,20,.235);border:1px solid rgba(255,255,255,.215);border-radius:2px}
+.slider .fill{position:absolute;left:50%;bottom:9px;width:4px;margin-left:-2px;
+  background:rgba(255,255,255,.65);border-radius:2px;pointer-events:none}
+.slider .thumb{position:absolute;left:50%;width:14px;height:14px;margin-left:-7px;margin-top:-7px;border-radius:50%;
+  background:rgba(25,25,25,.333);border:1.75px solid rgba(248,248,248,.80);
+  box-shadow:0 0 0 1px rgba(0,0,0,.255);pointer-events:none;transition:transform .06s ease}
+.slider.active .thumb{background:rgba(25,25,25,.57);transform:scale(1.14)}
+#bpMin{display:grid;place-items:center;margin:0 auto;width:36px;height:24px;min-height:24px;padding:0;border-radius:8px;
+  background:rgba(45,45,45,.23);border:1px solid rgba(235,235,235,.35)}
+#bpMin:hover{background:rgba(45,45,45,.34);border-color:rgba(235,235,235,.55)}
+#bpMin:active{background:rgba(45,45,45,.46)}
+#bpMin span{display:block;width:10px;height:1.6px;border-radius:1px;background:rgba(245,245,245,.80)}
+/* floating brush-type menu */
+#brushTypeMenu{position:fixed;z-index:11;background:rgba(34,34,34,.65);border:1px solid rgba(235,235,235,.40);
+  border-radius:10px;padding:5px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  display:flex;flex-direction:column;gap:3px}
+#brushTypeMenu[hidden]{display:none}
+.bopt{min-height:34px;padding:7px 12px;border-radius:6px;background:transparent;border:1px solid transparent;
+  color:#fff;font-size:12px;text-align:left;white-space:nowrap}
+.bopt[aria-selected=true]{background:rgba(255,255,255,.255);border-color:rgba(255,255,255,.84)}
 /* floating windows */
 #floating{position:fixed;inset:0;pointer-events:none;z-index:30}
 .float{position:absolute;pointer-events:auto;touch-action:none}
@@ -66,8 +101,11 @@ hr{border:0;border-top:1px solid #555;margin:4px 0 12px}
 .alt{display:flex;flex-direction:column;align-items:center;padding:8px;pointer-events:none}
 .alt>*{pointer-events:auto} /* empty parts of the picker let strokes through, like the Surface build's transparent window */
 .alt-prev{width:98px;height:98px;flex:none;cursor:move;margin-bottom:6px}
+.prev-circle{border-radius:50%}
+.prev-diamond{clip-path:polygon(50% 0%,100% 50%,50% 100%,0% 50%)}
 .alt-pad{display:block;touch-action:none}
-.alt-x{align-self:flex-end;width:44px;min-height:32px;padding:0;margin-top:4px;color:rgba(255,255,255,.82);background:rgba(45,45,45,.3);border-color:rgba(210,210,210,.35)}
+.alt-x{align-self:flex-end;width:36px;height:26px;min-height:26px;padding:0;margin-top:2px;font-size:15px;border-radius:8px;
+  color:rgba(245,245,245,.80);background:rgba(45,45,45,.24);border-color:rgba(235,235,235,.33)}
 .painter{background:#2a2a2a;border:1px solid #5a5a5a;display:flex;flex-direction:column}
 .p-head{height:34px;flex:none;display:flex;align-items:center;background:#303030;gap:4px;padding-right:2px}
 .p-title{flex:1;align-self:stretch;display:flex;align-items:center;padding-left:12px;color:#dcdcdc;font-size:11px;font-weight:600;cursor:move}
@@ -88,7 +126,15 @@ hr{border:0;border-top:1px solid #555;margin:4px 0 12px}
 <div id="viewport"><canvas id="paint" width="1" height="1"></canvas></div>
 <canvas id="overlay"></canvas>
 
-<button id="settingsBtn">☰&nbsp; Settings</button>
+<button id="settingsBtn" class="circle-btn" aria-label="Settings" title="Canvas, file, color and brush settings">
+  <span class="bars" aria-hidden="true"><span></span><span></span><span></span></span>
+</button>
+<button id="topUndoBtn" class="circle-btn" aria-label="Undo" title="Undo last stroke (Ctrl+Z)">
+  <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+    <path d="M8 4.5 L4.5 8 L8 11.5 M4.5 8 H11.5 A4 4 0 0 1 11.5 16 H8" stroke="rgba(245,245,245,0.77)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+</button>
+
 <div id="settings" hidden>
   <div class="head"><h2>SURFACEPAINT</h2><button id="setClose" aria-label="Close settings" style="width:44px;padding:0;font-size:18px">×</button></div>
   <p class="lab">CANVAS</p>
@@ -101,14 +147,33 @@ hr{border:0;border-top:1px solid #555;margin:4px 0 12px}
   <p id="status">1500 × 1000 px</p>
   <p id="msg"></p>
   <p class="lab">BRUSH</p>
-  <select id="shape" aria-label="Brush shape"><option value="0">Round</option><option value="1">Tattoo Inker</option><option value="2">Angled Square</option></select>
+  <select id="shape" aria-label="Brush shape">
+    <option value="0">Round</option>
+    <option value="1">Tattoo Inker</option>
+    <option value="2">Angled Square</option>
+    <option value="3">Achilles</option>
+    <option value="4">Achilles Roller</option>
+  </select>
   <p class="sub">EDGE</p>
   <select id="edge" aria-label="Brush edge"><option value="0">Hard edge</option><option value="1">Softer edge</option></select>
+  <label class="check"><input type="checkbox" id="straightLine" checked> Hold at end of stroke for straight line</label>
   <div class="row"><button id="painterBtn">Painter</button></div>
-  <div class="row" style="margin:8px 0 14px">
+  <div class="row" style="margin:8px 0 10px">
     <span style="color:#ccc">Brush color</span>
     <button id="swatchBtn" aria-label="Choose brush color"><span id="swatch"></span></button>
     <button id="bgBtn">Background</button>
+  </div>
+  <p class="sub">COLOR PREVIEW</p>
+  <div class="row split" style="margin-bottom:12px">
+    <select id="prevShape" aria-label="Color preview shape">
+      <option value="0">Square</option>
+      <option value="1">Circle</option>
+      <option value="2">Diamond</option>
+    </select>
+    <select id="prevSize" aria-label="Color preview size">
+      <option value="1">Normal</option>
+      <option value="0.6">Small (60%)</option>
+    </select>
   </div>
   <p class="lab">TOUCH</p>
   <label class="check"><input type="checkbox" id="taper"> Speed taper: faster finger strokes paint thinner</label>
@@ -125,16 +190,34 @@ hr{border:0;border-top:1px solid #555;margin:4px 0 12px}
 </div>
 
 <div id="brushPanel">
-  <div class="bp-head"><div id="grip">BRUSH</div><button id="bpMin" aria-label="Minimize brush controls">−</button></div>
-  <div class="val" id="sizeText">7 px</div>
-  <div class="slider" id="sizeSlider" role="slider" aria-label="Brush size"><div class="track"></div><div class="thumb"></div></div>
+  <div id="grip" title="Drag to move brush bar"><span></span></div>
+  <button id="brushTypeBtn" type="button" title="Tap to choose brush type · drag to move">BRUSH</button>
+  <div class="slider" id="sizeSlider" role="slider" aria-label="Brush size"><div class="track"></div><div class="fill"></div><div class="thumb"></div></div>
   <div class="cap">SIZE</div>
-  <div class="val" id="opText">100%</div>
-  <div class="slider" id="opSlider" role="slider" aria-label="Brush opacity"><div class="track"></div><div class="thumb"></div></div>
-  <div class="cap">OPACITY</div>
-  <button id="bpUndo">↶ Undo</button>
+  <div class="bp-div"></div>
+  <div class="slider" id="opSlider" role="slider" aria-label="Brush opacity"><div class="track"></div><div class="fill"></div><div class="thumb"></div></div>
+  <div class="cap op">OPACITY</div>
+  <button id="bpMin" aria-label="Minimize brush controls" title="Minimize brush controls"><span aria-hidden="true"></span></button>
 </div>
-<button id="bpRestore" hidden aria-label="Show brush size and opacity">◉</button>
+<div id="brushTypeMenu" role="listbox" aria-label="Brush type" hidden>
+  <button class="bopt" type="button" data-kind="0" role="option" aria-selected="true">Round</button>
+  <button class="bopt" type="button" data-kind="1" role="option" aria-selected="false">Tattoo Inker</button>
+  <button class="bopt" type="button" data-kind="2" role="option" aria-selected="false">Angled Square</button>
+  <button class="bopt" type="button" data-kind="3" role="option" aria-selected="false">Achilles</button>
+  <button class="bopt" type="button" data-kind="4" role="option" aria-selected="false">Achilles Roller</button>
+</div>
+<button id="colorRestore" class="circle-btn" hidden aria-label="Show color picker" title="Show color picker">
+  <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+    <circle cx="10" cy="10" r="8.2" stroke="rgba(245,245,245,0.60)" stroke-width="1.35"/>
+    <circle id="colorRestoreDot" cx="10" cy="10" r="4.6" fill="#171717" stroke="rgba(245,245,245,0.80)" stroke-width="1"/>
+  </svg>
+</button>
+<button id="bpRestore" class="circle-btn" hidden aria-label="Show brush controls" title="Show brush controls">
+  <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+    <circle cx="9" cy="9" r="7.25" stroke="rgba(245,245,245,0.77)" stroke-width="1.5"/>
+    <circle cx="9" cy="9" r="3" fill="rgba(245,245,245,0.77)"/>
+  </svg>
+</button>
 
 <div id="floating"></div>
 <input type="file" id="fileIn" accept="image/png" hidden>

@@ -1,5 +1,5 @@
 // SurfacePaint offline cache: the app keeps working with no connection once installed.
-const CACHE = 'surfacepaint-v1';
+const CACHE = 'surfacepaint-v2';
 const FILES = ['./', './index.html', './js/engine.js', './js/pickers.js', './js/app.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {

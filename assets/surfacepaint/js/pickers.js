@@ -9,6 +9,22 @@
   const same = (a, b) => a.r === b.r && a.g === b.g && a.b === b.b;
   let zTop = 40;
 
+  // Immediate first-contact tap for floating chrome buttons (keeps keyboard click working without double-firing).
+  function onTap(el, fn) {
+    let lastDown = 0;
+    el.addEventListener('pointerdown', (e) => {
+      if (e.button > 0) return;
+      lastDown = performance.now();
+      e.preventDefault();
+      e.stopPropagation();
+      fn(e);
+    });
+    el.addEventListener('click', (e) => {
+      if (performance.now() - lastDown < 450) return;
+      fn(e);
+    });
+  }
+
   // ---------- floating windows ----------
   const layer = () => document.getElementById('floating');
   function makeWindow(cls) {
@@ -22,7 +38,7 @@
   function clampWindow(el) {
     if (el.hidden) return;
     const vw = innerWidth, vh = innerHeight, w = el.offsetWidth, h = el.offsetHeight;
-    const l = clamp(parseFloat(el.style.left) || 0, 8 - Math.max(0, w - vw + 16) , Math.max(8, vw - w - 8));
+    const l = clamp(parseFloat(el.style.left) || 0, 8 - Math.max(0, w - vw + 16), Math.max(8, vw - w - 8));
     const t = clamp(parseFloat(el.style.top) || 0, 8 - Math.max(0, h - vh + 16), Math.max(8, vh - h - 8));
     el.style.left = l + 'px'; el.style.top = t + 'px';
   }
@@ -31,7 +47,7 @@
     el.style.top = (innerHeight - el.offsetHeight) / 2 + 'px';
     clampWindow(el);
   }
-  // Drags the window by a handle (TouchWindowDrag.cs). Returns true from onTap to let a tap through.
+  // Drags the window by a handle (TouchWindowDrag.cs), keeping it clamped on screen.
   function attachDrag(handle, win, opts = {}) {
     let id = -1, sx = 0, sy = 0, ox = 0, oy = 0, moved = false, lastTap = 0;
     handle.addEventListener('pointerdown', (e) => {
@@ -109,18 +125,25 @@
     return { h, s, v: max };
   }
 
+  function applyPreviewShape(el, shape) {
+    el.classList.toggle('prev-circle', shape === 1);
+    el.classList.toggle('prev-diamond', shape === 2);
+  }
+
   // ---------- default picker: minimal hue ring + SV square (AlternateColorPickerWindow) ----------
   class AltPicker {
     constructor() {
       this.win = makeWindow('alt');
-      this.win.innerHTML = '<div class="alt-prev" title="Drag to move picker"></div><canvas class="alt-pad"></canvas><button class="alt-x" aria-label="Close color picker">×</button>';
+      this.win.innerHTML = '<div class="alt-prev" title="Drag to move picker"></div><canvas class="alt-pad"></canvas><button class="alt-x" aria-label="Minimize color picker" title="Minimize color picker">−</button>';
       this.prev = this.win.querySelector('.alt-prev');
       this.cv = this.win.querySelector('.alt-pad');
-      this.win.querySelector('.alt-x').addEventListener('click', () => this.close());
+      onTap(this.win.querySelector('.alt-x'), () => this.close());
       attachDrag(this.prev, this.win);
       this.hsv = { h: 0, s: 0, v: 0 }; this.color = { r: 0, g: 0, b: 0 };
       this.ring = false; this.region = 0; // 0 none, 1 ring, 2 square
       this.scale = 1;
+      this.prevShape = 0;
+      this.prevScale = 1;
       this.onChange = null; this.onClose = null;
       track(this.cv, (x, y) => this.start(x, y), (x, y) => this.setFrom(x, y), () => { if (this.onChange) this.onChange(this.color); });
       this.setScale(1);
@@ -130,13 +153,24 @@
       this.scale = s;
       const S = 220 * s;
       this.win.style.width = 260 * s + 'px';
-      this.prev.style.width = this.prev.style.height = 98 * s + 'px';
+      this.updatePreview();
       this.ctx = hiDpiCanvas(this.cv, S, S);
       this.draw();
       clampWindow(this.win);
     }
+    setPreviewStyle(shape, scale) {
+      this.prevShape = shape | 0;
+      this.prevScale = clamp(+scale || 1, 0.5, 1.25);
+      this.updatePreview();
+      clampWindow(this.win);
+    }
+    updatePreview() {
+      const sz = Math.round(98 * this.scale * this.prevScale);
+      this.prev.style.width = this.prev.style.height = sz + 'px';
+      applyPreviewShape(this.prev, this.prevShape);
+    }
     open(color) { this.win.hidden = false; this.win.style.zIndex = ++zTop; this.setColor(color); centerWindow(this.win); }
-    activate() { this.win.style.zIndex = ++zTop; }
+    activate() { clampWindow(this.win); this.win.style.zIndex = ++zTop; }
     close() { if (this.win.hidden) return; this.win.hidden = true; if (this.onClose) this.onClose(); }
     setColor(c) { this.color = { ...c }; this.hsv = toHsv(c, this.hsv); this.prev.style.background = css(c); this.draw(); }
     geom() { const s = this.scale, S = 220 * s; return { cx: S / 2, cy: S / 2, outer: 104 * s, inner: 78.4 * s, box: 107.2 * s }; }
@@ -150,10 +184,10 @@
       wedge(-Math.PI / 2, 'rgba(225,65,65,0.345)');
       wedge(Math.PI / 6, 'rgba(65,200,85,0.345)');
       wedge(5 * Math.PI / 6, 'rgba(70,125,235,0.373)');
-      const guide = 'rgba(235,235,235,0.188)', active = 'rgba(255,255,255,0.863)';
+      const guide = 'rgba(235,235,235,0.188)', active = 'rgba(245,245,245,0.463)';
       const ring = (r, col, w) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(g.cx, g.cy, r, 0, Math.PI * 2); ctx.stroke(); };
-      if (this.region === 1) { ring(g.outer, active, 1.75); ring(g.inner, active, 1.75); } else ring(g.outer, guide, 1);
-      ctx.strokeStyle = this.region === 2 ? active : guide; ctx.lineWidth = this.region === 2 ? 1.75 : 1;
+      if (this.region === 1) { ring(g.outer, active, 1.35); ring(g.inner, active, 1.35); } else ring(g.outer, guide, 1);
+      ctx.strokeStyle = this.region === 2 ? active : guide; ctx.lineWidth = this.region === 2 ? 1.35 : 1;
       ctx.strokeRect(g.cx - g.box / 2, g.cy - g.box / 2, g.box, g.box);
       const ha = this.hsv.h * Math.PI * 2 - Math.PI / 2, mid = (g.inner + g.outer) / 2;
       this.mark(g.cx + Math.cos(ha) * mid, g.cy + Math.sin(ha) * mid);
@@ -163,7 +197,7 @@
       const ctx = this.ctx;
       ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI * 2);
       ctx.fillStyle = 'rgba(25,25,25,0.275)'; ctx.fill();
-      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.strokeStyle = 'rgba(248,248,248,0.714)'; ctx.lineWidth = 1.75; ctx.stroke();
     }
     start(x, y) {
       const g = this.geom(), half = g.box / 2;
@@ -185,135 +219,184 @@
     }
   }
 
-  // ---------- Painter 2: stepped RYB / CMY pigment triangle (PainterTwoColorPad) ----------
-  const DIV = 10, STEPS = 11;
-  function inTri(p, a, b, c, ca, cb, cc) {
-    const den = (b.y - c.y) * (a.x - c.x) + (c.x - b.x) * (a.y - c.y);
-    if (Math.abs(den) < 1e-10) return null;
-    const wa = ((b.y - c.y) * (p.x - c.x) + (c.x - b.x) * (p.y - c.y)) / den;
-    const wb = ((c.y - a.y) * (p.x - c.x) + (a.x - c.x) * (p.y - c.y)) / den;
-    const wc = 1 - wa - wb;
-    if (wa < -1e-6 || wb < -1e-6 || wc < -1e-6) return null;
-    return rgb(ca.r * wa + cb.r * wb + cc.r * wc, ca.g * wa + cb.g * wb + cc.g * wc, ca.b * wa + cb.b * wb + cc.b * wc);
+  // ---------- Painter 2: smooth continuous RYB / CMY pigment triangle (PainterTwoColorPad) ----------
+  const SIDE_COS = 0.8944271909999159; // 2 / sqrt(5) for isosceles triangle of width == height
+  function mixSixWedge(wT, wL, wR, tR, tG, tB, lR, lG, lB, rR, rG, rB, tlR, tlG, tlB, lrR, lrG, lrB, rtR, rtG, rtB, cR, cG, cB) {
+    let a, b, c, pR, pG, pB, mR, mG, mB;
+    if (wT >= wL && wT >= wR) {
+      a = wT; pR = tR; pG = tG; pB = tB;
+      if (wL >= wR) { b = wL; c = wR; mR = tlR; mG = tlG; mB = tlB; }
+      else { b = wR; c = wL; mR = rtR; mG = rtG; mB = rtB; }
+    } else if (wL >= wT && wL >= wR) {
+      a = wL; pR = lR; pG = lG; pB = lB;
+      if (wT >= wR) { b = wT; c = wR; mR = tlR; mG = tlG; mB = tlB; }
+      else { b = wR; c = wT; mR = lrR; mG = lrG; mB = lrB; }
+    } else {
+      a = wR; pR = rR; pG = rG; pB = rB;
+      if (wL >= wT) { b = wL; c = wT; mR = lrR; mG = lrG; mB = lrB; }
+      else { b = wT; c = wL; mR = rtR; mG = rtG; mB = rtB; }
+    }
+    const alpha = a - b, beta = 2 * (b - c), gamma = 3 * c;
+    return rgb(pR * alpha + mR * beta + cR * gamma, pG * alpha + mG * beta + cG * gamma, pB * alpha + mB * beta + cB * gamma);
   }
-  function mixWedges(q, P, C, fallback) {
-    const W = [[P.a, C.a, P.ab, C.ab, P.m, C.m], [P.a, C.a, P.m, C.m, P.ca, C.ca], [P.b, C.b, P.bc, C.bc, P.m, C.m],
-      [P.b, C.b, P.m, C.m, P.ab, C.ab], [P.c, C.c, P.ca, C.ca, P.m, C.m], [P.c, C.c, P.m, C.m, P.bc, C.bc]];
-    for (const w of W) { const r = inTri(q, w[0], w[2], w[4], w[1], w[3], w[5]); if (r) return r; }
-    return fallback;
-  }
-  const P0 = { a: { x: 0, y: 0 }, b: { x: 1, y: 0 }, c: { x: 0, y: 1 }, ab: { x: 0.5, y: 0 }, bc: { x: 0.5, y: 0.5 }, ca: { x: 0, y: 0.5 }, m: { x: 1 / 3, y: 1 / 3 } };
-  const RYB = { a: rgb(239, 32, 32), b: rgb(255, 222, 26), c: rgb(35, 75, 220), ab: rgb(229, 112, 23), bc: rgb(48, 139, 62), ca: rgb(116, 66, 156), m: rgb(139, 69, 19) };
-  const CMY = { a: rgb(255, 0, 255), b: rgb(255, 255, 0), c: rgb(0, 255, 255), ab: rgb(255, 0, 0), bc: rgb(0, 255, 0), ca: rgb(0, 0, 255), m: rgb(115, 115, 115) };
 
   class PainterPad {
     constructor(cv) {
-      this.cv = cv; this.sw = []; this.sel = 0; this.bStep = 5; this.sStep = 10;
-      this.init = false; this.sub = false; this.cmy = false; this.color = rgb(165, 42, 42);
+      this.cv = cv;
+      this.wTop = 1 / 3; this.wLeft = 1 / 3; this.wRight = 1 / 3;
+      this.brightness = 0.5; // 0 = white (top), 0.5 = pure pigment, 1 = black (bottom)
+      this.saturation = 1.0; // 1 = full color (top), 0 = gray (bottom)
+      this.sub = false; this.cmy = false;
+      this.zone = 0; // 0 none, 1 triangle, 2 brightness, 3 saturation
+      this.triImg = null; this.triDirty = true;
+      this.color = this.adjusted(this.wTop, this.wLeft, this.wRight);
       this.onPreview = null; this.onChange = null;
-      track(cv, (x, y) => this.setFrom(x, y), (x, y) => this.setFrom(x, y), () => { if (this.onChange) this.onChange(this.color); });
+      track(cv,
+        (x, y) => this.beginZone(x, y),
+        (x, y) => this.updateFrom(x, y),
+        (x, y) => { this.updateFrom(x, y); this.zone = 0; if (this.onChange) this.onChange(this.color); });
     }
     resize(w, h) { this.W = w; this.H = h; this.ctx = hiDpiCanvas(this.cv, w, h); this.build(); this.draw(); }
     build() {
       const W = this.W, H = this.H;
       const bar = Math.max(20, Math.min(28, W * 0.075)), gap = Math.max(7, Math.min(12, W * 0.03));
-      const size = Math.max(32, Math.min(H - 12, W - 2 * (bar + gap) - 8));
-      const gl = (W - (size + 2 * (bar + gap))) / 2, top = (H - size) / 2, left = gl + bar + gap;
+      const size = Math.max(32, Math.min(H - 24, W - 2 * (bar + gap) - 8));
+      const gl = (W - (size + 2 * (bar + gap))) / 2, top = (H - size) / 2 + 6, left = gl + bar + gap;
       this.tri = { x: left, y: top, w: size, h: size };
       this.bB = { x: gl, y: top, w: bar, h: size };
       this.sB = { x: left + size + gap, y: top, w: bar, h: size };
-      const R = { x: left + size / 2, y: top }, Y = { x: left, y: top + size }, B = { x: left + size, y: top + size };
-      this.corners = [R, Y, B];
-      const rows = [];
-      for (let row = 0; row <= DIV; row++) {
-        const pts = [];
-        for (let c = 0; c <= row; c++) pts.push({ x: R.x + (Y.x - R.x) * (row - c) / DIV + (B.x - R.x) * c / DIV, y: R.y + (Y.y - R.y) * (row - c) / DIV + (B.y - R.y) * c / DIV });
-        rows.push(pts);
-      }
-      this.sw = [];
-      for (let row = 0; row < DIV; row++) for (let c = 0; c <= row; c++) {
-        this.add(rows[row][c], rows[row + 1][c], rows[row + 1][c + 1]);
-        if (c < row) this.add(rows[row][c], rows[row + 1][c + 1], rows[row][c + 1]);
-      }
-      if (!this.init) {
-        const m = { x: (R.x + Y.x + B.x) / 3, y: (R.y + Y.y + B.y) / 3 };
-        let best = Infinity;
-        this.sw.forEach((s, i) => { const d = (s.ctr.x - m.x) ** 2 + (s.ctr.y - m.y) ** 2; if (d < best) { best = d; this.sel = i; } });
-        this.init = true;
-        this.color = this.adjusted(this.sw[this.sel]);
-      }
+      this.triDirty = true;
     }
-    weights(p) {
-      const [r, y, b] = this.corners;
-      const den = (y.y - b.y) * (r.x - b.x) + (b.x - y.x) * (r.y - b.y);
-      const wr = ((y.y - b.y) * (p.x - b.x) + (b.x - y.x) * (p.y - b.y)) / den;
-      const wy = ((b.y - r.y) * (p.x - b.x) + (r.x - b.x) * (p.y - b.y)) / den;
-      return [wr, wy, 1 - wr - wy];
-    }
-    add(a, b, c) {
-      const ctr = { x: (a.x + b.x + c.x) / 3, y: (a.y + b.y + c.y) / 3 };
-      const [t, l, r] = this.weights(ctr);
-      const q = { x: l, y: r };
-      this.sw.push({ a, b, c, ctr, ryb: mixWedges(q, P0, RYB, RYB.m), cmy: mixWedges(q, P0, CMY, CMY.m),
-        mix: 1 - Math.max(t, l, r), k: clamp(3 * Math.min(t, l, r), 0, 1) });
-    }
-    pigment(s) {
-      const base = this.cmy ? s.cmy : s.ryb;
+    pigment(wT, wL, wR) {
+      const base = this.cmy
+        ? mixSixWedge(wT, wL, wR, 255, 0, 255, 255, 255, 0, 0, 255, 255, 255, 0, 0, 0, 255, 0, 0, 0, 255, 115, 115, 115)
+        : mixSixWedge(wT, wL, wR, 239, 32, 32, 255, 222, 26, 35, 75, 220, 229, 112, 23, 48, 139, 62, 116, 66, 156, 139, 69, 19);
       if (!this.sub) return base;
-      const refl = this.cmy ? 1 - 0.14 * s.mix - 0.52 * s.k : 1 - 0.55 * s.mix;
+      const mix = 1 - Math.max(wT, wL, wR);
+      const k = clamp(3 * Math.min(wT, wL, wR), 0, 1);
+      const refl = this.cmy ? 1 - 0.14 * mix - 0.52 * k : 1 - 0.55 * mix;
       return rgb(base.r * refl, base.g * refl, base.b * refl);
     }
     bright(c) {
-      const pos = this.bStep / (STEPS - 1);
-      if (pos <= 0.5) { const a = pos * 2; return rgb(255 + (c.r - 255) * a, 255 + (c.g - 255) * a, 255 + (c.b - 255) * a); }
-      const d = (1 - pos) * 2; return rgb(c.r * d, c.g * d, c.b * d);
+      if (this.brightness <= 0.5) {
+        const a = this.brightness * 2;
+        return rgb(255 + (c.r - 255) * a, 255 + (c.g - 255) * a, 255 + (c.b - 255) * a);
+      }
+      const d = (1 - this.brightness) * 2;
+      return rgb(c.r * d, c.g * d, c.b * d);
     }
-    static sat(c, amt) { const gr = c.r * 0.299 + c.g * 0.587 + c.b * 0.114; return rgb(gr + (c.r - gr) * amt, gr + (c.g - gr) * amt, gr + (c.b - gr) * amt); }
-    adjusted(s) { return this.bright(PainterPad.sat(this.pigment(s), this.sStep / (STEPS - 1))); }
+    static sat(c, amt) {
+      const gr = c.r * 0.299 + c.g * 0.587 + c.b * 0.114;
+      return rgb(gr + (c.r - gr) * amt, gr + (c.g - gr) * amt, gr + (c.b - gr) * amt);
+    }
+    adjusted(wT, wL, wR) { return this.bright(PainterPad.sat(this.pigment(wT, wL, wR), this.saturation)); }
     setToggles(cmy, sub) {
+      if (this.cmy === cmy && this.sub === sub) return;
       this.cmy = cmy; this.sub = sub;
-      this.color = this.adjusted(this.sw[this.sel]);
+      this.triDirty = true;
+      this.color = this.adjusted(this.wTop, this.wLeft, this.wRight);
       if (this.onPreview) this.onPreview(this.color);
       this.draw();
     }
+    ensureTriangleBitmap() {
+      const dpr = Math.min(2, devicePixelRatio || 1);
+      const n = clamp(Math.ceil(this.tri.w * dpr), 64, 480);
+      if (!this.triDirty && this.triImg && this.triImg.width === n) return;
+      if (!this.triImg || this.triImg.width !== n) {
+        this.triImg = document.createElement('canvas');
+        this.triImg.width = this.triImg.height = n;
+      }
+      const x2 = this.triImg.getContext('2d');
+      const im = x2.createImageData(n, n);
+      const d = im.data;
+      const inv = 1 / n;
+      for (let py = 0; py < n; py++) {
+        const ny = (py + 0.5) * inv;
+        const t = clamp(ny, 0, 1);
+        const halfW = 0.5 * t;
+        const distTB = Math.max(-ny * n, (ny - 1) * n);
+        const rowOff = py * n * 4;
+        for (let px = 0; px < n; px++) {
+          const nx = (px + 0.5) * inv;
+          const distSide = (Math.abs(nx - 0.5) - halfW) * n * SIDE_COS;
+          const sd = Math.max(distSide, distTB);
+          const off = rowOff + px * 4;
+          if (sd >= 0.75) { d[off + 3] = 0; continue; }
+          const u = t > 1e-6 ? clamp((nx - (0.5 - halfW)) / t, 0, 1) : 0.5;
+          const c = this.adjusted(1 - t, t * (1 - u), t * u);
+          d[off] = c.r; d[off + 1] = c.g; d[off + 2] = c.b;
+          d[off + 3] = sd <= -0.75 ? 255 : Math.round(clamp(0.5 - sd / 1.5, 0, 1) * 255);
+        }
+      }
+      x2.putImageData(im, 0, 0);
+      this.triDirty = false;
+    }
     draw() {
-      const ctx = this.ctx; if (!ctx) return;
+      const ctx = this.ctx; if (!ctx || !this.tri) return;
       ctx.clearRect(0, 0, this.W, this.H);
-      const [R, Y, B] = this.corners;
-      ctx.save(); ctx.beginPath(); ctx.moveTo(R.x, R.y); ctx.lineTo(Y.x, Y.y); ctx.lineTo(B.x, B.y); ctx.closePath(); ctx.clip();
-      ctx.lineWidth = 0.9; ctx.lineJoin = 'round';
-      for (const s of this.sw) {
-        const col = css(this.adjusted(s));
-        ctx.fillStyle = col; ctx.strokeStyle = col;
-        ctx.beginPath(); ctx.moveTo(s.a.x, s.a.y); ctx.lineTo(s.b.x, s.b.y); ctx.lineTo(s.c.x, s.c.y); ctx.closePath(); ctx.fill(); ctx.stroke();
-      }
-      ctx.restore();
-      const bh = this.bB.h / STEPS, sh = this.sB.h / STEPS, pig = this.pigment(this.sw[this.sel]);
-      for (let i = 0; i < STEPS; i++) {
-        const gr = 255 - Math.floor(i * 255 / (STEPS - 1));
-        ctx.fillStyle = `rgb(${gr},${gr},${gr})`; ctx.fillRect(this.bB.x, this.bB.y + i * bh, this.bB.w, bh + 0.5);
-        ctx.fillStyle = css(this.bright(PainterPad.sat(pig, 1 - i / (STEPS - 1)))); ctx.fillRect(this.sB.x, this.sB.y + i * sh, this.sB.w, sh + 0.5);
-      }
-      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
-      ctx.strokeRect(this.bB.x - 2, this.bB.y + this.bStep * bh, this.bB.w + 4, bh);
-      ctx.strokeRect(this.sB.x - 2, this.sB.y + (STEPS - 1 - this.sStep) * sh, this.sB.w + 4, sh);
+      this.ensureTriangleBitmap();
+      if (this.triImg) ctx.drawImage(this.triImg, this.tri.x, this.tri.y, this.tri.w, this.tri.h);
+
+      // Smooth continuous Brightness strip
+      const bGrad = ctx.createLinearGradient(0, this.bB.y, 0, this.bB.y + this.bB.h);
+      bGrad.addColorStop(0, '#fff'); bGrad.addColorStop(1, '#000');
+      ctx.fillStyle = bGrad; ctx.fillRect(this.bB.x, this.bB.y, this.bB.w, this.bB.h);
+      ctx.strokeStyle = 'rgba(235,235,235,0.22)'; ctx.lineWidth = 1;
+      ctx.strokeRect(this.bB.x, this.bB.y, this.bB.w, this.bB.h);
+
+      // Smooth continuous Saturation strip
+      const pig = this.pigment(this.wTop, this.wLeft, this.wRight);
+      const sGrad = ctx.createLinearGradient(0, this.sB.y, 0, this.sB.y + this.sB.h);
+      sGrad.addColorStop(0, css(this.bright(pig)));
+      sGrad.addColorStop(1, css(this.bright(PainterPad.sat(pig, 0))));
+      ctx.fillStyle = sGrad; ctx.fillRect(this.sB.x, this.sB.y, this.sB.w, this.sB.h);
+      ctx.strokeRect(this.sB.x, this.sB.y, this.sB.w, this.sB.h);
+
+      // Strip markers
+      ctx.strokeStyle = 'rgba(248,248,248,0.80)'; ctx.lineWidth = 1.75;
+      const mh = 8;
+      const by = this.bB.y + this.brightness * this.bB.h;
+      const sy = this.sB.y + (1 - this.saturation) * this.sB.h;
+      ctx.strokeRect(this.bB.x - 2, by - mh / 2, this.bB.w + 4, mh);
+      ctx.strokeRect(this.sB.x - 2, sy - mh / 2, this.sB.w + 4, mh);
+
+      // Labels
       ctx.fillStyle = 'rgb(205,205,205)'; ctx.font = '600 11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
       ctx.fillText('B', this.bB.x + this.bB.w / 2, this.bB.y - 16);
       ctx.fillText('S', this.sB.x + this.sB.w / 2, this.sB.y - 16);
-      const c = this.sw[this.sel].ctr;
-      ctx.beginPath(); ctx.arc(c.x, c.y, 6, 0, Math.PI * 2); ctx.fillStyle = 'rgba(0,0,0,0.157)'; ctx.fill(); ctx.stroke();
+
+      // Selection circle inside triangle
+      const topX = this.tri.x + this.tri.w * 0.5, topY = this.tri.y;
+      const leftX = this.tri.x, bottomY = this.tri.y + this.tri.h, rightX = this.tri.x + this.tri.w;
+      const sx = topX * this.wTop + leftX * this.wLeft + rightX * this.wRight;
+      const syPt = topY * this.wTop + bottomY * (this.wLeft + this.wRight);
+      ctx.beginPath(); ctx.arc(sx, syPt, 6, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(20,20,20,0.255)'; ctx.fill();
+      ctx.strokeStyle = 'rgba(248,248,248,0.80)'; ctx.lineWidth = 1.75; ctx.stroke();
     }
-    setFrom(x, y) {
-      const ps = this.sel, pb = this.bStep, pss = this.sStep;
-      const inR = (r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
-      if (inR(this.tri)) {
-        let best = Infinity;
-        this.sw.forEach((s, i) => { const d = (s.ctr.x - x) ** 2 + (s.ctr.y - y) ** 2; if (d < best) { best = d; this.sel = i; } });
-      } else if (inR(this.bB)) this.bStep = clamp(Math.floor((y - this.bB.y) / (this.bB.h / STEPS)), 0, STEPS - 1);
-      else if (inR(this.sB)) this.sStep = STEPS - 1 - clamp(Math.floor((y - this.sB.y) / (this.sB.h / STEPS)), 0, STEPS - 1);
-      else return;
-      if (ps === this.sel && pb === this.bStep && pss === this.sStep) return;
-      this.color = this.adjusted(this.sw[this.sel]);
+    beginZone(x, y) {
+      const hit = (r, px, py) => x >= r.x - px && x <= r.x + r.w + px && y >= r.y - py && y <= r.y + r.h + py;
+      if (hit(this.bB, 5, 6)) this.zone = 2;
+      else if (hit(this.sB, 5, 6)) this.zone = 3;
+      else if (hit(this.tri, 6, 6)) this.zone = 1;
+      else this.zone = 0;
+      this.updateFrom(x, y);
+    }
+    updateFrom(x, y) {
+      if (this.zone === 1) {
+        const t = clamp((y - this.tri.y) / Math.max(1, this.tri.h), 0, 1);
+        const halfSpan = t * (this.tri.w * 0.5);
+        const cx = this.tri.x + this.tri.w * 0.5;
+        const u = halfSpan > 1e-6 ? clamp((x - (cx - halfSpan)) / (2 * halfSpan), 0, 1) : 0.5;
+        this.wTop = 1 - t; this.wLeft = t * (1 - u); this.wRight = t * u;
+      } else if (this.zone === 2) {
+        const nb = clamp((y - this.bB.y) / Math.max(1, this.bB.h), 0, 1);
+        if (Math.abs(nb - this.brightness) > 1e-4) { this.brightness = nb; this.triDirty = true; }
+      } else if (this.zone === 3) {
+        const ns = 1 - clamp((y - this.sB.y) / Math.max(1, this.sB.h), 0, 1);
+        if (Math.abs(ns - this.saturation) > 1e-4) { this.saturation = ns; this.triDirty = true; }
+      } else return;
+      this.color = this.adjusted(this.wTop, this.wLeft, this.wRight);
       if (this.onPreview) this.onPreview(this.color);
       this.draw();
     }
@@ -325,12 +408,12 @@
       this.win.innerHTML = '<div class="p-head"><span class="p-title">PAINTER 2</span><button class="tog" data-k="cmy" aria-pressed="false" title="Cyan, magenta, yellow primaries">CMY</button><button class="tog" data-k="sub" aria-pressed="false" title="Darker subtractive mix">Pigment test</button><button class="p-x" aria-label="Close Painter 2">×</button></div><canvas class="p-pad"></canvas>';
       this.pad = new PainterPad(this.win.querySelector('.p-pad'));
       attachDrag(this.win.querySelector('.p-title'), this.win);
-      this.win.querySelectorAll('.tog').forEach((b) => b.addEventListener('click', () => {
+      this.win.querySelectorAll('.tog').forEach((b) => onTap(b, () => {
         b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
         const on = (k) => this.win.querySelector(`.tog[data-k=${k}]`).getAttribute('aria-pressed') === 'true';
         this.pad.setToggles(on('cmy'), on('sub'));
       }));
-      this.win.querySelector('.p-x').addEventListener('click', () => this.close());
+      onTap(this.win.querySelector('.p-x'), () => this.close());
       this.preview = makeWindow('p-prev');
       this.preview.title = 'Drag to move · double-tap to close';
       attachDrag(this.preview, this.preview, { onDoubleTap: () => { this.preview.hidden = true; } });
@@ -338,16 +421,30 @@
       this.onChange = null;
       this.pad.onChange = (c) => { if (this.onChange) this.onChange(c); };
       this.sized = 0;
+      this.prevSize = 88;
     }
     get visible() { return !this.win.hidden; }
+    setPreviewStyle(shape, scale) {
+      this.prevSize = Math.round(88 * clamp(+scale || 1, 0.5, 1.25));
+      this.preview.style.width = this.preview.style.height = this.prevSize + 'px';
+      applyPreviewShape(this.preview, shape | 0);
+      clampWindow(this.preview);
+    }
     open() {
-      if (this.visible) { this.win.style.zIndex = ++zTop; return; }
+      if (this.visible) {
+        clampWindow(this.win);
+        this.win.style.zIndex = ++zTop;
+        if (!this.preview.hidden) { clampWindow(this.preview); this.preview.style.zIndex = ++zTop; }
+        return;
+      }
       this.win.hidden = false; this.win.style.zIndex = ++zTop;
       this.fit();
       centerWindow(this.win);
       this.preview.hidden = false; this.preview.style.zIndex = ++zTop;
       this.preview.style.background = css(this.pad.color);
-      this.preview.style.left = Math.max(8, this.win.offsetLeft - 88 - 12) + 'px';
+      let pLeft = this.win.offsetLeft - this.prevSize - 12;
+      if (pLeft < 8) pLeft = this.win.offsetLeft + this.win.offsetWidth + 12;
+      this.preview.style.left = pLeft + 'px';
       this.preview.style.top = this.win.offsetTop + 40 + 'px';
       clampWindow(this.preview);
     }
@@ -371,8 +468,8 @@
       this.move = this.win.querySelector('.bg-move');
       this.sizeBtn = this.win.querySelector('.bg-size');
       attachDrag(this.move, this.win);
-      this.win.querySelector('.bg-x').addEventListener('click', () => this.close());
-      this.sizeBtn.addEventListener('click', () => this.setSize((this.mode + 1) % 3));
+      onTap(this.win.querySelector('.bg-x'), () => this.close());
+      onTap(this.sizeBtn, () => this.setSize((this.mode + 1) % 3));
       this.hsv = { h: 0, s: 0, v: 0 }; this.sel = rgb(0, 0, 0); this.base = this.sel;
       this.tracking = false; this.onRing = false; this.ptr = { x: 0, y: 0 };
       this.onChange = null; this.mode = 0;
@@ -473,5 +570,5 @@
     }
   }
 
-  Object.assign(window.SP, { AltPicker, PainterWindow, BgPicker, clampWindow, attachDrag, css, same, rgb });
+  Object.assign(window.SP, { AltPicker, PainterWindow, BgPicker, clampWindow, attachDrag, onTap, css, same, rgb });
 })();

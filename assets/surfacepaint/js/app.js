@@ -1,7 +1,7 @@
 // SurfacePaint web: wiring for the canvas, panels and pickers (MainWindow.xaml.cs).
 'use strict';
 {
-  const { PaintSurface, AltPicker, PainterWindow, BgPicker, clampWindow, css, same, clamp } = window.SP;
+  const { PaintSurface, AltPicker, PainterWindow, BgPicker, clampWindow, onTap, css, same, clamp } = window.SP;
   const $ = (id) => document.getElementById(id);
   const LIMIT_SIDE = 8192, LIMIT_PX = 16000000; // lower than the Surface build (12,000 / 64M) to fit phone memory
   const SIZE_OPTS = [], OP_OPTS = [];
@@ -15,11 +15,10 @@
   const KEY = 'surfacepaint.settings.v1';
 
   const S = { brush: { r: 23, g: 23, b: 23 }, bg: { r: 167, g: 162, b: 173 }, sizeIdx: SIZE_OPTS.indexOf(7), opIdx: OP_OPTS.indexOf(100),
-    kind: 0, edge: 0, taper: false, pscale: 1, imported: false, dx: 0, dy: 0, panelMin: false };
+    kind: 0, edge: 0, taper: false, pscale: 1, prevShape: 0, prevScale: 1, straightLine: true, imported: false, dx: 0, dy: 0, panelMin: false };
 
   const paint = new PaintSurface($('paint'));
   const alt = new AltPicker(), painter = new PainterWindow(), bgp = new BgPicker();
-  let brushBefore = S.brush, pending = false;
   let downloads = null;
 
   // ---------- settings persistence ----------
@@ -29,6 +28,10 @@
     if (!src) { try { src = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { src = null; } }
     if (src && typeof src === 'object') for (const k of Object.keys(S)) if (k in src) S[k] = src[k];
     S.sizeIdx = clamp(S.sizeIdx | 0, 0, SIZE_OPTS.length - 1); S.opIdx = clamp(S.opIdx | 0, 0, OP_OPTS.length - 1);
+    S.kind = clamp(S.kind | 0, 0, 4);
+    S.prevShape = clamp(S.prevShape | 0, 0, 2);
+    S.prevScale = S.prevScale === 0.6 ? 0.6 : 1;
+    S.straightLine = S.straightLine !== false;
   }
 
   // ---------- autosave of the painting (IndexedDB) ----------
@@ -61,30 +64,76 @@
     return data;
   }
 
-  // ---------- colors ----------
+  // ---------- brush-type popup menu ----------
+  const typeMenu = $('brushTypeMenu');
+  const typeOpts = [...typeMenu.querySelectorAll('.bopt')];
+  function syncBrushTypeUI() {
+    $('shape').value = String(S.kind);
+    for (const b of typeOpts) b.setAttribute('aria-selected', +b.dataset.kind === S.kind ? 'true' : 'false');
+  }
+  function closeTypeMenu() { typeMenu.hidden = true; }
+  function positionTypeMenu() {
+    if (typeMenu.hidden) return;
+    const pr = $('brushPanel').getBoundingClientRect();
+    const br = $('brushTypeBtn').getBoundingClientRect();
+    const mw = typeMenu.offsetWidth, mh = typeMenu.offsetHeight;
+    const gap = 8;
+    const placeLeft = pr.left - mw - gap >= 8 || pr.right + mw + gap > innerWidth - 8;
+    const left = clamp(placeLeft ? pr.left - mw - gap : pr.right + gap, 8, Math.max(8, innerWidth - mw - 8));
+    const top = clamp(br.top, 8, Math.max(8, innerHeight - mh - 8));
+    typeMenu.style.left = left + 'px';
+    typeMenu.style.top = top + 'px';
+  }
+  function toggleTypeMenu() {
+    if (!typeMenu.hidden) { closeTypeMenu(); return; }
+    syncBrushTypeUI();
+    typeMenu.hidden = false;
+    positionTypeMenu();
+  }
+  function setBrushKind(kind) {
+    S.kind = paint.kind = clamp(kind | 0, 0, 4);
+    syncBrushTypeUI();
+    saveSettings();
+  }
+  for (const b of typeOpts) {
+    onTap(b, () => { setBrushKind(+b.dataset.kind); closeTypeMenu(); });
+  }
+
+  // ---------- colors & minimized color picker button ----------
+  function syncColorSwatch() {
+    const col = css(S.brush);
+    $('swatch').style.background = col;
+    const dot = $('colorRestoreDot');
+    if (dot) dot.setAttribute('fill', col);
+  }
+  function applyPreviewSettings() {
+    alt.setPreviewStyle(S.prevShape, S.prevScale);
+    painter.setPreviewStyle(S.prevShape, S.prevScale);
+  }
   function applyPicked(c, background) {
     if (background) S.bg = { ...c };
-    else { S.brush = { ...c }; $('swatch').style.background = css(c); }
+    else { S.brush = { ...c }; syncColorSwatch(); }
     paint.setSurface(S.bg, S.brush);
     saveSettings();
     if (background) scheduleSave();
   }
   paint.onColorPicked = (c) => {
     if (bgp.visible) { bgp.setColorFromCanvas(c); applyPicked(c, true); return; }
-    if (alt.visible) { alt.setColor(c); brushBefore = c; pending = false; }
+    if (alt.visible) alt.setColor(c);
     applyPicked(c, false);
   };
-  paint.onPaintingStarted = () => { if (pending) { pending = false; brushBefore = S.brush; } };
+  paint.onPaintingStarted = () => { closeTypeMenu(); };
   paint.onStrokeDone = () => scheduleSave();
-  alt.onChange = (c) => { pending = !same(c, brushBefore); applyPicked(c, false); };
-  alt.onClose = () => { if (pending) { pending = false; applyPicked(brushBefore, false); } };
+  alt.onChange = (c) => applyPicked(c, false);
+  alt.onClose = () => { $('colorRestore').hidden = false; };
   painter.onChange = (c) => applyPicked(c, false);
   bgp.onChange = (c) => applyPicked(c, true);
   function openBrushPicker() {
+    $('colorRestore').hidden = true;
     if (alt.visible) { alt.activate(); return; }
-    brushBefore = S.brush; pending = false;
     alt.open(S.brush);
   }
+  onTap($('colorRestore'), openBrushPicker);
 
   // ---------- canvas fit (rotates 90° when the screen and canvas orientations differ) ----------
   let framed = true;
@@ -213,10 +262,12 @@
   vp.addEventListener('pointerup', up);
   vp.addEventListener('pointercancel', up);
 
-  // ---------- settings panel ----------
+  // ---------- settings panel & top-left undo ----------
   const msg = (t) => { $('msg').textContent = t || ''; };
   const toggleSettings = () => { $('settings').hidden = !$('settings').hidden; msg(''); };
-  $('settingsBtn').addEventListener('click', toggleSettings);
+  const doUndo = () => { if (paint.doUndo()) scheduleSave(); };
+  onTap($('settingsBtn'), toggleSettings);
+  onTap($('topUndoBtn'), doUndo);
   $('setClose').addEventListener('click', toggleSettings);
   function setStatus() { $('status').textContent = `${paint.w} × ${paint.h} px`; $('wBox').value = paint.w; $('hBox').value = paint.h; $('bgBtn').disabled = S.imported; }
   $('newBtn').addEventListener('click', () => {
@@ -229,16 +280,17 @@
     S.imported = false; saveSettings();
     paint.setDimensions(w, h); setStatus(); fit(); scheduleSave(200);
   });
-  $('shape').addEventListener('change', (e) => { S.kind = paint.kind = +e.target.value; saveSettings(); });
+  $('shape').addEventListener('change', (e) => setBrushKind(+e.target.value));
   $('edge').addEventListener('change', (e) => { S.edge = paint.edge = +e.target.value; saveSettings(); });
+  $('straightLine').addEventListener('change', (e) => { S.straightLine = paint.straightLineHold = e.target.checked; saveSettings(); });
+  $('prevShape').addEventListener('change', (e) => { S.prevShape = clamp(+e.target.value | 0, 0, 2); applyPreviewSettings(); saveSettings(); });
+  $('prevSize').addEventListener('change', (e) => { S.prevScale = +e.target.value === 0.6 ? 0.6 : 1; applyPreviewSettings(); saveSettings(); });
   $('painterBtn').addEventListener('click', () => painter.open());
   $('swatchBtn').addEventListener('click', openBrushPicker);
   $('bgBtn').addEventListener('click', () => { if (!S.imported) bgp.open(S.bg); });
   $('taper').addEventListener('change', (e) => { S.taper = e.target.checked; saveSettings(); });
   $('pscale').addEventListener('change', (e) => { S.pscale = +e.target.value; alt.setScale(S.pscale); saveSettings(); });
-  const doUndo = () => { if (paint.doUndo()) scheduleSave(); };
   $('undoBtn').addEventListener('click', doUndo);
-  $('bpUndo').addEventListener('click', doUndo);
   $('openBtn').addEventListener('click', () => { $('fileIn').value = ''; $('fileIn').click(); });
   $('fileIn').addEventListener('change', async (e) => {
     const f = e.target.files && e.target.files[0];
@@ -295,25 +347,56 @@
     else if (e.key === 'F11') { e.preventDefault(); toggleFs(); }
   });
 
-  // ---------- brush panel: size and opacity sliders, drag, minimize ----------
+  // ---------- slim brush panel: centered vertical bars, drag, brush picker, minimize ----------
   function slider(el, max, get, set) {
     const thumb = el.querySelector('.thumb');
+    const fill = el.querySelector('.fill');
+    const pad = 9;
     let id = -1;
-    const draw = () => { const h = el.clientHeight - 48; thumb.style.top = (1 - get() / max) * h + 'px'; };
-    const from = (e) => {
-      const r = el.getBoundingClientRect(), h = Math.max(1, r.height - 48);
-      const prog = 1 - clamp((e.clientY - r.top - 24) / h, 0, 1);
-      set(Math.round(prog * max)); draw();
+    let norm = get() / max;
+    const render = (p) => {
+      const h = Math.max(1, el.clientHeight - pad * 2);
+      const y = pad + (1 - p) * h;
+      thumb.style.top = y + 'px';
+      fill.style.height = Math.max(0, p * h) + 'px';
     };
-    el.addEventListener('pointerdown', (e) => { if (id !== -1) return; id = e.pointerId; el.setPointerCapture(id); e.preventDefault(); from(e); });
-    el.addEventListener('pointermove', (e) => { if (e.pointerId === id) from(e); });
-    const end = (e) => { if (e.pointerId === id) { id = -1; saveSettings(); } };
+    const draw = () => { norm = get() / max; render(norm); };
+    const from = (e) => {
+      const r = el.getBoundingClientRect(), h = Math.max(1, r.height - pad * 2);
+      const p = clamp(1 - (e.clientY - r.top - pad) / h, 0, 1);
+      norm = p;
+      const next = Math.round(p * max);
+      if (next !== get()) set(next);
+      render(norm);
+    };
+    el.addEventListener('pointerdown', (e) => {
+      if (id !== -1 || e.button > 0) return;
+      closeTypeMenu();
+      id = e.pointerId;
+      el.classList.add('active');
+      el.setPointerCapture(id);
+      e.preventDefault();
+      e.stopPropagation();
+      from(e);
+    });
+    el.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== id) return;
+      const list = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+      from(list.length ? list[list.length - 1] : e);
+    });
+    const end = (e) => {
+      if (e.pointerId !== id) return;
+      id = -1;
+      el.classList.remove('active');
+      saveSettings();
+    };
     el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
     return draw;
   }
   function applyBrush() {
     const size = SIZE_OPTS[S.sizeIdx], op = OP_OPTS[S.opIdx];
-    $('sizeText').textContent = size + ' px'; $('opText').textContent = op + '%';
+    $('sizeSlider').setAttribute('aria-valuenow', String(size));
+    $('opSlider').setAttribute('aria-valuenow', String(op));
     paint.setBrush(size, op / 100);
   }
   const drawSize = slider($('sizeSlider'), SIZE_OPTS.length - 1, () => S.sizeIdx, (v) => { S.sizeIdx = v; applyBrush(); });
@@ -327,9 +410,15 @@
     if (r.height > vh) S.dy -= r.top; else if (r.top < 0) S.dy -= r.top; else if (r.bottom > vh) S.dy -= r.bottom - vh;
     setOffset();
   }
+  // Top drag pill moves the brush panel.
   {
     const grip = $('grip'); let id = -1, sx = 0, sy = 0, odx = 0, ody = 0, r0 = null;
-    grip.addEventListener('pointerdown', (e) => { if (id !== -1) return; id = e.pointerId; grip.setPointerCapture(id); e.preventDefault(); sx = e.clientX; sy = e.clientY; odx = S.dx; ody = S.dy; r0 = panel.getBoundingClientRect(); });
+    grip.addEventListener('pointerdown', (e) => {
+      if (id !== -1 || e.button > 0) return;
+      closeTypeMenu();
+      id = e.pointerId; grip.setPointerCapture(id); e.preventDefault();
+      sx = e.clientX; sy = e.clientY; odx = S.dx; ody = S.dy; r0 = panel.getBoundingClientRect();
+    });
     grip.addEventListener('pointermove', (e) => {
       if (e.pointerId !== id) return;
       const ddx = clamp(e.clientX - sx, -r0.left, innerWidth - r0.right), ddy = clamp(e.clientY - sy, -r0.top, innerHeight - r0.bottom);
@@ -338,18 +427,64 @@
     const end = (e) => { if (e.pointerId === id) { id = -1; saveSettings(); } };
     grip.addEventListener('pointerup', end); grip.addEventListener('pointercancel', end);
   }
-  function showPanel(min, keep) { panel.hidden = min; $('bpRestore').hidden = !min; if (!keep) { S.panelMin = min; saveSettings(); } if (!min) { layout(); } }
-  $('bpMin').addEventListener('click', () => showPanel(true));
-  $('bpRestore').addEventListener('click', () => showPanel(false));
+  // BRUSH pill: tap toggles the brush-type menu, drag moves the brush panel.
+  {
+    const btn = $('brushTypeBtn'); let id = -1, sx = 0, sy = 0, odx = 0, ody = 0, r0 = null, dragged = false, lastPtr = 0;
+    btn.addEventListener('pointerdown', (e) => {
+      if (id !== -1 || e.button > 0) return;
+      id = e.pointerId; dragged = false; lastPtr = performance.now();
+      btn.setPointerCapture(id); e.preventDefault(); e.stopPropagation();
+      sx = e.clientX; sy = e.clientY; odx = S.dx; ody = S.dy; r0 = panel.getBoundingClientRect();
+    });
+    btn.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== id) return;
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (!dragged) {
+        if (Math.hypot(dx, dy) < 8) return;
+        dragged = true;
+        closeTypeMenu();
+      }
+      const ddx = clamp(dx, -r0.left, innerWidth - r0.right), ddy = clamp(dy, -r0.top, innerHeight - r0.bottom);
+      S.dx = odx + ddx; S.dy = ody + ddy; setOffset();
+    });
+    const end = (e) => {
+      if (e.pointerId !== id) return;
+      id = -1;
+      if (dragged) saveSettings();
+      else if (e.type === 'pointerup') toggleTypeMenu();
+    };
+    btn.addEventListener('pointerup', end); btn.addEventListener('pointercancel', end);
+    btn.addEventListener('click', () => { if (performance.now() - lastPtr < 450) return; toggleTypeMenu(); });
+  }
+  function showPanel(min, keep) {
+    if (min) closeTypeMenu();
+    panel.hidden = min; $('bpRestore').hidden = !min;
+    if (!keep) { S.panelMin = min; saveSettings(); }
+    if (!min) layout();
+  }
+  onTap($('bpMin'), () => showPanel(true));
+  onTap($('bpRestore'), () => showPanel(false));
+
+  // Clicking or tapping outside the brush bar re-minimizes it (and closes the brush-type menu).
+  document.addEventListener('pointerdown', (e) => {
+    const t = e.target;
+    if (!typeMenu.hidden && !typeMenu.contains(t) && !$('brushTypeBtn').contains(t)) {
+      closeTypeMenu();
+    }
+    if (!panel.hidden && !panel.contains(t) && !typeMenu.contains(t) && !$('bpRestore').contains(t)) {
+      showPanel(true);
+    }
+  }, true);
 
   function layout() {
     const sh = clamp(innerHeight * 0.25, 130, 210) + 'px';
     $('sizeSlider').style.height = sh; $('opSlider').style.height = sh;
+    closeTypeMenu();
     drawSize(); drawOp();
     fit();
     clampPanel();
     for (const w of document.querySelectorAll('.float')) clampWindow(w);
-    if (painter.visible) { painter.fit(); clampWindow(painter.win); }
+    if (painter.visible) { painter.fit(); clampWindow(painter.win); if (!painter.preview.hidden) clampWindow(painter.preview); }
     if (ovCtx && paint.loupe && paint.eye) paint.onLoupe(true, paint.eye);
   }
   new ResizeObserver(layout).observe(vp);
@@ -373,10 +508,13 @@
   // ---------- start ----------
   async function start(hot) {
     readSettings(hot);
-    paint.kind = S.kind; paint.edge = S.edge;
-    $('shape').value = String(S.kind); $('edge').value = String(S.edge);
+    paint.kind = S.kind; paint.edge = S.edge; paint.straightLineHold = S.straightLine;
+    syncBrushTypeUI(); $('edge').value = String(S.edge);
+    $('straightLine').checked = !!S.straightLine;
+    $('prevShape').value = String(S.prevShape);
+    $('prevSize').value = String(S.prevScale);
     $('taper').checked = !!S.taper; $('pscale').value = String(S.pscale);
-    $('swatch').style.background = css(S.brush);
+    syncColorSwatch();
     paint.background = { ...S.bg }; paint.brush = { ...S.brush };
     applyBrush(); setOffset();
     let restored = false;
@@ -392,6 +530,7 @@
     if (!restored) { S.imported = false; paint.setDimensions(1500, 1000); }
     setStatus();
     alt.setScale(S.pscale);
+    applyPreviewSettings();
     showPanel(!!S.panelMin || innerWidth < 600, true); // start minimized on a folded phone, without changing the saved choice
     layout();
     openBrushPicker(); // the Surface build opens the picker at launch
