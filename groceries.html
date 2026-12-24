@@ -19,7 +19,10 @@ if (KEY) {
   if (!location.search) history.replaceState(null, '', '/groceries?k=' + encodeURIComponent(KEY));
   // The installed app's strip at the bottom of the screen can have one colour only, from the manifest: say which mode this phone is in.
   document.cookie = 'groceries-night=' + (matchMedia('(prefers-color-scheme: dark)').matches ? 1 : 0) + '; path=/api/groceries; max-age=31536000; samesite=strict; secure';
-  document.head.insertAdjacentHTML('beforeend', '<link rel="manifest" crossorigin="use-credentials" href="/api/groceries?manifest=1&k=' + encodeURIComponent(KEY) + '">');
+  // On an iPhone the installed app can't see what Safari remembers, so its own start link says whose phone it is (setMe updates it).
+  var MANIFEST = function (who) { return '/api/groceries?manifest=1&k=' + encodeURIComponent(KEY) + (who && /iPhone|iPad/.test(navigator.userAgent) ? '&for=' + encodeURIComponent(who) : ''); }, WHO = '';
+  try { WHO = localStorage.getItem('groceries-me') || new URLSearchParams(location.search).get('for') || ''; } catch (e) {}
+  document.head.insertAdjacentHTML('beforeend', '<link rel="manifest" crossorigin="use-credentials" href="' + MANIFEST(WHO) + '">');
 }
 </script>
 <style>
@@ -79,7 +82,7 @@ form.add { display: flex; height: 58px; background: var(--paper); border-radius:
 ::placeholder { color: var(--grey); opacity: 1; }
 .solid { background: var(--go); color: var(--go-ink); font-weight: 600; min-height: 48px; padding: 0 22px; border-radius: 14px; text-align: center; }
 
-.me { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -6px 4px -6px -4px; } .me .face { width: 36px; height: 36px; background: light-dark(#fff, var(--f)); }
+.title .heads { flex: none; min-width: 44px; min-height: 44px; margin: -6px 0 -6px -4px; padding: 0 6px 0 2px; } .title .heads .face + .face { margin-left: -14px; }
 .match { position: absolute; left: 0; right: 0; margin-top: 6px; padding: 6px; background: var(--paper); border-radius: 18px; box-shadow: 0 6px 24px rgb(0 0 0 / .25); }
 .match button { display: flex; justify-content: space-between; gap: 16px; align-items: center; width: 100%; min-height: 50px; padding: 6px 12px; border-radius: 12px; }
 .match button + button { border-top: 1px solid var(--rule); }
@@ -142,7 +145,7 @@ li { display: flex; border-top: 2px dotted var(--rule); }
 .nobody { display: block; border: 2px dashed var(--go); border-radius: 50%; } .nobody svg { display: block; width: 100%; height: 100%; color: var(--go); }
 .shop-head .trolley { margin-left: auto; } .shop-head.slid { position: relative; z-index: 1; background: var(--ground); } .shop-head.slid.back { transition: transform .18s ease-out; }
 .shop-head .trolley { zoom: .66; }
-.mine, .whose { align-items: center; justify-content: center; gap: 9px; } .mine { display: flex; flex-wrap: wrap; gap: 0 22px; margin-top: 4px; color: inherit; } .whose { display: none; } .many .whose { display: flex; } .mine .face { width: 30px; height: 30px; background: light-dark(#fff, var(--f)); }
+.mine, .whose { align-items: center; justify-content: center; gap: 9px; } .mine { display: flex; flex-wrap: wrap; gap: 0 22px; margin-top: 4px; color: inherit; } .whose { display: flex; } .mine .face { width: 30px; height: 30px; background: light-dark(#fff, var(--f)); }
 /* a store's own sheet */
 #shop-box h2 { font-size: 1.625rem; line-height: 1.2; text-align: center; } #shop-box .pick { margin: 16px 0 14px; } #shop-box .pick .face { width: 84px; height: 84px; background: light-dark(#fff, var(--f)); }
 #shop-box .pick button { gap: 8px; border: 3px solid #0000; font-weight: 600; } #shop-box .pick [aria-pressed=true] { border-color: var(--go); } #shop-box .pick [aria-pressed=false] { font-weight: 400; color: var(--grey); } #shop-box .pick [aria-pressed=false] .face { filter: grayscale(1); opacity: .5; }
@@ -224,7 +227,7 @@ dialog .solid { width: 100%; margin-top: 4px; }
   <div class="top">
     <div class="bar">
       <div>
-        <div class="title"><button type="button" class="me" id="me" aria-label="Change which face is yours" hidden></button><h1><span id="title">Grocery list</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M3 5.5l5 5 5-5"/></svg><select id="store" aria-label="Which store"></select></h1><button class="bell" id="bell" aria-label="Ring the bell on the other phone"></button></div>
+        <div class="title"><button type="button" class="heads" id="heads" hidden></button><h1><span id="title">Grocery list</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M3 5.5l5 5 5-5"/></svg><select id="store" aria-label="Which store"></select></h1><button class="bell" id="bell" aria-label="Ring the bell on the other phone"></button></div>
         <p class="sub"><span id="count"></span><a class="link" id="text">Text the link</a></p>
       </div>
       <button id="trolley" class="trolley" aria-label="Go to the cart"><span aria-hidden="true"><span id="pile" class="pile"></span><svg viewBox="0 0 78 72" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15h9l10 36h38"/><path d="M14 25h56l-7 19H20z" fill="currentColor" fill-opacity=".22"/><path d="M31 26l3 17M44 26v17M57 26l-3 17" stroke-width="2.5"/><circle cx="28" cy="61" r="5" fill="currentColor" stroke="none"/><circle cx="55" cy="61" r="5" fill="currentColor" stroke="none"/></svg></span><b id="trolley-n" hidden></b></button>
@@ -244,7 +247,7 @@ dialog .solid { width: 100%; margin-top: 4px; }
       <h2><button class="head fold" id="past-fold" aria-expanded="false" aria-controls="past"><span>Bought before <span class="grey" id="past-n"></span></span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M3 5.5l5 5 5-5"/></svg></button></h2>
       <ul id="past" hidden></ul>
     </section>
-    <p class="mine grey"><span class="whose">This phone is <span id="me-face"></span><button class="link" id="me-too">Change</button></span><button class="link" id="sounds"></button></p>
+    <p class="mine grey"><span class="whose">This phone is <span id="me-face"></span><button class="link" id="me-too">Wrong face?</button></span><button class="link" id="sounds"></button></p>
   </main>
 </div>
 <div id="letters" aria-hidden="true"></div>
@@ -312,10 +315,11 @@ const FACES = {
 };
 const face = who => { const s = el('span', 'face'); s.innerHTML = `<svg viewBox="0 0 64 64" role="img" aria-label="${FACES[who].label}">${FACES[who].svg}</svg>`; return s; };
 let me = ''; try { me = localStorage.getItem('groceries-me') || ''; } catch { /* storage off */ }
-document.querySelectorAll('#me, #me-too').forEach(b => { b.onclick = () => $('who').showModal(); });
+$('me-too').onclick = () => $('who').showModal(); // the only way to change it: a phone belongs to one person, and tapping a head by a store only says who's going there
+const FROM = new URLSearchParams(location.search); if (!FACES[me] && Object.hasOwn(FACES, FROM.get('for') || '')) setMe(FROM.get('for')); // a link we texted knows who it was for
 function setMe(who) {
   me = who; try { localStorage.setItem('groceries-me', who); } catch { /* storage off */ }
-  $('me').replaceChildren(face(who)); $('me').hidden = false; $('me-face').replaceChildren(face(who));
+  $('me-face').replaceChildren(face(who)); const m = document.querySelector('link[rel=manifest]'), to = m && window.MANIFEST(who); if (m && m.getAttribute('href') !== to) m.href = to;
 }
 $('pick').append(...Object.keys(FACES).map(who => { const b = el('button'); b.append(face(who)); b.onclick = () => { setMe(who); $('who').close(); saveNumber(''); tell(); if (CAN && Notification.permission === 'granted') enlist().catch(() => {}); }; return b; }));
 // The picture for an item: our own drawing where there is one, else the phone's emoji, else `spare`.
@@ -449,15 +453,16 @@ function fit(h, name, row, others, brief) {
   if (brief && room > 40 && wide() > room * 1.25) text.textContent = brief; // MB rather than tiny letters
   if (room > 40 && wide() > room) h.style.fontSize = parseFloat(getComputedStyle(h).fontSize) * (room - keeps) / (wide() - keeps) + 'px';
 }
-const besides = () => 34 + 44; // the bell, less the slack around it, and your head
+const besides = () => 34 + $('heads').offsetWidth; // the bell, less the slack around it, and the heads
 function fitTitle() {
   const stores = view(), named = s => s ? s + ' list' : 'Grocery list';
-  if (stores.length < 2) return fit(document.querySelector('h1'), named(stores[0]), document.querySelector('.title'), besides());
+  if (stores.length < 2) return fit(document.querySelector('h1'), named(stores[0]), document.querySelector('.title'), besides(), short(stores[0]));
   stores.forEach((s, n) => { const b = blocks[n]; if (b && b.store === s) fit(b.q('shop-fold'), label(s), b.q('shop-fold').parentNode, 0, short(s)); });
 }
 addEventListener('resize', fitTitle); document.fonts?.ready.then(fitTitle);
 /* ---- a store's own sheet: who's going there, and taking the store off ---- */
 let sheet = null; // the store it's open for
+const goes = s => s ? `Who’s going to ${s}?` : 'Who’s going shopping?';
 const headsAt = s => Object.keys(FACES).filter(w => goingTo(items, w).includes(s));
 const leftAt = s => { // what's still on its list goes to the first store that's left
   const left = [...items.values()].filter(i => i.state !== 'past' && shopOf(items, i) === s);
@@ -465,15 +470,16 @@ const leftAt = s => { // what's still on its list goes to the first store that's
 };
 function openShop(s) { sheet = s; fillShop(); paint($('shop-box'), s); $('shop-box').showModal(); }
 function fillShop() {
-  if (!isMany() || !open(items).includes(sheet)) return $('shop-box').close(); // the other phone took it off
+  if (!open(items).includes(sheet)) return $('shop-box').close(); // the other phone took it off
   const here = headsAt(sheet);
-  $('shop-t').textContent = `Who’s going to ${label(sheet)}?`;
+  $('shop-t').textContent = goes(sheet); $('shop-off').hidden = $('shop-tip').hidden = !isMany();
   if (!$('shop-who').children.length) $('shop-who').append(...Object.keys(FACES).map(w => { // your own store comes first on your phone
     const b = el('button'); b.append(face(w), el('span')); b.onclick = () => act([{ op: 'going', face: w, name: sheet, off: goingTo(items, w).includes(sheet) }]); return b;
   }));
   Object.keys(FACES).forEach((w, n) => { const b = $('shop-who').children[n], on = here.includes(w); b.setAttribute('aria-pressed', on); b.lastChild.textContent = on ? 'Going' : 'Not going'; });
   $('shop-off').textContent = `Remove ${label(sheet)}`;
 }
+$('heads').onclick = () => openShop(open(items)[0]);
 $('shop-ok').onclick = () => $('shop-box').close();
 $('shop-box').onclick = e => { if (e.target === $('shop-box')) $('shop-box').close(); };
 $('shop-box').onclose = () => { if (isMany() && view()[0] === sheet && goingTo(items, me).includes(sheet)) scrollTo({ top: 0, behavior: STILL.matches ? 'auto' : 'smooth' }); sheet = null; };
@@ -489,6 +495,7 @@ function draw() {
   const stores = view(), many = stores.length > 1, left = stores.map(s => inOrder(items, s)), total = left[0].length;
   const past = [...items.values()].filter(i => i.state === 'past').map(i => [abc(i.name), i]).sort((a, b) => a[0].localeCompare(b[0])).map(([, i]) => i);
   document.body.classList.toggle('many', many);
+  $('heads').hidden = many || !KEY;
   $('count').textContent = total && !many ? `${total} to get` : ''; $('count').hidden = many;
   $('store').value = stores[0];
   if (cur.b && (!many || !stores[blocks.indexOf(cur.b)] )) cur = boxes[many ? 1 : 0]; else if (many && !cur.b) cur = boxes[1];
@@ -505,8 +512,8 @@ function draw() {
     b.q('shop-n').textContent = need.length || ''; b.q('shop-fold').setAttribute('aria-label', `${label(s)}, ${need.length} to get`); b.q('shop-fold').setAttribute('aria-expanded', !close);
     heap(b.q('trolley'), s); b.q('trolley').setAttribute('aria-label', `Go to the ${label(s)} cart`);
     b.q('bell').setAttribute('aria-label', `Ring the ${label(s)} bell on the other phone`);
-    const here = many ? headsAt(s) : []; b.q('heads').innerHTML = here.length ? '' : NOBODY; b.q('heads').append(...here.map(face));
-    b.q('heads').setAttribute('aria-label', `Who’s going to ${label(s)}? ${here.map(w => FACES[w].label).join(' and ') || 'Nobody yet'}`);
+    const here = headsAt(s), heads = many ? b.q('heads') : $('heads'); if (many) $('heads').replaceChildren(); heads.innerHTML = here.length ? '' : NOBODY; heads.append(...here.map(face));
+    heads.setAttribute('aria-label', `${goes(s)} ${here.map(w => FACES[w].label).join(' and ') || 'Nobody yet'}`);
     b.q('need').replaceChildren(...need.map(row)); b.q('none').hidden = !!need.length || rev < 0;
     b.q('none').textContent = out.length ? 'That’s everything they had!' : got.length ? 'That’s everything!' : many ? 'Nothing yet. Add or drag items here.' : 'All stocked up. What are we out of?';
     b.q('out').replaceChildren(...out.map(row)); b.q('out-box').hidden = !out.length; b.q('out-t').textContent = 'Sold out here';
@@ -687,10 +694,11 @@ function message() {
   const lines = open(items).map(s => [s, list.filter(i => shopOf(items, i) === s).map(i => i.name + (i.note ? ` (${i.note})` : ''))]).filter(([, a]) => a.length).map(([s, a]) => `${s ? s + ' is' : 'They’re'} out of ${and(a)}.`);
   return `${lines.join(' ')} Want me to get something else instead?`;
 }
+const path = () => `/groceries?k=${KEY}` + (me ? '&for=' + other() : ''); // the list's link for the other phone, which then knows whose it is
 const sms = words => `sms:${number === '-' ? '' : number}?&body=${encodeURIComponent(words)}`;
 function send() {
   if (!number) return askNumber();
-  if ($('ride').open) { sync(); location.href = sms(`${$('ride-say').value}\nWatch the ride: ${location.origin}/groceries?k=${KEY}&ride=1`); return; }
+  if ($('ride').open) { sync(); location.href = sms(`${$('ride-say').value}\nWatch the ride: ${location.origin}${path()}&ride=1`); return; }
   const go = sms(message()); mine().forEach(i => { told[i.norm] = 1; }); keepTold(); tell(); location.href = go;
 }
 // Each phone asks for the other one's number and keeps it to itself. Picking a face again clears it, which is also how to correct a wrong one.
@@ -841,8 +849,8 @@ function rideHome(s, names) { // on the phone that did the shopping
   $('ride-send').textContent = SEND; $('ride-send').disabled = false; $('ride-note').textContent = 'This ride plays on the other phone too.';
   scene(s, names, me);
 }
-let wantRide = new URLSearchParams(location.search).has('ride'); // from a text or an alert
-if (wantRide) history.replaceState(null, '', location.pathname + '?k=' + encodeURIComponent(KEY)); // a refresh shows the list
+let wantRide = FROM.has('ride'); // from a text or an alert
+if (wantRide || FROM.has('for')) history.replaceState(null, '', location.pathname + '?k=' + encodeURIComponent(KEY)); // a refresh shows the list
 function watchRide() { // on the other phone
   // with no trip saved yet, it shows what's on the list, or else what was added last
   const r = bell?.ride, s = r ? r.store : open(items)[0], recent = [...items.values()].sort((a, b) => b.at - a.at), now = recent.filter(i => i.state !== 'past'), all = r ? r.names : (now.length ? now : recent.slice(0, 8)).map(i => i.name);
@@ -875,7 +883,7 @@ $('shop-add').onchange = e => {
 };
 const toCart = b => (b.q('cart-box').hidden ? b.root : b.q('cart-box')).scrollIntoView({ behavior: STILL.matches ? 'auto' : 'smooth', block: 'center' });
 $('trolley').onclick = () => toCart(blocks[0]);
-$('text').href = 'sms:?&body=' + encodeURIComponent(`Our grocery list: ${location.origin}/groceries?k=${KEY}`);
+$('text').onclick = () => { $('text').href = 'sms:?&body=' + encodeURIComponent(`Our grocery list: ${location.origin}${path()}`); };
 $('undo-go').onclick = () => { const u = undoOps; if (u) act(u); };
 function openEdit(it) {
   editing = it; $('e-name').value = it.name; $('e-note').value = it.note;
@@ -1091,7 +1099,7 @@ async function sync() {
 }
 // An app left open for days would never get an update. So when it's looked at again, it asks for the page, and if there's a newer one
 // it opens that: only when nothing is being typed, held or waiting to be sent, and once for each version.
-const BUILD = 'd23adfb3'; // the page's own fingerprint, from scripts/bust_cache.py
+const BUILD = 'ad939157'; // the page's own fingerprint, from scripts/bust_cache.py
 let looked = Date.now();
 async function renew() {
   if (document.hidden || Date.now() - looked < 60000) return; looked = Date.now();
