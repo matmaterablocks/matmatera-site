@@ -17,7 +17,9 @@ var KEY = new URLSearchParams(location.search).get('k') || '';
 try { KEY ? localStorage.setItem('groceries-key', KEY) : KEY = localStorage.getItem('groceries-key') || ''; } catch (e) {}
 if (KEY) {
   if (!location.search) history.replaceState(null, '', '/groceries?k=' + encodeURIComponent(KEY));
-  document.head.insertAdjacentHTML('beforeend', '<link rel="manifest" href="/api/groceries?manifest=1&k=' + encodeURIComponent(KEY) + '">');
+  // The installed app's strip at the bottom of the screen can have one colour only, from the manifest: say which mode this phone is in.
+  document.cookie = 'groceries-night=' + (matchMedia('(prefers-color-scheme: dark)').matches ? 1 : 0) + '; path=/api/groceries; max-age=31536000; samesite=strict; secure';
+  document.head.insertAdjacentHTML('beforeend', '<link rel="manifest" crossorigin="use-credentials" href="/api/groceries?manifest=1&k=' + encodeURIComponent(KEY) + '">');
 }
 </script>
 <style>

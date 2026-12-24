@@ -71,10 +71,11 @@ export async function onRequest({ request, env }) {
 
   if (request.method === 'GET') {
     if (url.searchParams.has('manifest')) {
+      const wall = /(^|;\s*)groceries-night=1/.test(request.headers.get('cookie') || '') ? '#14110e' : '#f2f2f0'; // the page says which mode the phone is in
       const icon = n => ({ src: `/assets/groceries/icon-${n}.png`, sizes: `${n}x${n}`, type: 'image/png' });
       return reply({
         name: 'Groceries', short_name: 'Groceries', id: '/groceries', scope: '/groceries', display: 'standalone',
-        start_url: '/groceries?k=' + encodeURIComponent(key), background_color: '#f2f2f0', theme_color: '#f2f2f0', icons: [icon(192), icon(512)],
+        start_url: '/groceries?k=' + encodeURIComponent(key), background_color: wall, theme_color: wall, icons: [icon(192), icon(512)],
       }, 200, 'application/manifest+json');
     }
     if (url.searchParams.has('sender')) return reply({ key: (await sender(db)).open });
