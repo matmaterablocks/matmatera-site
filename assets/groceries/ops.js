@@ -35,10 +35,12 @@ export function rang(items, last, who, shop, at, say = '') {
   return { at, since: both ? Math.min(since, last.since || 0) : since, who, shops: one ? [...new Set([...(both ? last.shops : []), one])] : [], rung: { ...rung, [me + one]: at }, ...kept };
 }
 
-// Who's going to which store: items.going = { face: { store, at } }. It lasts a day's shopping, then nobody is anywhere again.
-export const goingTo = (items, who, now = Date.now()) => { const g = items.going?.[who]; return g && now - g.at < 72e6 && open(items).includes(g.store) ? g.store : null; };
-// The open stores as one of you sees them: your own store first.
-export const seenBy = (items, who, now) => { const all = open(items), mine = goingTo(items, who, now); return mine == null ? all : [mine, ...all.filter(s => s !== mine)]; };
+// Who's going to which store: items.going = { face: { store, also, at } }. One person can make several stops: also holds the others, in the order picked. It lasts a day's shopping, then nobody is anywhere again.
+const stops = g => g ? [g.store, ...(g.also || [])] : [];
+const withStops = (all, at) => ({ store: all[0], at, ...(all.length > 1 ? { also: all.slice(1, 6) } : {}) });
+export const goingTo = (items, who, now = Date.now()) => { const g = items.going?.[who]; return g && now - g.at < 72e6 ? stops(g).filter(s => open(items).includes(s)) : []; };
+// The open stores as one of you sees them: your own stops first.
+export const seenBy = (items, who, now) => { const all = open(items), mine = goingTo(items, who, now); return [...mine, ...all.filter(s => !mine.includes(s))]; };
 
 // Leaving a store: its items get another shop, and what was sold out there is wanted again, as another store may have it.
 function leave(items, from, shop) {
@@ -49,7 +51,7 @@ export function apply(items, op) {
   if (op.op === 'store') {
     const to = tidy(op.name), from = tidy(op.from ?? items.store), more = items.more || [];
     if (to === from) return;
-    for (const [who, g] of Object.entries(items.going || {})) if (g.store === from) items.going = { ...items.going, [who]: { ...g, store: to } };
+    for (const [who, g] of Object.entries(items.going || {})) if (stops(g).includes(from)) items.going = { ...items.going, [who]: withStops([...new Set(stops(g).map(s => s === from ? to : s))], g.at) };
     if (more.includes(from)) { // one of the others becomes another store
       if (!open(items).includes(to)) { leave(items, from, to); items.more = more.map(s => s === from ? to : s); }
     } else {
@@ -68,10 +70,12 @@ export function apply(items, op) {
   if (op.op === 'ride') { // Done shopping: what's on its way home, for the other phone to watch. Kept with the bell
     items.ride = { at: Number(op.t) || 0, who: tidy(op.who), store: tidy(op.name), names: (Array.isArray(op.names) ? op.names : []).slice(0, 60).map(tidy).filter(Boolean) }; return;
   }
-  if (op.op === 'going') { // name: the store, or none. face: whose
+  if (op.op === 'going') { // name: the store, off: not there after all (no name: nowhere). face: whose
     const who = tidy(op.face), store = tidy(op.name), { [who]: _, ...rest } = items.going || {};
     if (!who || (op.name != null && !open(items).includes(store)) || Object.keys(rest).length > 5) return;
-    items.going = op.name == null ? rest : { ...rest, [who]: { store, at: Number(op.t) || 0 } }; return;
+    const t = Number(op.t) || 0, all = goingTo(items, who, t).filter(s => s !== store || !op.off);
+    if (op.name != null && !op.off && !all.includes(store)) all.push(store);
+    items.going = op.name == null || !all.length ? rest : { ...rest, [who]: withStops(all, t) }; return;
   }
   const k = norm(op.name), it = items.get(k), t = Number(op.t) || 0;
   if (!k) return;

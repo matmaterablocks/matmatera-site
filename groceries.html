@@ -277,7 +277,7 @@ dialog .solid { width: 100%; margin-top: 4px; }
   </form>
 </dialog>
 <script type="module">
-import { goingTo, seenBy, apply, inOrder, news, norm, open, shopOf, short, tidy } from '/assets/groceries/ops.js?v=22f20f8e';
+import { goingTo, seenBy, apply, inOrder, news, norm, open, shopOf, short, tidy } from '/assets/groceries/ops.js?v=2c797270';
 import { drawing } from '/assets/groceries/art.js?v=be9f4b55';
 import { capitals, suggestion, teach } from '/assets/groceries/spell.js?v=99fe9e86';
 import { back, burst, climb, drive, fanfare, honk, land, look, plop, rest, settle, setup, squish, swoosh, thud, tick, touch, twinkle, whirl } from '/assets/groceries/fun.js?v=0d228f81';
@@ -458,7 +458,7 @@ function fitTitle() {
 addEventListener('resize', fitTitle); document.fonts?.ready.then(fitTitle);
 /* ---- a store's own sheet: who's going there, and taking the store off ---- */
 let sheet = null; // the store it's open for
-const headsAt = s => Object.keys(FACES).filter(w => goingTo(items, w) === s);
+const headsAt = s => Object.keys(FACES).filter(w => goingTo(items, w).includes(s));
 const leftAt = s => { // what's still on its list goes to the first store that's left
   const left = [...items.values()].filter(i => i.state !== 'past' && shopOf(items, i) === s);
   return { left, next: open(items).find(x => x !== s), its: left.length === 1 ? left[0].name : left.length + ' items' };
@@ -469,14 +469,14 @@ function fillShop() {
   const here = headsAt(sheet);
   $('shop-t').textContent = `Who’s going to ${label(sheet)}?`;
   if (!$('shop-who').children.length) $('shop-who').append(...Object.keys(FACES).map(w => { // your own store comes first on your phone
-    const b = el('button'); b.append(face(w), el('span')); b.onclick = () => act([{ op: 'going', face: w, name: goingTo(items, w) === sheet ? null : sheet }]); return b;
+    const b = el('button'); b.append(face(w), el('span')); b.onclick = () => act([{ op: 'going', face: w, name: sheet, off: goingTo(items, w).includes(sheet) }]); return b;
   }));
   Object.keys(FACES).forEach((w, n) => { const b = $('shop-who').children[n], on = here.includes(w); b.setAttribute('aria-pressed', on); b.lastChild.textContent = on ? 'Going' : 'Not going'; });
   $('shop-off').textContent = `Remove ${label(sheet)}`;
 }
 $('shop-ok').onclick = () => $('shop-box').close();
 $('shop-box').onclick = e => { if (e.target === $('shop-box')) $('shop-box').close(); };
-$('shop-box').onclose = () => { if (isMany() && goingTo(items, me) === sheet) scrollTo({ top: 0, behavior: STILL.matches ? 'auto' : 'smooth' }); sheet = null; };
+$('shop-box').onclose = () => { if (isMany() && view()[0] === sheet && goingTo(items, me).includes(sheet)) scrollTo({ top: 0, behavior: STILL.matches ? 'auto' : 'smooth' }); sheet = null; };
 $('shop-off').onclick = () => { const s = sheet; $('shop-box').close(); removeShop(s); };
 async function removeShop(s) {
   const { left, next, its } = leftAt(s);
@@ -835,7 +835,7 @@ async function scene(s, names, who) { // the drive itself, over the whole screen
 }
 const doneAt = s => s ? `All done at ${s}!` : 'All done!';
 function rideHome(s, names) { // on the phone that did the shopping
-  const next = me && goingTo(items, me), on = next != null && next !== s && inOrder(items, next).length ? next : null;
+  const on = goingTo(items, me).find(n => n !== s && inOrder(items, n).length);
   $('ride').classList.remove('watch'); $('ride-t').textContent = doneAt(s);
   $('ride-say').value = on ? `Next stop: ${on}!` : 'All done, on my way home!';
   $('ride-send').textContent = SEND; $('ride-send').disabled = false; $('ride-note').textContent = 'This ride plays on the other phone too.';
@@ -1091,7 +1091,7 @@ async function sync() {
 }
 // An app left open for days would never get an update. So when it's looked at again, it asks for the page, and if there's a newer one
 // it opens that: only when nothing is being typed, held or waiting to be sent, and once for each version.
-const BUILD = 'bc415a0e'; // the page's own fingerprint, from scripts/bust_cache.py
+const BUILD = 'd23adfb3'; // the page's own fingerprint, from scripts/bust_cache.py
 let looked = Date.now();
 async function renew() {
   if (document.hidden || Date.now() - looked < 60000) return; looked = Date.now();

@@ -4,7 +4,7 @@
 //   lists (key TEXT PRIMARY KEY, rev INTEGER NOT NULL DEFAULT 0, store TEXT NOT NULL DEFAULT '',
 //          orders TEXT NOT NULL DEFAULT '{}', bell TEXT NOT NULL DEFAULT '', more TEXT NOT NULL DEFAULT '[]',
 //          going TEXT NOT NULL DEFAULT '{}')
-//          orders: JSON, each store's learned order of items. bell: JSON, the last ring, see news in ops.js, and the last ride home. more: JSON, other stores open beside `store`. going: JSON, who's going to which store { face: { store, at } }
+//          orders: JSON, each store's learned order of items. bell: JSON, the last ring, see news in ops.js, and the last ride home. more: JSON, other stores open beside `store`. going: JSON, who's going to which store { face: { store, also, at } }
 //   alerts (endpoint TEXT PRIMARY KEY, list, who, made)  phones that want an alert when the bell rings
 //   sender (id = 1, pair)  the key pair that signs those alerts. Made here on first use; it never leaves the database.
 //   items (list TEXT, norm TEXT, name TEXT, note TEXT, state TEXT, times INTEGER, at INTEGER,
