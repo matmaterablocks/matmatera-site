@@ -134,18 +134,20 @@ li { display: flex; border-top: 2px dotted var(--rule); }
 .shop-top { display: none; }
 .many .shop-top { display: block; position: sticky; top: calc(var(--stuck, 0px) + env(safe-area-inset-top)); z-index: 1; margin: 0 -10px; padding: 0 10px 12px; border-radius: 20px 20px 0 0; background: var(--ground); }
 .shop:not(:has(.match:not([hidden]))) > .shop-top::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: env(safe-area-inset-top); background: var(--ground); } /* clear of the camera when stuck */
-/* One line for each store. Tap the name to fold it, as with Bought before; the dots hold the rest (who's going, remove), as on an item. */
-.shop-head { display: flex; align-items: center; min-height: 56px; padding: 4px 4px 2px 6px; } .shop-head > * { flex: none; }
-.shop-head h2 { flex: 0 1 auto; min-width: 0; } .shop-fold { display: flex; align-items: center; min-height: 48px; font-size: 1.375rem; font-weight: 600; line-height: 1.1; white-space: nowrap; } .shop-fold > svg { flex: none; width: 17px; height: 17px; margin-left: 8px; rotate: 180deg; transition: rotate .2s; } .folded .shop-fold > svg { rotate: 0deg; }
+/* One line for each store. Tap the name to fold it (no arrow, that was one icon too many); tap the head to say who's going; swipe the line left to remove the store, as with an item. */
+.shop-head { display: flex; align-items: center; min-height: 56px; padding: 4px 4px 2px 6px; touch-action: pan-y; } .shop-head > * { flex: none; }
+.shop-head h2 { flex: 0 1 auto; min-width: 0; } .shop-fold { display: flex; align-items: center; min-height: 48px; font-size: 1.375rem; font-weight: 600; line-height: 1.1; white-space: nowrap; }
 .shop-n { margin-left: .4em; font-size: .8em; font-weight: 400; } .shop-n:empty { display: none; } .shop-head .bell { margin: 0 -10px 0 -4px; }
-.heads { display: flex; flex: none; } .heads .face { width: 34px; height: 34px; margin-right: 9px; background: light-dark(#fff, var(--f)); box-shadow: 0 0 0 2px var(--go); } .heads .face + .face { margin-left: -20px; }
-.shop-menu { display: grid; place-items: center; width: 44px; min-height: 48px; margin: 0 -3px 0 auto; }
+.heads { display: flex; align-items: center; min-width: 48px; min-height: 48px; padding: 0 9px 0 5px; margin-left: -4px; } .heads .face, .nobody { flex: none; width: 34px; height: 34px; } .heads .face { background: light-dark(#fff, var(--f)); box-shadow: 0 0 0 2px var(--go); } .heads .face + .face { margin-left: -11px; }
+.nobody { display: block; border: 2px dashed var(--go); border-radius: 50%; } .nobody svg { display: block; width: 100%; height: 100%; color: var(--go); }
+.shop-head .trolley { margin-left: auto; } .shop-head.slid { position: relative; z-index: 1; background: var(--ground); } .shop-head.slid.back { transition: transform .18s ease-out; }
 .shop-head .trolley { zoom: .66; }
 .mine { display: none; align-items: center; justify-content: center; gap: 9px; margin-top: 4px; color: inherit; } .many .mine { display: flex; } .mine .face { width: 30px; height: 30px; background: light-dark(#fff, var(--f)); }
 /* a store's own sheet */
 #shop-box h2 { font-size: 1.625rem; line-height: 1.2; text-align: center; } #shop-box .pick { margin: 16px 0 14px; } #shop-box .pick .face { width: 84px; height: 84px; background: light-dark(#fff, var(--f)); }
 #shop-box .pick button { gap: 8px; border: 3px solid #0000; font-weight: 600; } #shop-box .pick [aria-pressed=true] { border-color: var(--go); } #shop-box .pick [aria-pressed=false] { font-weight: 400; color: var(--grey); } #shop-box .pick [aria-pressed=false] .face { filter: grayscale(1); opacity: .5; }
-#shop-off { width: 100%; min-height: 48px; margin-top: 8px; text-align: center; } #shop-off span { display: block; text-decoration: underline; text-underline-offset: .2em; } #shop-off small { display: block; font-size: 1rem; color: var(--grey); }
+#shop-off, #shop-tip { width: 100%; margin-top: 12px; text-align: center; } #shop-off { min-height: 48px; margin-top: 8px; }
+@media (hover: hover) and (pointer: fine) { #shop-tip { display: none; } } @media not ((hover: hover) and (pointer: fine)) { #shop-off { display: none; } } /* a mouse can't swipe */
 #shop-plus select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 1rem; color: var(--ink); background: var(--paper); cursor: pointer; }
 /* folded: one line */
 .many .folded { padding-bottom: 0; } .many .folded .paper { display: none; } .many .folded .shop-top { position: relative; top: 0; padding-bottom: 0; } .folded .addbox { display: none; }
@@ -155,7 +157,7 @@ li { display: flex; border-top: 2px dotted var(--rule); }
 #shop-plus { position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: 16px; display: flex; align-items: center; gap: 5px; height: 32px; padding: 0 11px 0 9px; border-radius: 10px; background: var(--paper); color: var(--go); box-shadow: 0 2px 5px rgb(0 0 0 / .28); font-size: .9375rem; font-weight: 600; white-space: nowrap; } #shop-plus svg { width: 14px; height: 14px; }
 #shop-plus select { inset: -8px -10px; width: calc(100% + 20px); height: 48px; }
 #shop-plus[hidden] { display: none; } #shop-plus:has(:focus-visible) { outline: 3px solid var(--go); outline-offset: 3px; }
-/* swiping an item left: it slides off to Bought before */
+/* swiping an item left: it slides off to Bought before. A store's line: asks to remove it */
 .under { position: absolute; display: flex; align-items: center; justify-content: flex-end; padding: 0 9px; border-radius: 10px; background: var(--ground); color: var(--ink); font-size: .9375rem; font-weight: 600; transition: background .15s, color .15s; } .under.right { justify-content: flex-start; } .under.far { background: var(--go); color: var(--go-ink); }
 .shop li.slid { position: relative; z-index: 1; background: var(--paper); border-color: #0000; } .shop li.slid.back { transition: transform .18s ease-out; } .shop ul:has(.under) { position: relative; overflow-x: clip; }
 .to { flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; align-content: center; gap: 6px; max-width: 62%; padding: 6px 0 6px 10px; } .to button { min-width: 46px; min-height: 42px; padding: 0 11px; border-radius: 12px; background: var(--go); color: var(--go-ink); font-size: 1rem; font-weight: 600; text-align: center; }
@@ -231,7 +233,7 @@ dialog .solid { width: 100%; margin-top: 4px; }
     <label>Mobile number<input id="num-in" type="tel" inputmode="tel" autocomplete="off" maxlength="24"></label><button class="solid" id="num-ok">Save and text</button><button type="button" class="link" id="num-skip" style="width:100%;margin-top:8px;text-align:center">Pick in Messages each time</button></form>
 </dialog>
 <dialog id="who" aria-labelledby="who-t"><h2 id="who-t">Which one are you?</h2><div class="pick" id="pick"></div></dialog>
-<dialog id="shop-box" aria-labelledby="shop-t"><h2 id="shop-t"></h2><div class="pick" id="shop-who"></div><button class="solid" id="shop-ok">Done</button><button id="shop-off"><span></span><small></small></button></dialog>
+<dialog id="shop-box" aria-labelledby="shop-t"><h2 id="shop-t"></h2><div class="pick" id="shop-who"></div><button class="solid" id="shop-ok">Done</button><p class="grey" id="shop-tip">To remove a store, swipe its name left.</p><button class="link" id="shop-off"></button></dialog>
 <dialog id="ask" aria-labelledby="ask-t">
   <form method="dialog"><h2 id="ask-t"></h2><ul id="ask-list"></ul><p id="ask-p"></p><button class="solid" id="ask-no" value=""></button><button class="link" id="ask-yes" value="yes"></button></form>
 </dialog>
@@ -300,13 +302,13 @@ const shopTag = s => s === open(items)[0] ? '' : s; // how an item's store is wr
 // Each store's section. One is always there; more are made as stores are added. Which ones are folded is this phone's own business.
 let folded = new Set(); try { folded = new Set(JSON.parse(recall('groceries-folded') || '[]')); } catch { /* none */ }
 const BELL = (cord = '') => `<svg viewBox="0 0 48 48" aria-hidden="true">${cord}<g class="clap"><circle cx="24" cy="40.5" r="4.2" fill="#a86a12"/></g><g class="swing"><path d="M24 3.5a3.7 3.7 0 0 1 3.7 3.7c0 .5-.1 1-.3 1.5 6 1.6 9.6 6.8 9.6 13.3 0 7 1.5 10 4.3 12.6 1.2 1.1.5 3.4-1.3 3.4H8c-1.8 0-2.5-2.3-1.3-3.4C9.5 32 11 29 11 22c0-6.5 3.6-11.7 9.6-13.3-.2-.5-.3-1-.3-1.5A3.7 3.7 0 0 1 24 3.5z" fill="#f7b92b"/><path d="M27.4 8.7C33.4 10.3 37 15.5 37 22c0 7 1.5 10 4.3 12.6 1.2 1.1.5 3.4-1.3 3.4h-9c2-4 2.5-9 2.3-15-.2-6.5-2.3-11.5-5.9-14.3z" fill="#dd9414"/><path d="M16.5 15.5c-1.7 2.3-2 5-2 8.5" fill="none" stroke="#ffe7a3" stroke-width="2.6" stroke-linecap="round"/><rect x="6" y="34" width="36" height="4" rx="2" fill="#c47f10"/></g></svg>`;
-const ARROW = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M3 5.5l5 5 5-5"/></svg>';
+const NOBODY = '<span class="nobody"><svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="15" cy="11.5" r="4"/><path d="M7.500 22.500c1-4.500 4-6 7.500-6s6.500 1.500 7.500 6"/></svg></span>'; // tap to say who's going
 const keepFolds = () => remember('groceries-folded', JSON.stringify([...folded]));
 const boxes = []; let cur = null;
 const blocks = [], shut = b => isMany() && folded.has(b.store);
 function addBlock() {
   const root = el('div', 'shop'), name = x => blocks.length ? `class="${x}"` : `class="${x}" id="${x}"`; // the first one's parts keep their ids
-  root.innerHTML = `<div class="shop-top"><div class="shop-head"><h2><button class="shop-fold"><i class="heads"></i><span class="shop-name"></span><small class="shop-n"></small>${ARROW}</button></h2><button class="bell">${BELL()}</button><button class="shop-menu"></button></div></div>
+  root.innerHTML = `<div class="shop-top"><div class="shop-head"><button class="heads"></button><h2><button class="shop-fold"><span class="shop-name"></span><small class="shop-n"></small></button></h2><button class="bell">${BELL()}</button></div></div>
     <section class="paper"><ul ${name('need')} aria-label="To get"></ul><p ${name('none').replace('class="', 'class="empty ')} hidden></p></section>
     <section ${name('out-box').replace('class="', 'class="paper ')} hidden><div class="head"><h2 class="out-t"></h2><button ${name('out-text').replace('class="', 'class="link ')}>Text again</button></div><ul ${name('out')}></ul></section>
     <section ${name('cart-box').replace('class="', 'class="paper ')} hidden><div class="head"><h2 class="cart-t"></h2><button ${name('finish').replace('class="', 'class="solid ')}>Done shopping</button></div><ul ${name('cart')}></ul></section>`;
@@ -315,7 +317,7 @@ function addBlock() {
   const b = { root, store: '', q: c => root.querySelector('.' + c) }; blocks.push(b); $('shops').append(root); addBox(box, b);
   cart.onclick = () => { folded.delete(b.store); keepFolds(); draw(); toCart(b); };
   b.q('shop-fold').onclick = () => { folded.has(b.store) ? folded.delete(b.store) : folded.add(b.store); keepFolds(); draw(); };
-  b.q('bell').onclick = () => tapBell(b.q('bell'), b.store); b.q('shop-menu').onclick = () => openShop(b.store);
+  b.q('bell').onclick = () => tapBell(b.q('bell'), b.store); b.q('heads').onclick = () => openShop(b.store);
   b.q('finish').onclick = () => finish(b.store); b.q('out-text').onclick = () => send();
   return b;
 }
@@ -405,7 +407,7 @@ const abc = name => name.toLowerCase().replace(/^[^\p{L}]+/u, '') || name; // "2
 // A long store name leaves out "list", then shrinks a little, to leave room for the bell and the plus.
 function fit(h, name, row, others, brief) {
   const text = h.querySelector('.shop-name, #title'); text.textContent = name; h.style.fontSize = '';
-  const keeps = 25 + (h.querySelector('.heads')?.offsetWidth || 0); // the arrow and the heads keep their size
+  const keeps = h.querySelector('svg') ? 25 : 0; // with one store there's an arrow, which keeps its size
   const room = row.clientWidth - others, wide = () => h.offsetWidth;
   if (room > 40 && wide() > room) text.textContent = name.replace(/ list$/, '');
   if (brief && room > 40 && wide() > room * 1.25) text.textContent = brief; // MB rather than tiny letters
@@ -428,22 +430,24 @@ const leftAt = s => { // what's still on its list goes to the first store that's
 function openShop(s) { sheet = s; fillShop(); paint($('shop-box'), s); $('shop-box').showModal(); }
 function fillShop() {
   if (!isMany() || !open(items).includes(sheet)) return $('shop-box').close(); // the other phone took it off
-  const { left, next, its } = leftAt(sheet), here = headsAt(sheet);
+  const here = headsAt(sheet);
   $('shop-t').textContent = `Who’s going to ${label(sheet)}?`;
   if (!$('shop-who').children.length) $('shop-who').append(...Object.keys(FACES).map(w => { // your own store comes first on your phone
     const b = el('button'); b.append(face(w), el('span')); b.onclick = () => act([{ op: 'going', face: w, name: goingTo(items, w) === sheet ? null : sheet }]); return b;
   }));
   Object.keys(FACES).forEach((w, n) => { const b = $('shop-who').children[n], on = here.includes(w); b.setAttribute('aria-pressed', on); b.lastChild.textContent = on ? 'Going' : 'Not going'; });
-  $('shop-off').firstChild.textContent = `Remove ${label(sheet)}`; $('shop-off').lastChild.textContent = left.length ? `${its} will move to ${label(next)}` : ''; $('shop-off').lastChild.hidden = !left.length;
+  $('shop-off').textContent = `Remove ${label(sheet)}`;
 }
 $('shop-ok').onclick = () => $('shop-box').close();
 $('shop-box').onclick = e => { if (e.target === $('shop-box')) $('shop-box').close(); };
 $('shop-box').onclose = () => { if (isMany() && goingTo(items, me) === sheet) scrollTo({ top: 0, behavior: STILL.matches ? 'auto' : 'smooth' }); sheet = null; };
-$('shop-off').onclick = () => {
-  const s = sheet, { left, next, its } = leftAt(s); $('shop-box').close();
+$('shop-off').onclick = () => { const s = sheet; $('shop-box').close(); removeShop(s); };
+async function removeShop(s) {
+  const { left, next, its } = leftAt(s);
+  if (!await ask(`Remove ${label(s)}?`, { text: left.length ? `${its} will move to ${label(next)}.` : '', no: 'Keep it', yes: 'Remove store' }) || !isMany() || !open(items).includes(s)) return;
   act([{ op: 'close', name: s }], [{ op: 'open', name: s }, ...left.map(i => ({ op: 'place', name: i.name, store: s })), ...left.filter(i => i.state === 'out').map(i => ({ op: 'out', name: i.name }))],
     `Removed ${label(s)}` + (left.length ? `. ${its} moved to ${label(next)}` : ''));
-};
+}
 function draw() {
   if (drag || slide) return; // a row is in hand; letting go draws
   const stores = view(), many = stores.length > 1, left = stores.map(s => inOrder(items, s)), total = left[0].length;
@@ -464,14 +468,15 @@ function draw() {
     b.q('shop-n').textContent = need.length || ''; b.q('shop-fold').setAttribute('aria-label', `${label(s)}, ${need.length} to get`); b.q('shop-fold').setAttribute('aria-expanded', !close);
     heap(b.q('trolley'), s); b.q('trolley').setAttribute('aria-label', `Go to the ${label(s)} cart`);
     b.q('bell').setAttribute('aria-label', `Ring the ${label(s)} bell on the other phone`);
-    b.q('shop-menu').innerHTML = DOTS; b.q('heads').replaceChildren(...(many ? headsAt(s).map(face) : [])); b.q('shop-menu').setAttribute('aria-label', `${label(s)}: who’s going, or remove it`);
+    const here = many ? headsAt(s) : []; b.q('heads').innerHTML = here.length ? '' : NOBODY; b.q('heads').append(...here.map(face));
+    b.q('heads').setAttribute('aria-label', `Who’s going to ${label(s)}? ${here.map(w => FACES[w].label).join(' and ') || 'Nobody yet'}`);
     b.q('need').replaceChildren(...need.map(row)); b.q('none').hidden = !!need.length || rev < 0;
     b.q('none').textContent = out.length ? 'That’s everything they had!' : got.length ? 'That’s everything!' : many ? 'Nothing yet. Add or drag items here.' : 'All stocked up. What are we out of?';
     b.q('out').replaceChildren(...out.map(row)); b.q('out-box').hidden = !out.length; b.q('out-t').textContent = 'Sold out here';
     b.q('cart').replaceChildren(...got.map(row)); b.q('cart-box').hidden = !got.length; b.q('cart-t').textContent = 'In the cart';
   });
   if (typed.some((t, n) => blocks[n] && blocks[n].store !== t.s)) for (const x of boxes) if (x.b) {
-    const t = typed.find(t => t.s === x.b.store); x.what.value = t?.v || ''; if (t?.last) cur = x; if (t?.focus) x.what.focus();
+    const t = typed.find(t => t.s === x.b.store); x.what.value = t?.v || ''; if (t?.last) cur = x; if (t?.focus && document.activeElement !== x.what) x.what.focus(); // only if it moved: asking again brings back a keyboard that was put away
   }
   if (sheet !== null) fillShop();
   tell(); fitTitle(); if (many) stick();
@@ -790,7 +795,7 @@ document.addEventListener('gesturestart', e => e.preventDefault()); // iPhone's 
 const y0 = e => e.getBoundingClientRect().top + scrollY;
 let hold = null; // a finger that is down but hasn't lifted anything yet
 function lift() {
-  const { norm: k, x, y } = hold; unhold();
+  const { norm: k, x, y } = hold; unhold(); hush();
   const li = [...document.querySelectorAll('.need li, #past li')].find(l => l.dataset.norm === k); if (li?.closest('#past')) return liftPast(li, x, y);
   const need = li?.parentNode, rows = need ? [...need.children] : [], many = isMany();
   if (!li || li.dataset.going || (rows.length < 2 && !many)) return;
@@ -867,7 +872,7 @@ function letGo(keep) {
     to === from || !names[to] ? draw() : act([{ op: 'place', name: names[to], after: names[to - 1], before: names[to + 1], store: home.store }]);
   }, STILL.matches ? 30 : 170);
 }
-/* ---- swipe an item left: off the list, into Bought before (typed-in ones too). Swipe it right: sold out here ---- */
+/* ---- swipe an item left: off the list, into Bought before (typed-in ones too). Swipe it right: sold out here. A store's line left: remove the store, after asking ---- */
 let slide = null, swipe = null; const FAR = 108;
 function slideTo(x) {
   if (slide.done) return;
@@ -875,17 +880,21 @@ function slideTo(x) {
   if (far !== slide.far) { slide.far = far; under.classList.toggle('far', far); if (far) navigator.vibrate?.(8); }
   slide.dx = dx; li.style.transform = `translateX(${dx}px)`;
 }
+// The Add box stays selected after adding, and a phone may bring its keyboard back at the next change. A swipe or a drag is no typing.
+const hush = () => { if (document.activeElement?.matches('input')) document.activeElement.blur(); };
 function startSlide(li, x, right) {
-  const under = el('div', right ? 'under right' : 'under', right ? 'Sold out' : 'Bought before');
+  hush();
+  const under = el('div', right ? 'under right' : 'under', right ? 'Sold out' : li.dataset.norm ? 'Bought before' : 'Remove store');
   slide = { li, x, under, right, far: false, dx: 0 }; li.classList.add('slid'); li.parentNode.append(under);
   under.style.cssText = `left:${li.offsetLeft}px;top:${li.offsetTop}px;width:${li.offsetWidth}px;height:${li.offsetHeight}px`; slideTo(x);
 }
 function endSlide(keep) {
   if (slide.done) return; slide.done = true;
-  const { li, under, far, right } = slide, go = keep && far, it = items.get(li.dataset.norm);
-  li.classList.add('back'); li.style.transform = go ? `translateX(${(right ? 1 : -1) * (li.offsetWidth + 40)}px)` : '';
+  const { li, under, far, right } = slide, go = keep && far, it = items.get(li.dataset.norm), b = blocks.find(b => b.q('shop-head') === li);
+  li.classList.add('back'); li.style.transform = go && !b ? `translateX(${(right ? 1 : -1) * (li.offsetWidth + 40)}px)` : '';
   setTimeout(() => {
-    slide = null; under.remove(); li.classList.remove('slid', 'back'); if (!go || !it) return draw();
+    slide = null; under.remove(); li.classList.remove('slid', 'back'); if (go && b && isMany()) { draw(); return removeShop(b.store); }
+    if (!go || !it) return draw();
     if (right) return soldOut(it);
     const { name, state } = it;
     act([{ op: 'shelve', name }], [{ op: 'need', name, keep: true }, ...(state === 'need' ? [] : [{ op: state, name }])], `${name} is in Bought before`);
@@ -895,7 +904,7 @@ const grab = e => { const li = e.target.closest('.need li, #past li'); return li
 document.addEventListener('touchstart', e => {
   if (e.touches.length > 1) { swipe = null; if (slide) endSlide(false); return letGo(false); }
   const k = grab(e), t = e.touches[0]; unhold(); if (slide) return;
-  const row = e.target.closest('.shop li'); swipe = row?.dataset.norm && !row.dataset.going ? { li: row, x: t.clientX, y: t.clientY } : null;
+  const row = e.target.closest('.many .shop-head, .shop li'); swipe = (row?.dataset.norm || row?.matches('.shop-head')) && !row.dataset.going ? { li: row, x: t.clientX, y: t.clientY } : null;
   if (k) hold = { norm: k, x: t.clientX, y: t.clientY, timer: setTimeout(lift, 350) };
 }, { passive: true });
 document.addEventListener('touchmove', e => {
