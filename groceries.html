@@ -66,11 +66,11 @@ h1:has(select:focus-visible) { outline: 3px solid var(--go); outline-offset: 2px
 .sub { display: flex; gap: 14px; align-items: center; font-size: 1.0625rem; }
 .sub > * { white-space: nowrap; flex: none; }
 .sub .link { color: inherit; min-height: 42px; display: flex; align-items: center; }
-#trolley { position: relative; flex: none; width: 78px; height: 72px; }
-#trolley > span { position: absolute; inset: 0; transform-origin: 60% 90%; }
-#trolley > span > svg { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--go); }
-#pile i { position: absolute; font-style: normal; font-size: 1.375rem; line-height: 1; }
-#trolley b { position: absolute; right: -4px; bottom: 6px; min-width: 25px; height: 25px; padding: 0 6px; border-radius: 13px; background: var(--ink); color: var(--paper); font-size: 1rem; font-weight: 600; line-height: 25px; text-align: center; }
+.trolley { position: relative; flex: none; width: 78px; height: 72px; }
+.trolley > span { position: absolute; inset: 0; transform-origin: 60% 90%; }
+.trolley > span > svg { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--go); }
+.pile i { position: absolute; font-style: normal; font-size: 1.375rem; line-height: 1; }
+.trolley b { position: absolute; right: -4px; bottom: 6px; min-width: 25px; height: 25px; padding: 0 6px; border-radius: 13px; background: var(--ink); color: var(--paper); font-size: 1rem; font-weight: 600; line-height: 25px; text-align: center; }
 form.add { display: flex; height: 58px; background: var(--paper); border-radius: 18px; padding: 5px; }
 .add:focus-within { outline: 3px solid var(--go); }
 .add input { flex: 1; min-width: 0; padding: 0 10px; background: none; border: 0; outline: 0; -webkit-appearance: none; appearance: none; }
@@ -122,14 +122,23 @@ li { display: flex; border-top: 2px dotted var(--rule); }
 .empty { padding: calc(30 * var(--u)) calc(10 * var(--u)) calc(22 * var(--u)) 0; text-align: center; font-size: calc(21 * var(--u)); font-weight: 500; }
 .link { text-decoration: underline; text-underline-offset: .2em; min-height: 48px; }
 .grey { color: var(--grey); font-size: 1.0625rem; }
-/* More than one store open: a section each, under a band in the store's colour that folds it away. */
-.shop-head { display: none; } .many .shop-head { display: flex; align-items: stretch; min-height: calc(52 * var(--v)); margin: -4px -6px 2px -16px; padding: 0 4px 0 16px; background: var(--c); color: #fff; font-size: calc(20 * var(--v)); }
-.shop-fold { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; font-weight: 600; } .shop-fold span + span { font-weight: 400; font-size: .85em; }
-.shop-more, .shop-arrow { position: relative; flex: none; width: 44px; display: grid; place-items: center; } .shop-more select, #shop-plus select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 1rem; color: var(--ink); background: var(--paper); cursor: pointer; }
-.shop-arrow svg { width: 20px; height: 20px; rotate: 180deg; transition: rotate .2s; } .folded .shop-arrow svg { rotate: 0deg; } .shop-more:has(:focus-visible) { outline: 3px solid #fff; outline-offset: -4px; border-radius: 12px; }
-.many .folded .paper { background: var(--c); padding-bottom: 8px; } .many .folded .paper ~ .paper, .many .folded .need, .many .folded .empty { display: none; }
-.shop-head.bump { animation: bump .5s; } @keyframes bump { 40% { filter: brightness(1.5); } }
-.many h1 svg, .many h1 select { display: none; }
+/* More than one store open: the top becomes a shared, neutral one, and each store is a shop of its own under it, with its own
+   awning, sign, count and cart. Only the Add box and the sign of the store in view stay put while scrolling. */
+.shop-awning, .shop-head { display: none; }
+.many .shop { --stripes: initial; position: relative; margin: 0 -10px 20px; padding: 0 10px 1px; border-radius: 12px 12px 18px 18px; background: var(--ground); overflow: clip; }
+.many .shop:has(.ghost) { z-index: 3; }
+.many .shop-awning { display: block; height: 38px; margin: 0 -10px; z-index: 0; background-position: 0 0; -webkit-mask-position: top, 0 100%; mask-position: top, 0 100%; }
+.many > .awning { --stripes: #f4ae1a 0 26px, #fff 26px 52px; }
+.many .shop-head { display: flex; align-items: center; gap: 8px; position: sticky; top: var(--stuck, 0); z-index: 1; margin: 0 -10px; padding: 4px 12px 8px 16px; background: var(--ground); }
+.shop-head > div { flex: 1; min-width: 0; }
+.shop-fold { display: flex; align-items: center; max-width: 100%; min-height: 40px; font-size: min(1.5rem, 5.9vw); font-weight: 600; line-height: 1.1; white-space: nowrap; } .shop-fold svg { flex: none; width: 17px; height: 17px; margin-left: 8px; rotate: 180deg; transition: rotate .2s; } .folded .shop-fold svg { rotate: 0deg; }
+.shop-head .sub { gap: 16px; } .shop-head .link { min-height: 36px; }
+.shop-more { position: relative; } .shop-more select, #shop-plus select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 1rem; color: var(--ink); background: var(--paper); cursor: pointer; }
+.shop-more:has(:focus-visible) { outline: 3px solid var(--go); border-radius: 6px; }
+.many .folded .paper { display: none; } .many .folded .shop-head { position: static; }
+.shop-head.bump { animation: bump .5s; } @keyframes bump { 40% { background: var(--paper); } }
+.many h1 svg, .many h1 select, .many #trolley { display: none; } .many .top { top: calc(-1 * var(--bar, 0px)); margin-left: -10px; margin-right: -10px; padding-left: 10px; padding-right: 10px; }
+.many .bar > div { display: flex; align-items: center; justify-content: space-between; gap: 14px; } .many .bar .title { flex: 1; min-width: 0; }
 #shop-plus { position: relative; } .last { text-align: center; } .last .link { color: inherit; }
 .to { flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; align-content: center; gap: 6px; max-width: 62%; padding: 6px 0 6px 10px; } .to button { min-width: 46px; min-height: 42px; padding: 0 11px; border-radius: 12px; background: var(--go); color: var(--go-ink); font-size: 1rem; font-weight: 600; text-align: center; }
 .to button:active { transform: scale(.94); } #past .tap.plain { cursor: default; }
@@ -138,7 +147,7 @@ li { display: flex; border-top: 2px dotted var(--rule); }
 #match .to { max-width: none; justify-content: flex-start; align-items: center; padding: 6px 8px 8px; } #match .to button { width: auto; display: block; min-height: 44px; border: 0; } #match .to button[aria-pressed=false] { background: var(--ground); color: var(--ink); }
 /* carrying an item to another store */
 .ghost { position: fixed; z-index: 4; pointer-events: none; border-radius: 10px; background: var(--ground); box-shadow: 0 0 0 5px var(--ground), 0 10px 22px 5px rgb(0 0 0 / .32); } .ghost li { border: 0; }
-.many .sorting .held { opacity: 0; } .over .paper:first-child { box-shadow: inset 0 0 0 4px var(--go); } .folded.over .shop-head { filter: brightness(1.35); }
+.many .sorting .held { opacity: 0; } .shop.over { box-shadow: 0 0 0 4px var(--go); }
 .need li.above { box-shadow: 0 -4px 0 var(--go); } .need li.below { box-shadow: 0 4px 0 var(--go); }
 .out .name { color: var(--grey); font-weight: 500; } .out .pic { filter: grayscale(1); opacity: .6; }
 .letter { padding: calc(12 * var(--u)) 0 calc(4 * var(--u)); color: var(--go); font-size: calc(17 * var(--u)); font-weight: 600; } .letter + li { border-top: 0; }
@@ -173,7 +182,7 @@ dialog .solid { width: 100%; margin-top: 4px; }
         <div class="title"><h1><span id="title">Grocery list</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M3 5.5l5 5 5-5"/></svg><select id="store" aria-label="Which store"></select></h1><button id="bell" aria-label="Ring the bell on the other phone"></button></div>
         <p class="sub"><span id="count"></span><span class="link" id="shop-plus">+ Add a store<select id="shop-add" aria-label="Add a store"></select></span></p>
       </div>
-      <button id="trolley" aria-label="Go to the cart"><span aria-hidden="true"><span id="pile"></span><svg viewBox="0 0 78 72" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15h9l10 36h38"/><path d="M14 25h56l-7 19H20z" fill="currentColor" fill-opacity=".22"/><path d="M31 26l3 17M44 26v17M57 26l-3 17" stroke-width="2.5"/><circle cx="28" cy="61" r="5" fill="currentColor" stroke="none"/><circle cx="55" cy="61" r="5" fill="currentColor" stroke="none"/></svg></span><b id="trolley-n" hidden></b></button>
+      <button id="trolley" class="trolley" aria-label="Go to the cart"><span aria-hidden="true"><span id="pile" class="pile"></span><svg viewBox="0 0 78 72" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15h9l10 36h38"/><path d="M14 25h56l-7 19H20z" fill="currentColor" fill-opacity=".22"/><path d="M31 26l3 17M44 26v17M57 26l-3 17" stroke-width="2.5"/><circle cx="28" cy="61" r="5" fill="currentColor" stroke="none"/><circle cx="55" cy="61" r="5" fill="currentColor" stroke="none"/></svg></span><b id="trolley-n" hidden></b></button>
     </div>
     <div style="position:relative">
       <form class="add" id="add" autocomplete="off">
@@ -269,16 +278,22 @@ const shopTag = s => s === open(items)[0] ? '' : s; // how an item's store is wr
 // Each store's section. One is always there; more are made as stores are added. Which ones are folded is this phone's own business.
 let folded = new Set(); try { folded = new Set(JSON.parse(recall('groceries-folded') || '[]')); } catch { /* none */ }
 const ARROW = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M3 5.5l5 5 5-5"/></svg>';
+const keepFolds = () => remember('groceries-folded', JSON.stringify([...folded]));
 const blocks = [], shut = b => isMany() && folded.has(b.store);
 function addBlock() {
   const root = el('div', 'shop'), name = x => blocks.length ? `class="${x}"` : `class="${x}" id="${x}"`; // the first one's parts keep their ids
-  root.innerHTML = `<section class="paper"><div class="shop-head"><button class="shop-fold"><span></span><span></span></button><span class="shop-more">${DOTS}<select></select></span><button class="shop-arrow" tabindex="-1" aria-hidden="true">${ARROW}</button></div>
-    <ul ${name('need')} aria-label="To get"></ul><p ${name('none').replace('class="', 'class="empty ')} hidden></p></section>
+  root.innerHTML = `<div class="awning shop-awning" aria-hidden="true"></div>
+    <div class="shop-head"><div><h2><button class="shop-fold"><span></span>${ARROW}</button></h2><p class="sub"><span class="shop-n"></span><button class="link shop-add">Add</button><span class="link shop-more">Change<select></select></span></p></div></div>
+    <section class="paper"><ul ${name('need')} aria-label="To get"></ul><p ${name('none').replace('class="', 'class="empty ')} hidden></p></section>
     <section ${name('out-box').replace('class="', 'class="paper ')} hidden><div class="head"><h2 class="out-t"></h2><button ${name('out-text').replace('class="', 'class="link ')}>Text again</button></div><ul ${name('out')}></ul></section>
     <section ${name('cart-box').replace('class="', 'class="paper ')} hidden><div class="head"><h2 class="cart-t"></h2><button ${name('finish').replace('class="', 'class="solid ')}>Done shopping</button></div><ul ${name('cart')}></ul></section>`;
+  const cart = $('trolley').cloneNode(true); cart.removeAttribute('id'); cart.querySelectorAll('[id]').forEach(e => e.removeAttribute('id'));
+  root.querySelector('.shop-head').append(cart);
   const b = { root, store: '', q: c => root.querySelector('.' + c) }; blocks.push(b); $('shops').append(root);
-  b.q('shop-fold').onclick = b.q('shop-arrow').onclick = () => { folded.has(b.store) ? folded.delete(b.store) : folded.add(b.store); remember('groceries-folded', JSON.stringify([...folded])); draw(); };
-  b.q('shop-more').lastChild.onchange = e => {
+  cart.onclick = () => { folded.delete(b.store); keepFolds(); draw(); toCart(b); };
+  b.q('shop-add').onclick = () => { remember('groceries-shop', b.store); folded.delete(b.store); keepFolds(); draw(); $('what').focus(); };
+  b.q('shop-fold').onclick = () => { folded.has(b.store) ? folded.delete(b.store) : folded.add(b.store); keepFolds(); draw(); };
+  b.q('shop-more').lastElementChild.onchange = e => {
     const to = e.target.value, from = b.store;
     if (to === '/remove') act([{ op: 'close', name: from }]); else if (to !== from) act([{ op: 'store', name: to, from }]); else draw();
   };
@@ -286,6 +301,20 @@ function addBlock() {
   return b;
 }
 addBlock();
+function heap(trolley, s) { // the last few things picked, heaped in that store's cart
+  const cart = inShop(s, 'cart'), n = trolley.querySelector('b');
+  trolley.querySelector('.pile').replaceChildren(...cart.slice(-4).map((i, n) => {
+    const p = el('i'); p.append(sticker(i.name, '🛍️')); p.style.cssText = `left:${[17, 41, 29, 51][n]}px;top:${[9, 8, 0, 13][n]}px;rotate:${[-14, 10, 4, 24][n]}deg`; return p;
+  }));
+  n.hidden = !cart.length; n.textContent = cart.length;
+}
+const trolleyOf = s => (isMany() && blocks.find(b => b.store === s)?.q('trolley')) || $('trolley');
+// With more stores, the title scrolls away and the Add box stays; each store's sign then stops right under it.
+function stick() {
+  const top = document.querySelector('.top'), bar = document.querySelector('.bar').offsetHeight + 8, root = document.documentElement.style;
+  root.setProperty('--bar', bar + 'px'); root.setProperty('--stuck', top.offsetHeight - bar + 'px');
+}
+addEventListener('resize', () => isMany() && stick());
 // Small buttons, one a store, in its colour.
 function toShops(go, picked) {
   const box = el('span', 'to');
@@ -313,7 +342,7 @@ function row(it) {
     if (it.state !== 'need') return act([{ op: 'need', name: it.name, keep: it.state === 'cart' }]);
     // show the tick for a moment before the row moves down to the cart
     li.dataset.going = 1; li.classList.add('done');
-    toss(shown || mark, it.name);
+    toss(shown || mark, it.name, shopOf(items, it));
     setTimeout(() => {
       act([{ op: 'cart', name: it.name }]);
       const s = shopOf(items, it); if (!inOrder(items, s).length) setTimeout(party, 500, s);
@@ -334,9 +363,10 @@ function row(it) {
 }
 // Checking something off throws it into the cart at the top.
 const STILL = matchMedia('(prefers-reduced-motion: reduce)');
-function toss(from, name) {
+function toss(from, name, s) {
+  const cart = trolleyOf(s).firstChild;
   if (STILL.matches || !document.body.animate) return;
-  const a = from.getBoundingClientRect(), b = $('trolley').firstChild.getBoundingClientRect(), f = el('span', 'fly'); f.append(sticker(name, '🛍️'));
+  const a = from.getBoundingClientRect(), b = cart.getBoundingClientRect(), f = el('span', 'fly'); f.append(sticker(name, '🛍️'));
   f.style.left = a.left + 'px'; f.style.top = a.top + 'px'; document.body.append(f);
   const dx = b.left + b.width * .35 - a.left, dy = b.top - a.top, up = Math.min(-70, dy - 40 < -200 ? dy * .75 - 60 : dy - 40);
   f.animate([
@@ -344,7 +374,7 @@ function toss(from, name) {
     { transform: `translate(${dx * .55}px, ${up}px) scale(1.35) rotate(140deg)`, offset: .55, easing: 'cubic-bezier(.5,0,.9,.5)' },
     { transform: `translate(${dx}px, ${dy}px) scale(.45) rotate(330deg)` },
   ], { duration: 720 }).finished.then(() => {
-    $('trolley').firstChild.animate([{ transform: 'none' }, { transform: 'rotate(-14deg) scale(1.15)' }, { transform: 'rotate(9deg)' }, { transform: 'none' }], 380);
+    cart.animate([{ transform: 'none' }, { transform: 'rotate(-14deg) scale(1.15)' }, { transform: 'rotate(9deg)' }, { transform: 'none' }], 380);
   }, () => {}).finally(() => f.remove());
 }
 // The last thing on the list went in: a shower of the groceries.
@@ -367,36 +397,30 @@ function fitTitle() {
 addEventListener('resize', fitTitle); document.fonts?.ready.then(fitTitle);
 function draw() {
   if (drag) return; // a row is in hand; letting go draws
-  const stores = open(items), many = stores.length > 1, lead = stores.find(s => !folded.has(s)) ?? stores[0], left = stores.map(s => inOrder(items, s));
-  const total = left.flat().length, cart = stores.filter(s => !many || !folded.has(s)).flatMap(s => inShop(s, 'cart'));
+  const stores = open(items), many = stores.length > 1, left = stores.map(s => inOrder(items, s)), total = left[0].length;
   const past = [...items.values()].filter(i => i.state === 'past').map(i => [abc(i.name), i]).sort((a, b) => a[0].localeCompare(b[0])).map(([, i]) => i);
   document.body.classList.toggle('many', many);
-  $('count').textContent = total ? `${total} to get` : '';
-  $('title').textContent = many ? stores.map(short).join(' + ') : stores[0] ? stores[0] + ' list' : 'Grocery list'; $('store').value = stores[0];
+  $('count').textContent = total && !many ? `${total} to get` : ''; $('count').hidden = many;
+  $('title').textContent = many ? 'Groceries' : stores[0] ? stores[0] + ' list' : 'Grocery list'; $('store').value = stores[0];
+  $('what').placeholder = many ? 'Add to ' + short(target()) : 'Add something';
   $('shop-add').replaceChildren(new Option('Add a store', ''), ...Object.keys(STORES).filter(s => s && !stores.includes(s)).map(s => new Option(s, s))); $('shop-plus').hidden = !KEY || $('shop-add').length < 2;
-  paint(document.documentElement, many ? lead : stores[0]);
-  const stripes = (many ? [lead, ...stores.filter(s => s !== lead)] : [stores[0]]).map((s, n) => `${(STORES[s] || STORES[''])[0]} ${n * 52}px ${n * 52 + 26}px, #fff ${n * 52 + 26}px ${n * 52 + 52}px`);
-  document.documentElement.style.setProperty('--stripes', stripes.join(', '));
-  document.querySelector('meta[name=theme-color]').content = (STORES[many ? lead : stores[0]] || STORES[''])[0]; fitTitle();
-  $('pile').replaceChildren(...cart.slice(-4).map((i, n) => { // the last few things picked, heaped in the cart
-    const p = el('i'); p.append(sticker(i.name, '🛍️')); p.style.cssText = `left:${[17, 41, 29, 51][n]}px;top:${[9, 8, 0, 13][n]}px;rotate:${[-14, 10, 4, 24][n]}deg`; return p;
-  }));
-  $('trolley-n').hidden = !cart.length; $('trolley-n').textContent = cart.length;
+  paint(document.documentElement, many ? '' : stores[0]); document.querySelector('meta[name=theme-color]').content = (STORES[many ? '' : stores[0]] || STORES[''])[0]; fitTitle();
+  if (!many) heap($('trolley'), stores[0]);
   while (blocks.length > stores.length) blocks.pop().root.remove();
   stores.forEach((s, n) => {
     const b = blocks[n] || addBlock(), need = left[n], got = inShop(s, 'cart'), out = inShop(s, 'out'), close = many && folded.has(s); b.store = s; paint(b.root, s);
     b.root.classList.toggle('folded', close);
-    const [name, count] = b.q('shop-fold').children; name.textContent = label(s); count.textContent = need.length || (got.length ? 'All in the cart' : ''); b.q('shop-fold').setAttribute('aria-expanded', !close);
-    const pick = b.q('shop-more').lastChild; pick.setAttribute('aria-label', `Change or remove ${label(s)}`);
+    b.q('shop-fold').firstChild.textContent = s ? s + ' list' : 'Any store'; b.q('shop-n').textContent = need.length ? `${need.length} to get` : got.length ? 'All done!' : 'Empty'; heap(b.q('trolley'), s); b.q('trolley').setAttribute('aria-label', `Go to the ${label(s)} cart`); b.q('shop-fold').setAttribute('aria-expanded', !close);
+    const pick = b.q('shop-more').lastElementChild; pick.setAttribute('aria-label', `Change or remove ${label(s)}`);
     if (document.activeElement !== pick) { // not while its menu is open
       pick.replaceChildren(...Object.keys(STORES).filter(x => x === s || x && !stores.includes(x)).map(x => new Option(x === s ? label(x) : 'Change to ' + x, x)), new Option(`Remove ${label(s)}`, '/remove')); pick.value = s;
     }
     b.q('need').replaceChildren(...need.map(row)); b.q('none').hidden = !!need.length || rev < 0;
     b.q('none').textContent = out.length ? 'That’s everything they had!' : got.length ? 'That’s everything!' : many ? 'Nothing here yet. Press and hold an item to drag it over.' : 'All stocked up. What are we out of?';
-    b.q('out').replaceChildren(...out.map(row)); b.q('out-box').hidden = !out.length; b.q('out-t').textContent = many ? `Sold out at ${short(s)}` : 'Sold out here';
-    b.q('cart').replaceChildren(...got.map(row)); b.q('cart-box').hidden = !got.length; b.q('cart-t').textContent = many ? `${short(s)} cart` : 'In the cart';
+    b.q('out').replaceChildren(...out.map(row)); b.q('out-box').hidden = !out.length; b.q('out-t').textContent = 'Sold out here';
+    b.q('cart').replaceChildren(...got.map(row)); b.q('cart-box').hidden = !got.length; b.q('cart-t').textContent = 'In the cart';
   });
-  tell();
+  tell(); if (many) stick();
   let letter = ''; // A to Z, each letter with its own small heading
   $('past').replaceChildren(...(pastOpen ? past : []).flatMap(i => {
     const l = abc(i.name).charAt(0).normalize('NFD').charAt(0).toUpperCase(); if (l === letter) return [row(i)];
@@ -600,7 +624,7 @@ function show(k) {
   bump(k);
   const li = [...document.querySelectorAll('.shop:not(.folded) .need li')].find(l => l.dataset.norm === k), v = window.visualViewport;
   if (!li) return;
-  const r = li.getBoundingClientRect(), roof = document.querySelector('.top').getBoundingClientRect().bottom, floor = v ? v.offsetTop + v.height : innerHeight;
+  const r = li.getBoundingClientRect(), roof = document.querySelector('.top').getBoundingClientRect().bottom + (isMany() ? blocks[0].q('shop-head').offsetHeight : 0), floor = v ? v.offsetTop + v.height : innerHeight;
   if (r.top < roof || r.bottom > floor) scrollBy({ top: (r.top + r.bottom - roof - floor) / 2, behavior: STILL.matches ? 'auto' : 'smooth' });
 }
 $('add').onsubmit = e => {
@@ -639,11 +663,11 @@ $('store').append(...Object.keys(STORES).map(s => new Option(s || 'Any store', s
 $('store').onchange = e => act([{ op: 'store', name: e.target.value }]);
 $('shop-add').onchange = e => {
   const s = e.target.value; if (!s) return;
-  folded.delete(s); remember('groceries-folded', JSON.stringify([...folded])); e.target.blur(); act([{ op: 'open', name: s }]);
+  folded.delete(s); keepFolds(); e.target.blur(); act([{ op: 'open', name: s }]);
   blocks.find(b => b.store === s)?.root.scrollIntoView({ behavior: STILL.matches ? 'auto' : 'smooth', block: 'center' });
 };
-const cartNow = () => { const b = blocks.find(b => !shut(b) && !b.q('cart-box').hidden); return b ? b.q('cart-box') : blocks[0].root; };
-$('trolley').onclick = () => cartNow().scrollIntoView({ behavior: STILL.matches ? 'auto' : 'smooth', block: 'center' });
+const toCart = b => (b.q('cart-box').hidden ? b.root : b.q('cart-box')).scrollIntoView({ behavior: STILL.matches ? 'auto' : 'smooth', block: 'center' });
+$('trolley').onclick = () => toCart(blocks[0]);
 $('text').href = 'sms:?&body=' + encodeURIComponent(`Our grocery list: ${location.origin}/groceries?k=${KEY}`);
 $('undo-go').onclick = () => { const u = undoOps; if (u) act(u); };
 function openEdit(it) {
