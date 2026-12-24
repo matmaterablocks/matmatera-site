@@ -112,9 +112,11 @@ li { display: flex; border-top: 2px dotted var(--rule); }
 .pop { animation: pop .55s cubic-bezier(.3, 1.6, .5, 1) both; }
 @keyframes pop { from { transform: scale(0) rotate(-40deg); } }
 .face { display: block; width: 34px; height: 34px; flex: none; padding: 1px; border-radius: 50%; background: var(--f); }
-.tap .face { margin-left: auto; width: calc(34 * var(--v)); height: calc(34 * var(--v)); }
+/* a little SOLD OUT stamp on each item */
+.gone { flex: none; width: calc(50 * var(--v)); display: grid; place-items: center; color: var(--grey); } .gone span { padding: calc(3 * var(--v)) calc(5 * var(--v)) calc(2.5 * var(--v)); border: calc(1.75 * var(--v)) solid; border-radius: calc(6 * var(--v)); font-size: calc(11 * var(--v)); font-weight: 700; line-height: 1; letter-spacing: .03em; text-align: center; text-transform: uppercase; rotate: -5deg; }
+.gone:active span { transform: scale(.9); } .gone:active { color: var(--go); }
 .plus svg { width: calc(22 * var(--u)); height: calc(22 * var(--u)); } .more svg { width: calc(22 * var(--v)); height: calc(22 * var(--v)); }
-@media (max-width: 480px) { .big .tap .face { display: none; } } /* big text on a phone: the room goes to the words */
+@media (max-width: 480px) { .big .gone { display: none; } } /* big text on a phone: the room goes to the words; it's also in the … panel */
 .star { flex: none; width: calc(44 * var(--v)); display: grid; place-items: center; color: light-dark(#8a9196, #87939a); }
 .star svg { width: calc(27 * var(--v)); height: calc(27 * var(--v)); } .star[aria-pressed=true] { color: var(--gold); } .star[aria-pressed=true] path { fill: currentColor; }
 .starred .name { font-weight: 700; }
@@ -352,7 +354,7 @@ function row(it) {
   const shown = picture(it.name) && el('span', 'pic' + (fresh.has(it.norm) ? ' pop' : ''));
   if (shown) { shown.append(sticker(it.name)); words.append(' ', shown); }
   if (it.note) words.append(el('span', 'note', it.note));
-  if (!pick) tap.append(mark); tap.append(words); if (out) tap.append(el('span', 'back', 'Put back')); else if (!past && FACES[it.who]) tap.append(face(it.who));
+  if (!pick) tap.append(mark); tap.append(words); if (out) tap.append(el('span', 'back', 'Put back'));
   if (pick) { /* its buttons say it */ } else if (past || out) tap.setAttribute('aria-label', (out ? 'Put back on the list: ' : 'Add ') + it.name); else { tap.setAttribute('role', 'checkbox'); tap.setAttribute('aria-checked', it.state === 'cart'); }
   if (!pick) tap.onclick = () => {
     if (li.dataset.going) return;
@@ -375,6 +377,7 @@ function row(it) {
   }
   if (it.star && !past) li.classList.add('starred');
   if (it.state === 'need') {
+    const gone = el('button', 'gone'), stamp = el('span'); stamp.append('Sold', el('br'), 'out'); gone.append(stamp); gone.setAttribute('aria-label', `${it.name} is sold out here`); gone.onclick = () => li.dataset.going || soldOut(it); li.append(gone);
     const star = el('button', 'star'); star.innerHTML = STAR; star.setAttribute('aria-pressed', !!it.star); star.setAttribute('aria-label', 'Don’t forget ' + it.name);
     star.onclick = () => act([{ op: 'star', name: it.name, on: !it.star }]); li.append(star);
   }
@@ -648,12 +651,11 @@ $('tell-no').onclick = () => { mine().forEach(i => { told[i.norm] = 1; }); keepT
 function putBack({ name, norm: k }) {
   delete told[k]; keepTold(); glow.set(k, Date.now()); act([{ op: 'need', name, keep: true }]); show(k);
 }
-$('e-out').onclick = () => {
-  const { name, norm: k, state } = editing; $('edit').close();
-  if (state === 'out') return putBack(editing);
+$('e-out').onclick = () => { $('edit').close(); editing.state === 'out' ? putBack(editing) : soldOut(editing); };
+function soldOut({ name, norm: k }) {
   for (const n of Object.keys(told)) if (items.get(n)?.state !== 'out') delete told[n]; // from earlier trips
   told[k] = 0; keepTold(); act([{ op: 'out', name }]);
-};
+}
 function add(text) {
   const names = text.split(/[,\n]/).map(s => tidy(s.replace(/^[\s\-*•☐☑✓]+/, '').replace(/^\[[ x]?\]/i, ''))).filter(Boolean).map(capitals);
   const slip = names.length === 1 ? meant(names[0]) : '';
