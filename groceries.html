@@ -211,9 +211,10 @@ dialog .solid { width: 100%; margin-top: 4px; }
 #ride-end > div { padding: 18px 18px 6px; border-radius: 24px; background: var(--paper); box-shadow: 0 8px 28px #0004; } #ride h2 { font-size: 1.5rem; }
 #ride-form { display: grid; gap: 10px; margin-top: 12px; } #ride-form input, #ride-form .solid { margin: 0; }
 #ride-note { margin: 10px 2px 0; } #ride-note:empty { display: none; }
+#ride.watch #ride-form, #ride.watch #ride-text, #ride:not(.watch) #ride-again { display: none; }
 #ride.plain canvas { display: none; } #ride.plain #ride-end { top: 0; display: grid; align-content: center; } #ride .foot { display: flex; justify-content: space-between; } #ride .link { min-height: 48px; }
 @media (max-height: 520px) and (orientation: landscape) { #ride canvas { width: calc(100% - 340px); } #ride-end { left: auto; width: 340px; top: 0; bottom: 0; display: grid; align-content: center; padding: 0 14px; } }
-#ding .said { font-size: 1.1875rem; }
+#ding .go { display: block; margin-top: 2px; text-decoration: underline; text-underline-offset: 3px; } #ding .said { font-size: 1.1875rem; }
 </style>
 </head>
 <body>
@@ -263,7 +264,7 @@ dialog .solid { width: 100%; margin-top: 4px; }
   <div id="ride-end"><div><h2 id="ride-t"></h2>
     <form id="ride-form"><input id="ride-say" maxlength="160" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" aria-label="Message for the other phone"><button class="solid" id="ride-send"></button></form>
     <p class="grey" id="ride-note" role="status"></p>
-    <div class="foot"><button class="link" id="ride-text">Text it instead</button><button class="link" id="ride-close">Back to the list</button></div></div></div>
+    <div class="foot"><button class="link" id="ride-text">Text it instead</button><button class="link" id="ride-again">Play it again</button><button class="link" id="ride-close">Back to the list</button></div></div></div>
 </dialog>
 <dialog id="edit" aria-label="Edit item">
   <form method="dialog" id="edit-form">
@@ -276,7 +277,7 @@ dialog .solid { width: 100%; margin-top: 4px; }
   </form>
 </dialog>
 <script type="module">
-import { goingTo, seenBy, apply, inOrder, news, norm, open, shopOf, short, tidy } from '/assets/groceries/ops.js?v=81d34030';
+import { goingTo, seenBy, apply, inOrder, news, norm, open, shopOf, short, tidy } from '/assets/groceries/ops.js?v=22f20f8e';
 import { drawing } from '/assets/groceries/art.js?v=be9f4b55';
 import { capitals, suggestion, teach } from '/assets/groceries/spell.js?v=99fe9e86';
 import { back, burst, climb, drive, fanfare, honk, land, look, plop, settle, setup, squish, swoosh, thud, tick, touch, twinkle, whirl } from '/assets/groceries/fun.js?v=5839d37e';
@@ -599,13 +600,14 @@ function toast(text) { // a line at the bottom, in the same bar as Undo
   clearTimeout(undoTimer); undoOps = null; $('undo-text').textContent = text; $('undo-go').hidden = true; $('undo').hidden = false; tell();
   undoTimer = setTimeout(() => { $('undo').hidden = true; tell(); }, 5000);
 }
+const flush = async () => { for (let n = 0; n < 12 && queue.length; n++) { await sync(); if (queue.length) await new Promise(ok => setTimeout(ok, 400)); } };
 async function ring({ bell, shop } = rung) { // each store's bell tells about that store
   if (ringing === bell) return;
   ringing = bell; wake(); chime(); navigator.vibrate?.([40, 50, 40]);
   bell.classList.remove('ding'); void bell.offsetWidth; bell.classList.add('ding');
   let text = 'No connection, so the bell didn’t ring over there.';
   try {
-    for (let n = 0; n < 12 && queue.length; n++) { await sync(); if (queue.length) await new Promise(ok => setTimeout(ok, 400)); } // what's new goes first
+    await flush(); // what's new goes first
     const r = await fetch(API, { method: 'POST', body: JSON.stringify({ ring: 1, who: me, shop }), signal: AbortSignal.timeout(15000) });
     if (!r.ok) throw new Error(r.status);
     text = (await r.json()).sent ? `Ding ding! Rang the other phone${shop ? ' about ' + shop : ''}.` : 'Rang. They’ll see it when the list is open: alerts aren’t on over there yet.';
@@ -650,11 +652,11 @@ function heard(bell) {
   remember('groceries-heard', bell.at);
   if (Date.now() - bell.at > 72e5) return; // hours ago: old news
   document.getElementById('ding')?.remove();
-  const box = el('div'), sign = el('button'), words = el('span'), fresh = bell.say ? [] : news(items, bell), names = fresh.map(i => i.name); box.id = 'ding';
+  const ride = bell.say && bell.ride?.who === bell.who, box = el('div'), sign = el('button'), words = el('span'), fresh = bell.say ? [] : news(items, bell), names = fresh.map(i => i.name); box.id = 'ding';
   box.innerHTML = BELL('<g class="swing"><path d="M24-40V5" stroke="#8a5a14" stroke-width="1.500"/></g><g fill="none" stroke="#f7b92b" stroke-width="2.400" stroke-linecap="round"><path class="wave" d="M4 14c-3 5-3 11 0 16"/><path class="wave" d="M44 14c3 5 3 11 0 16"/></g>');
   box.firstChild.classList.add('ding');
   const at = bell.shops?.length ? and(bell.shops) : '';
-  if (bell.say) words.append(el('b', 'said', bell.say)); else words.append(el('b', '', 'Ding ding!'), names.length ? `New${at && ' at ' + at}: ${and(names.length > 4 ? [...names.slice(0, 3), names.length - 3 + ' more'] : names)}` : `Take a look at the ${at ? at + ' ' : ''}list.`);
+  if (bell.say) words.append(el('b', 'said', bell.say), ...(ride ? [el('span', 'go', 'Tap to watch the ride home')] : [])); else words.append(el('b', '', 'Ding ding!'), names.length ? `New${at && ' at ' + at}: ${and(names.length > 4 ? [...names.slice(0, 3), names.length - 3 + ' more'] : names)}` : `Take a look at the ${at ? at + ' ' : ''}list.`);
   if (FACES[bell.who]) sign.append(face(bell.who)); sign.append(words); sign.setAttribute('role', 'status'); box.append(sign); document.body.append(box);
   chime([.45, .8, 1.25, 1.6]); navigator.vibrate?.([90, 60, 90, 60, 220]);
   let gone = false;
@@ -662,7 +664,7 @@ function heard(bell) {
     if (gone) return; gone = true; box.classList.add('up'); setTimeout(() => box.remove(), STILL.matches ? 0 : 450);
     fresh.forEach(i => glow.set(i.norm, Date.now())); draw(); if (fresh.length) show(fresh[0].norm); // then light up what's new
   };
-  sign.onclick = away; setTimeout(away, bell.say ? 12000 : 6500);
+  sign.onclick = ride ? () => { gone = true; watchRide(); } : away; setTimeout(away, bell.say ? 12000 : 6500);
 }
 
 /* ---- sold out: marked items gather in a bar until you're ready to send one text about all of them ---- */
@@ -688,7 +690,7 @@ function message() {
 const sms = words => `sms:${number === '-' ? '' : number}?&body=${encodeURIComponent(words)}`;
 function send() {
   if (!number) return askNumber();
-  if ($('ride').open) { location.href = sms($('ride-say').value); return; }
+  if ($('ride').open) { sync(); location.href = sms(`${$('ride-say').value}\nWatch the ride: ${location.origin}/groceries?k=${KEY}&ride=1`); return; }
   const go = sms(message()); mine().forEach(i => { told[i.norm] = 1; }); keepTold(); tell(); location.href = go;
 }
 // Each phone asks for the other one's number and keeps it to itself. Picking a face again clears it, which is also how to correct a wrong one.
@@ -803,7 +805,7 @@ async function finish(s) {
   const back = inShop(s, 'out').map(i => i.name); // still needed, for next time
   act([...names.map(name => ({ op: 'bought', name })), ...back.map(name => ({ op: 'need', name, keep: true }))],
     [...names.map(name => ({ op: 'unbought', name })), ...back.map(name => ({ op: 'out', name }))], back.length ? CLEARED + '. What was sold out is back on the list' : CLEARED);
-  if (names.length) rideHome(s, names);
+  if (names.length) { act([{ op: 'ride', name: s, names }], undoOps, $('undo-text').textContent); rideHome(s, names); }
 }
 const CLEARED = 'Cart cleared';
 /* ---- the ride home: what was bought flies into the car and off it goes. Over the list, which is already saved; one tap closes it. ---- */
@@ -816,30 +818,47 @@ async function painted(html) { // a grocery's own drawing, or a face, on a small
   } else { g.font = '100px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(html, 64, 70); }
   return c;
 }
-async function rideHome(s, names) {
-  const box = $('ride'), next = me && goingTo(items, me), on = next != null && next !== s && inOrder(items, next).length ? next : null, cleared = $('undo-text').textContent;
-  $('ride-t').textContent = s ? `All done at ${s}!` : 'All done!';
-  $('ride-say').value = on ? `Next stop: ${on}!` : 'All done, on my way home!';
-  $('ride-send').textContent = SEND; $('ride-send').disabled = false; $('ride-note').textContent = ''; box.classList.remove('plain');
-  paint(box, s); box.showModal(); $('ride-close').focus({ preventScroll: true });
-  box.onclose = () => { trip?.stop(); trip = null; const old = box.querySelector('canvas'), c = old.cloneNode(); old.replaceWith(c); if (undoOps && $('undo-text').textContent === cleared) offerUndo(cleared); tell(); };
-  const canvas = box.querySelector('canvas'), [color, pale, dusk] = STORES[s] || STORES[''], night = matchMedia('(prefers-color-scheme: dark)').matches ? dusk : '';
+async function scene(s, names, who) { // the drive itself, over the whole screen
+  const box = $('ride'), cleared = $('undo-text').textContent, fresh = () => { trip?.stop(); trip = null; const old = box.querySelector('canvas'), c = old.cloneNode(); old.replaceWith(c); return c; };
+  const canvas = fresh(); box.classList.remove('plain'); paint(box, s);
+  if (!box.open) { box.showModal(); $('ride-close').focus({ preventScroll: true }); }
+  box.onclose = () => { fresh(); if (undoOps && $('undo-text').textContent === cleared) offerUndo(cleared); tell(); if (!me) $('who').showModal(); };
+  const [color, pale, dusk] = STORES[s] || STORES[''], night = matchMedia('(prefers-color-scheme: dark)').matches ? dusk : '';
   try {
-    const [{ ride }, driver, pics] = await Promise.all([import('/assets/groceries/car.js?v=ae91995c'), FACES[me] ? painted(`<svg viewBox="0 0 64 64">${FACES[me].svg}</svg>`) : null,
+    const [{ ride }, driver, pics] = await Promise.all([import('/assets/groceries/car.js?v=ae91995c'), FACES[who] ? painted(`<svg viewBox="0 0 64 64">${FACES[who].svg}</svg>`) : null,
       Promise.all(names.slice(-16).map(n => painted(drawing(drawn(n)) || picture(n) || '🛍️'))), document.fonts?.load('600 78px Fredoka').catch(() => {})]);
     if (!box.open || !canvas.isConnected) return;
     const side = matchMedia('(max-height: 520px) and (orientation: landscape)').matches;
     trip = ride(canvas, { color, pale, night, name: s, pics, driver, still: STILL.matches, lift: side ? 0 : Math.min(.45, $('ride-end').offsetHeight / innerHeight) * .8 },
       (what, n) => { if (what === 'land') climb(n); else if (what === 'shut') { thud(); touch(20); } else if (what === 'honk') honk(); else if (what === 'go') drive(); });
-  } catch { box.classList.add('plain'); } // no 3D on this phone: the message is still there
+  } catch { box.classList.add('plain'); } // no 3D on this phone: the words are still there
 }
+const doneAt = s => s ? `All done at ${s}!` : 'All done!';
+function rideHome(s, names) { // on the phone that did the shopping
+  const next = me && goingTo(items, me), on = next != null && next !== s && inOrder(items, next).length ? next : null;
+  $('ride').classList.remove('watch'); $('ride-t').textContent = doneAt(s);
+  $('ride-say').value = on ? `Next stop: ${on}!` : 'All done, on my way home!';
+  $('ride-send').textContent = SEND; $('ride-send').disabled = false; $('ride-note').textContent = 'This ride plays on the other phone too.';
+  scene(s, names, me);
+}
+let wantRide = new URLSearchParams(location.search).has('ride'); // from a text or an alert
+if (wantRide) history.replaceState(null, '', location.pathname + '?k=' + encodeURIComponent(KEY)); // a refresh shows the list
+function watchRide() { // on the other phone
+  const r = bell?.ride, s = r ? r.store : open(items)[0], all = r ? r.names : [...items.values()].filter(i => i.state !== 'past').map(i => i.name), said = r && bell.say && bell.who === r.who && bell.at >= r.at;
+  if (said) remember('groceries-heard', Math.max(bell.at, +recall('groceries-heard')));
+  document.getElementById('ding')?.remove(); $('ride').classList.add('watch');
+  $('ride-t').textContent = said ? bell.say : doneAt(s);
+  $('ride-note').textContent = all.length ? 'On board: ' + and(all.length > 4 ? [...all.slice(0, 3), all.length - 3 + ' more'] : all) + '.' : '';
+  scene(s, all, r ? r.who : me);
+}
+$('ride-again').onclick = watchRide;
 $('ride-close').onclick = () => $('ride').close();
 $('ride-text').onclick = send;
 $('ride-form').onsubmit = async e => {
   e.preventDefault(); const say = $('ride-say').value.trim(), go = $('ride-send'), note = $('ride-note'); if (!say) return $('ride-say').focus();
   $('ride-say').blur(); go.disabled = true; note.textContent = 'Sending…';
   try {
-    const r = await fetch(API, { method: 'POST', body: JSON.stringify({ ring: 1, who: me, say }), signal: AbortSignal.timeout(15000) }); if (!r.ok) throw new Error(r.status);
+    await flush(); const r = await fetch(API, { method: 'POST', body: JSON.stringify({ ring: 1, who: me, say }), signal: AbortSignal.timeout(15000) }); if (!r.ok) throw new Error(r.status);
     const d = await r.json(); note.textContent = d.sent || d.soon ? 'Sent to the other phone.' : 'It shows there when the list is open. Alerts aren’t on over there yet, so a text is quicker.'; go.textContent = 'Sent'; trip?.honk();
   } catch { note.textContent = 'No connection. Try again, or text it instead.'; go.disabled = false; }
 };
@@ -1064,24 +1083,24 @@ async function sync() {
       }
     }
   } catch { bad = queue.length ? 'No connection. Your changes are saved here and will go through later.' : 'No connection. Showing the last list.'; }
-  busy = false; heard(bell);
+  busy = false; if (wantRide) { wantRide = false; watchRide(); } heard(bell);
   if (!ok) { $('say').hidden = !bad; $('say').textContent = bad; }
   else if (again || queue.length) sync();
 }
 if (!KEY) { bad = 'Open the full link to see the list.'; $('add').hidden = $('text').hidden = $('trolley').hidden = $('bell').hidden = true; draw(); }
 else {
   load(); work(); draw(); sync();
-  FACES[me] ? setMe(me) : $('who').showModal();
+  FACES[me] ? setMe(me) : wantRide || $('who').showModal(); // after a ride it asks then
   setInterval(() => { if (!document.hidden) sync(); }, 4000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
   addEventListener('online', sync); addEventListener('pageshow', sync);
   // The same phone may have the list open twice; keep the other copy's unsent changes.
   addEventListener('storage', e => { if (e.key === STORE && !busy) { load(); work(); draw(); } });
-  navigator.serviceWorker?.register('/assets/groceries/sw.js?v=b46ac0be', { scope: '/groceries' }).then(async () => {
+  navigator.serviceWorker?.register('/assets/groceries/sw.js?v=4bdb28b0', { scope: '/groceries' }).then(async () => {
     (await caches.open('groceries-2')).put('/groceries-api', new Response(API)); // so an alert can say what's new
     if (CAN && Notification.permission === 'granted' && me) await enlist();
   }).catch(() => {});
-  navigator.serviceWorker?.addEventListener('message', e => { if (e.data === 'bell') sync(); });
+  navigator.serviceWorker?.addEventListener('message', e => { if (e.data === 'bell') sync(); if (e.data === 'ride') { wantRide = true; sync(); } });
 }
 </script>
 </body>

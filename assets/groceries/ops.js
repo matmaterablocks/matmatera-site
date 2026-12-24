@@ -26,12 +26,13 @@ export function inOrder(items, store = items.store || '') {
 export const news = (items, bell) => [...items.values()].filter(i => i.state === 'need' && i.who === bell.who && (!bell.shops?.length || bell.shops.includes(shopOf(items, i))) && i.at > Math.max(bell.since || 0, bell.at - 108e5)).sort((a, b) => a.at - b.at);
 
 export function rang(items, last, who, shop, at, say = '') {
+  const kept = last?.ride ? { ride: last.ride } : {}; // the last ride home stays to be watched
   const one = open(items).length > 1 && open(items).includes(shop) ? shop : '', me = who + '|';
   const rung = Object.fromEntries(Object.entries(last?.rung || (last ? { [last.who + '|']: last.at } : {})).filter(([, t]) => at - t < 108e5)); // older ones no longer matter
-  if (say) return { at, since: at, who, shops: [], rung, say }; // a message: what's new still waits for a bell
+  if (say) return { at, since: at, who, shops: [], rung, say, ...kept }; // a message: what's new still waits for a bell
   const since = Math.max(0, ...Object.entries(rung).filter(([k]) => k === me || (one ? k === me + one : k.startsWith(me))).map(([, t]) => t));
   const both = one && last?.shops?.length && last.who === who && at - last.at < 6000; // two bells right after each other: tell about both
-  return { at, since: both ? Math.min(since, last.since || 0) : since, who, shops: one ? [...new Set([...(both ? last.shops : []), one])] : [], rung: { ...rung, [me + one]: at } };
+  return { at, since: both ? Math.min(since, last.since || 0) : since, who, shops: one ? [...new Set([...(both ? last.shops : []), one])] : [], rung: { ...rung, [me + one]: at }, ...kept };
 }
 
 // Who's going to which store: items.going = { face: { store, at } }. It lasts a day's shopping, then nobody is anywhere again.
@@ -63,6 +64,9 @@ export function apply(items, op) {
     if (more.includes(s)) { leave(items, s, ''); items.more = more.filter(m => m !== s); }
     else if (more.length && s === (items.store || '')) { leave(items, s, ''); leave(items, more[0], ''); items.store = more[0]; items.more = more.slice(1); }
     return;
+  }
+  if (op.op === 'ride') { // Done shopping: what's on its way home, for the other phone to watch. Kept with the bell
+    items.ride = { at: Number(op.t) || 0, who: tidy(op.who), store: tidy(op.name), names: (Array.isArray(op.names) ? op.names : []).slice(0, 60).map(tidy).filter(Boolean) }; return;
   }
   if (op.op === 'going') { // name: the store, or none. face: whose
     const who = tidy(op.face), store = tidy(op.name), { [who]: _, ...rest } = items.going || {};
