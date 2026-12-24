@@ -1,6 +1,6 @@
 // Tidies what's typed: capitals, and a gentle spelling suggestion. It only ever suggests: the item is added as typed,
 // because an odd word can be a real thing (Ghia). Add words freely; a word listed here is never questioned.
-const NAMES = `Annie's Caesar Cheez-It Cheez-Its Barilla Bertolli Bonne Boursin Cabot Campbell's Cheerios Chex Chobani Clorox Colgate Crest Dawn DiGiorno Dijon Doritos Dove Eggo Fage Folgers
+const NAMES = `Annie's Caesar Cheez-It Cheez-Its Lee’s Barilla Bertolli Bonne Boursin Cabot Campbell's Cheerios Chex Chobani Clorox Colgate Crest Dawn DiGiorno Dijon Doritos Dove Eggo Fage Folgers
  Ghia Goya Greek Hellmann's Heinz Hershey's Hillshire Italian Jell-O Kalamata Kashi Kayem Kellogg's Keebler Kleenex Kraft Lay's Lactaid Mexican Nutella Oreo Oreos Ortega
  Pam Pepperidge Perrier Philadelphia Polish Poland Portuguese Prego Pringles Progresso Quaker Rao's Ritz Siggi's Skippy Stonyfield Swiss Tide Tostitos Triscuits Tropicana
  Tylenol Velveeta Wheaties Windex Worcestershire Ziploc French Spanish Asian Thai Indian`.split(/\s+/);

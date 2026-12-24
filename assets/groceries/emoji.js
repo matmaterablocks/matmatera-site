@@ -56,7 +56,8 @@ asparagus/🌿 asparagus
 🎃 pumpkin
 🌿 basil, parsley, cilantro, mint, thyme, rosemary, dill, sage, oregano, herb
 🥗 salad, dressing, salad dressing, salad vegetable, salad mix
-delitub/🥗 ham salad, chicken salad, tuna salad, egg salad, potato salad, macaroni salad, pasta salad, seafood salad, coleslaw
+hamsalad/🥗 ham salad
+delitub/🥗 chicken salad, tuna salad, egg salad, potato salad, macaroni salad, pasta salad, seafood salad, coleslaw
 🫘 bean, lentil, chickpea, chick pea, hummus
 🥜 peanut, nut, peanut butter, almond, cashew, walnut, pecan, almond butter, trail mix
 🌰 chestnut
