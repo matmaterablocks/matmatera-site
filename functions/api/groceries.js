@@ -81,7 +81,7 @@ export async function onRequest({ request, env }) {
     if (url.searchParams.has('sender')) return reply({ key: (await sender(db)).open });
     if (url.searchParams.get('view') === 'bell') { // asked by a phone that just got an alert
       const bell = parsed(list.bell), { results } = await db.prepare(ITEMS).bind(key).all();
-      return reply({ bell, shops: bell?.shops || [], names: bell ? news(gather(results, list), bell).map(i => i.name) : [] });
+      return reply({ bell, say: bell?.say || '', shops: bell?.shops || [], names: bell && !bell.say ? news(gather(results, list), bell).map(i => i.name) : [] });
     }
     // Phones ask every few seconds, so an unchanged list answers without reading the items.
     if (url.searchParams.get('since') === String(list.rev)) return reply({ rev: list.rev });
@@ -95,8 +95,9 @@ export async function onRequest({ request, env }) {
   const who = String(said.who ?? '').slice(0, 20);
   if (said.ring) {
     const last = parsed(list.bell), at = Date.now();
-    const now = rang(gather([], list), last, who, String(said.shop ?? ''), at);
-    if (last && at - last.at < 4000 && (last.who !== who || now.shops.every(s => last.shops?.includes(s)))) return reply({ sent: 0, soon: 1 }); // a double tap
+    const say = String(said.say ?? '').replace(/\s+/g, ' ').trim().slice(0, 160); // a message instead of what's new
+    const now = rang(gather([], list), last, who, String(said.shop ?? ''), at, say);
+    if (say ? last?.say === say && last.who === who && at - last.at < 4000 : last && !last.say && at - last.at < 4000 && (last.who !== who || now.shops.every(s => last.shops?.includes(s)))) return reply({ sent: 0, soon: 1 }); // a double tap
     await db.prepare('UPDATE lists SET rev = rev + 1, bell = ? WHERE key = ?').bind(JSON.stringify(now), key).run();
     return reply({ sent: await alertPhones(db, key, who) });
   }

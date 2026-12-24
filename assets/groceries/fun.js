@@ -27,6 +27,9 @@ export const land = () => play((a, t) => { note(a, t, 2350, 2350, .035, .13); no
 export const thud = () => play((a, t) => note(a, t, 190, 85, .2, .13));
 export const twinkle = () => play((a, t) => [1046.5, 1568, 2093].forEach((f, n) => note(a, t + n * .055, f, f, .07, .28)));
 export const fanfare = () => play((a, t) => [0, 2, 3, 5, 7, 8].forEach((n, i) => wood(a, t + i * .085, pitch(n), .15)));
+export const climb = n => play((a, t) => wood(a, t, pitch(n % 11), .13));
+export const honk = () => play((a, t) => { for (const [s, long] of [[0, .11], [.17, .26]]) for (const f of [392, 494]) note(a, t + s, f, f, .07, long, 'square'); });
+export const drive = () => play((a, t) => { for (let n = 0; n < 16; n++) note(a, t + n * .1 - n * n * .0022, 62 + n * 4, 50 + n * 4, .1 * (1 - n / 17), .1, 'triangle'); });
 export const swoosh = (low = false) => play((a, t) => {
   const long = .2, b = a.createBuffer(1, a.sampleRate * long, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); s.buffer = b; f.type = 'bandpass'; f.Q.value = 1.4;

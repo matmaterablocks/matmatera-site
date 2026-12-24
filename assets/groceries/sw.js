@@ -43,9 +43,9 @@ self.addEventListener('push', e => e.waitUntil((async () => {
   const api = await (await (await caches.open(CACHE)).match('/groceries-api'))?.text(), pages = await self.clients.matchAll({ type: 'window' });
   const open = pages.filter(p => p.visibilityState === 'visible'); open.forEach(p => p.postMessage('bell'));
   if (open.length && /Chrome|Firefox/.test(navigator.userAgent)) return; // the page itself makes the show. An iPhone wants an alert every time
-  let names = [], shops = [];
-  try { ({ names, shops = [] } = await (await fetch(api + '&view=bell', { signal: AbortSignal.timeout(6000) })).json()); } catch { /* say it without */ }
-  const more = names.length - 3, body = names.length ? `New ${shops.length ? 'at ' + shops.join(' and ') : 'on the list'}: ` + names.slice(0, 3).join(', ') + (more > 0 ? ` and ${more} more` : '') : `Someone wants you to look at the ${shops.length ? shops.join(' and ') : 'grocery'} list.`;
+  let names = [], shops = [], say = '';
+  try { ({ names, shops = [], say = '' } = await (await fetch(api + '&view=bell', { signal: AbortSignal.timeout(6000) })).json()); } catch { /* say it without */ }
+  const more = names.length - 3, body = say || (names.length ? `New ${shops.length ? 'at ' + shops.join(' and ') : 'on the list'}: ` + names.slice(0, 3).join(', ') + (more > 0 ? ` and ${more} more` : '') : `Someone wants you to look at the ${shops.length ? shops.join(' and ') : 'grocery'} list.`);
   await self.registration.showNotification('Ding ding!', { body, icon: '/assets/groceries/icon-192.png', badge: '/assets/groceries/badge.png', tag: 'bell', renotify: true, vibrate: [90, 60, 90, 60, 220] });
 })()));
 self.addEventListener('notificationclick', e => {

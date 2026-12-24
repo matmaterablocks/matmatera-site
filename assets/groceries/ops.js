@@ -25,9 +25,10 @@ export function inOrder(items, store = items.store || '') {
 // With more stores open each has its own bell: shops says which one was rung (none: the whole list), rung when each was, { 'who|store': at }.
 export const news = (items, bell) => [...items.values()].filter(i => i.state === 'need' && i.who === bell.who && (!bell.shops?.length || bell.shops.includes(shopOf(items, i))) && i.at > Math.max(bell.since || 0, bell.at - 108e5)).sort((a, b) => a.at - b.at);
 
-export function rang(items, last, who, shop, at) {
+export function rang(items, last, who, shop, at, say = '') {
   const one = open(items).length > 1 && open(items).includes(shop) ? shop : '', me = who + '|';
   const rung = Object.fromEntries(Object.entries(last?.rung || (last ? { [last.who + '|']: last.at } : {})).filter(([, t]) => at - t < 108e5)); // older ones no longer matter
+  if (say) return { at, since: at, who, shops: [], rung, say }; // a message: what's new still waits for a bell
   const since = Math.max(0, ...Object.entries(rung).filter(([k]) => k === me || (one ? k === me + one : k.startsWith(me))).map(([, t]) => t));
   const both = one && last?.shops?.length && last.who === who && at - last.at < 6000; // two bells right after each other: tell about both
   return { at, since: both ? Math.min(since, last.since || 0) : since, who, shops: one ? [...new Set([...(both ? last.shops : []), one])] : [], rung: { ...rung, [me + one]: at } };

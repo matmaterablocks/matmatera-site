@@ -28,7 +28,7 @@ if (KEY) {
 @font-face { font-family: Fredoka; src: url(/assets/groceries/fredoka.woff2) format("woff2"); font-weight: 300 700; font-display: swap; }
 :root { color-scheme: light dark; --c: #0f6b7c; --f: #bfe3ea; --n: #12505e; --paper: light-dark(#fff, #1b2429); --ink: light-dark(#1d2226, #f1efe9); --grey: light-dark(#5a6268, #aeb8bd); --rule: light-dark(#e3e5e6, #343f45); --gold: light-dark(#f0a800, #ffc93c); }
 /* worked out again wherever a store sets its own three colours */
-:root, .shop, .to button, #shop-box { --ground: light-dark(var(--f), var(--n)); --go: light-dark(var(--c), var(--f)); --go-ink: light-dark(#fff, var(--n)); }
+:root, .shop, .to button, #shop-box, #ride { --ground: light-dark(var(--f), var(--n)); --go: light-dark(var(--c), var(--f)); --go-ink: light-dark(#fff, var(--n)); }
 *, ::before, ::after { box-sizing: border-box; }
 /* Pinching resizes the list instead of zooming the page: --u is one unit of its size, --v a gentler one for the buttons at the end of a row. */
 :root { --u: .0625rem; --v: .0625rem; }
@@ -204,6 +204,16 @@ dialog .solid { width: 100%; margin-top: 4px; }
 #ask ul { max-height: 38dvh; overflow-y: auto; margin: 14px 0 18px; } #ask li { justify-content: center; align-items: center; gap: 10px; padding: 12px 4px; font-size: 1.3125rem; font-weight: 600; overflow-wrap: anywhere; } #ask li:first-child { border-top: 0; }
 #ask li > svg { flex: none; width: 27px; height: 27px; color: var(--gold); } #ask li > svg path { fill: currentColor; } #ask p { margin: 10px 0 18px; }
 #ask .link { width: 100%; margin-top: 8px; text-align: center; }
+/* done shopping: the ride home, over the whole screen */
+#ride { width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border-radius: 0; overflow: hidden; background: light-dark(var(--f), var(--n)); }
+#ride canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+#ride-end { position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; max-width: 27rem; margin: 0 auto; padding: 0 14px calc(16px + env(safe-area-inset-bottom)); }
+#ride-end > div { padding: 18px 18px 6px; border-radius: 24px; background: var(--paper); box-shadow: 0 8px 28px #0004; } #ride h2 { font-size: 1.5rem; }
+#ride-form { display: grid; gap: 10px; margin-top: 12px; } #ride-form input, #ride-form .solid { margin: 0; }
+#ride-note { margin: 10px 2px 0; } #ride-note:empty { display: none; }
+#ride.plain canvas { display: none; } #ride.plain #ride-end { top: 0; display: grid; align-content: center; } #ride .foot { display: flex; justify-content: space-between; } #ride .link { min-height: 48px; }
+@media (max-height: 520px) and (orientation: landscape) { #ride canvas { width: calc(100% - 340px); } #ride-end { left: auto; width: 340px; top: 0; bottom: 0; display: grid; align-content: center; padding: 0 14px; } }
+#ding .said { font-size: 1.1875rem; }
 </style>
 </head>
 <body>
@@ -249,6 +259,12 @@ dialog .solid { width: 100%; margin-top: 4px; }
 <dialog id="ask" aria-labelledby="ask-t">
   <form method="dialog"><h2 id="ask-t"></h2><ul id="ask-list"></ul><p id="ask-p"></p><button class="solid" id="ask-no" value=""></button><button class="link" id="ask-yes" value="yes"></button></form>
 </dialog>
+<dialog id="ride" aria-labelledby="ride-t"><canvas aria-hidden="true"></canvas>
+  <div id="ride-end"><div><h2 id="ride-t"></h2>
+    <form id="ride-form"><input id="ride-say" maxlength="160" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" aria-label="Message for the other phone"><button class="solid" id="ride-send"></button></form>
+    <p class="grey" id="ride-note" role="status"></p>
+    <div class="foot"><button class="link" id="ride-text">Text it instead</button><button class="link" id="ride-close">Back to the list</button></div></div></div>
+</dialog>
 <dialog id="edit" aria-label="Edit item">
   <form method="dialog" id="edit-form">
     <label>Item<input id="e-name" autocapitalize="sentences" autocorrect="on" spellcheck="true" maxlength="80" autocomplete="off"></label>
@@ -260,10 +276,10 @@ dialog .solid { width: 100%; margin-top: 4px; }
   </form>
 </dialog>
 <script type="module">
-import { goingTo, seenBy, apply, inOrder, news, norm, open, shopOf, short, tidy } from '/assets/groceries/ops.js?v=665a84f0';
+import { goingTo, seenBy, apply, inOrder, news, norm, open, shopOf, short, tidy } from '/assets/groceries/ops.js?v=81d34030';
 import { drawing } from '/assets/groceries/art.js?v=be9f4b55';
 import { capitals, suggestion, teach } from '/assets/groceries/spell.js?v=99fe9e86';
-import { back, burst, fanfare, land, look, plop, settle, setup, squish, swoosh, thud, tick, touch, twinkle, whirl } from '/assets/groceries/fun.js?v=5980f7fd';
+import { back, burst, climb, drive, fanfare, honk, land, look, plop, settle, setup, squish, swoosh, thud, tick, touch, twinkle, whirl } from '/assets/groceries/fun.js?v=5839d37e';
 import { drawn, picture, words } from '/assets/groceries/emoji.js?v=d2f15b21';
 const $ = id => document.getElementById(id), API = '/api/groceries?k=' + encodeURIComponent(KEY), STORE = 'groceries-' + KEY;
 const STORES = { // strong, pale and night colours (night: rich enough to stand out from the near-black page and the dark paper); our own picks, not the stores' branding
@@ -553,8 +569,7 @@ function match() {
 function act(ops, undo, text) {
   const t = Date.now(); ops = ops.map((o, n) => ({ who: me, ...o, t: t + n }));
   queue.push(...ops); ops.forEach(o => apply(items, o)); save(); draw(); sync();
-  clearTimeout(undoTimer); undoOps = undo || null; $('undo').hidden = !undo;
-  if (undo) { $('undo-go').hidden = false; $('undo-text').textContent = text; undoTimer = setTimeout(() => { $('undo').hidden = true; tell(); }, 7000); }
+  undoOps = undo || null; offerUndo(text);
   tell();
 }
 
@@ -576,6 +591,10 @@ setup(() => sound, () => recall('groceries-sounds') !== 'off');
 const sayLoud = () => { const on = recall('groceries-sounds') !== 'off'; $('sounds').textContent = on ? 'Sounds on' : 'Sounds off'; $('sounds').setAttribute('aria-pressed', on); }; sayLoud();
 $('sounds').onclick = () => { remember('groceries-sounds', recall('groceries-sounds') === 'off' ? 'on' : 'off'); sayLoud(); twinkle(); };
 let ringing = null; // the bell that is ringing
+function offerUndo(text) {
+  clearTimeout(undoTimer); $('undo').hidden = !undoOps; if (!undoOps) return;
+  $('undo-go').hidden = false; $('undo-text').textContent = text; undoTimer = setTimeout(() => { $('undo').hidden = true; tell(); }, 7000);
+}
 function toast(text) { // a line at the bottom, in the same bar as Undo
   clearTimeout(undoTimer); undoOps = null; $('undo-text').textContent = text; $('undo-go').hidden = true; $('undo').hidden = false; tell();
   undoTimer = setTimeout(() => { $('undo').hidden = true; tell(); }, 5000);
@@ -631,11 +650,11 @@ function heard(bell) {
   remember('groceries-heard', bell.at);
   if (Date.now() - bell.at > 72e5) return; // hours ago: old news
   document.getElementById('ding')?.remove();
-  const box = el('div'), sign = el('button'), words = el('span'), fresh = news(items, bell), names = fresh.map(i => i.name); box.id = 'ding';
+  const box = el('div'), sign = el('button'), words = el('span'), fresh = bell.say ? [] : news(items, bell), names = fresh.map(i => i.name); box.id = 'ding';
   box.innerHTML = BELL('<g class="swing"><path d="M24-40V5" stroke="#8a5a14" stroke-width="1.500"/></g><g fill="none" stroke="#f7b92b" stroke-width="2.400" stroke-linecap="round"><path class="wave" d="M4 14c-3 5-3 11 0 16"/><path class="wave" d="M44 14c3 5 3 11 0 16"/></g>');
   box.firstChild.classList.add('ding');
   const at = bell.shops?.length ? and(bell.shops) : '';
-  words.append(el('b', '', 'Ding ding!'), names.length ? `New${at && ' at ' + at}: ${and(names.length > 4 ? [...names.slice(0, 3), names.length - 3 + ' more'] : names)}` : `Take a look at the ${at ? at + ' ' : ''}list.`);
+  if (bell.say) words.append(el('b', 'said', bell.say)); else words.append(el('b', '', 'Ding ding!'), names.length ? `New${at && ' at ' + at}: ${and(names.length > 4 ? [...names.slice(0, 3), names.length - 3 + ' more'] : names)}` : `Take a look at the ${at ? at + ' ' : ''}list.`);
   if (FACES[bell.who]) sign.append(face(bell.who)); sign.append(words); sign.setAttribute('role', 'status'); box.append(sign); document.body.append(box);
   chime([.45, .8, 1.25, 1.6]); navigator.vibrate?.([90, 60, 90, 60, 220]);
   let gone = false;
@@ -643,7 +662,7 @@ function heard(bell) {
     if (gone) return; gone = true; box.classList.add('up'); setTimeout(() => box.remove(), STILL.matches ? 0 : 450);
     fresh.forEach(i => glow.set(i.norm, Date.now())); draw(); if (fresh.length) show(fresh[0].norm); // then light up what's new
   };
-  sign.onclick = away; setTimeout(away, 6500);
+  sign.onclick = away; setTimeout(away, bell.say ? 12000 : 6500);
 }
 
 /* ---- sold out: marked items gather in a bar until you're ready to send one text about all of them ---- */
@@ -666,10 +685,11 @@ function message() {
   const lines = open(items).map(s => [s, list.filter(i => shopOf(items, i) === s).map(i => i.name + (i.note ? ` (${i.note})` : ''))]).filter(([, a]) => a.length).map(([s, a]) => `${s ? s + ' is' : 'They’re'} out of ${and(a)}.`);
   return `${lines.join(' ')} Want me to get something else instead?`;
 }
+const sms = words => `sms:${number === '-' ? '' : number}?&body=${encodeURIComponent(words)}`;
 function send() {
   if (!number) return askNumber();
-  const go = `sms:${number === '-' ? '' : number}?&body=${encodeURIComponent(message())}`;
-  mine().forEach(i => { told[i.norm] = 1; }); keepTold(); tell(); location.href = go;
+  if ($('ride').open) { location.href = sms($('ride-say').value); return; }
+  const go = sms(message()); mine().forEach(i => { told[i.norm] = 1; }); keepTold(); tell(); location.href = go;
 }
 // Each phone asks for the other one's number and keeps it to itself. Picking a face again clears it, which is also how to correct a wrong one.
 function askNumber() { $('num-in').value = ''; $('num-face').replaceChildren(face(other())); $('num').showModal(); }
@@ -782,8 +802,48 @@ async function finish(s) {
   const names = inShop(s, 'cart').map(i => i.name);
   const back = inShop(s, 'out').map(i => i.name); // still needed, for next time
   act([...names.map(name => ({ op: 'bought', name })), ...back.map(name => ({ op: 'need', name, keep: true }))],
-    [...names.map(name => ({ op: 'unbought', name })), ...back.map(name => ({ op: 'out', name }))], back.length ? 'Cart cleared. What was sold out is back on the list' : 'Cart cleared');
+    [...names.map(name => ({ op: 'unbought', name })), ...back.map(name => ({ op: 'out', name }))], back.length ? CLEARED + '. What was sold out is back on the list' : CLEARED);
+  if (names.length) rideHome(s, names);
 }
+const CLEARED = 'Cart cleared';
+/* ---- the ride home: what was bought flies into the car and off it goes. Over the list, which is already saved; one tap closes it. ---- */
+let trip = null; const SEND = 'Send to the other phone';
+async function painted(html) { // a grocery's own drawing, or a face, on a small canvas
+  const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 128;
+  if (html.startsWith('<svg')) {
+    const i = new Image(); i.src = 'data:image/svg+xml,' + encodeURIComponent(html.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"'));
+    try { await i.decode(); g.drawImage(i, 0, 0, 128, 128); } catch { /* leaves it out */ }
+  } else { g.font = '100px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(html, 64, 70); }
+  return c;
+}
+async function rideHome(s, names) {
+  const box = $('ride'), next = me && goingTo(items, me), on = next != null && next !== s && inOrder(items, next).length ? next : null, cleared = $('undo-text').textContent;
+  $('ride-t').textContent = s ? `All done at ${s}!` : 'All done!';
+  $('ride-say').value = on ? `Next stop: ${on}!` : 'All done, on my way home!';
+  $('ride-send').textContent = SEND; $('ride-send').disabled = false; $('ride-note').textContent = ''; box.classList.remove('plain');
+  paint(box, s); box.showModal(); $('ride-close').focus({ preventScroll: true });
+  box.onclose = () => { trip?.stop(); trip = null; const old = box.querySelector('canvas'), c = old.cloneNode(); old.replaceWith(c); if (undoOps && $('undo-text').textContent === cleared) offerUndo(cleared); tell(); };
+  const canvas = box.querySelector('canvas'), [color, pale, dusk] = STORES[s] || STORES[''], night = matchMedia('(prefers-color-scheme: dark)').matches ? dusk : '';
+  try {
+    const [{ ride }, driver, pics] = await Promise.all([import('/assets/groceries/car.js?v=ae91995c'), FACES[me] ? painted(`<svg viewBox="0 0 64 64">${FACES[me].svg}</svg>`) : null,
+      Promise.all(names.slice(-16).map(n => painted(drawing(drawn(n)) || picture(n) || '🛍️'))), document.fonts?.load('600 78px Fredoka').catch(() => {})]);
+    if (!box.open || !canvas.isConnected) return;
+    const side = matchMedia('(max-height: 520px) and (orientation: landscape)').matches;
+    trip = ride(canvas, { color, pale, night, name: s, pics, driver, still: STILL.matches, lift: side ? 0 : Math.min(.45, $('ride-end').offsetHeight / innerHeight) * .8 },
+      (what, n) => { if (what === 'land') climb(n); else if (what === 'shut') { thud(); touch(20); } else if (what === 'honk') honk(); else if (what === 'go') drive(); });
+  } catch { box.classList.add('plain'); } // no 3D on this phone: the message is still there
+}
+$('ride-close').onclick = () => $('ride').close();
+$('ride-text').onclick = send;
+$('ride-form').onsubmit = async e => {
+  e.preventDefault(); const say = $('ride-say').value.trim(), go = $('ride-send'), note = $('ride-note'); if (!say) return $('ride-say').focus();
+  $('ride-say').blur(); go.disabled = true; note.textContent = 'Sending…';
+  try {
+    const r = await fetch(API, { method: 'POST', body: JSON.stringify({ ring: 1, who: me, say }), signal: AbortSignal.timeout(15000) }); if (!r.ok) throw new Error(r.status);
+    const d = await r.json(); note.textContent = d.sent || d.soon ? 'Sent to the other phone.' : 'It shows there when the list is open. Alerts aren’t on over there yet, so a text is quicker.'; go.textContent = 'Sent'; trip?.honk();
+  } catch { note.textContent = 'No connection. Try again, or text it instead.'; go.disabled = false; }
+};
+$('ride-say').oninput = () => { $('ride-send').disabled = false; $('ride-send').textContent = SEND; };
 $('store').append(...Object.keys(STORES).map(s => new Option(s || 'Any store', s)));
 $('store').onchange = e => act([{ op: 'store', name: e.target.value }]);
 $('shop-add').onchange = e => {
@@ -1017,7 +1077,7 @@ else {
   addEventListener('online', sync); addEventListener('pageshow', sync);
   // The same phone may have the list open twice; keep the other copy's unsent changes.
   addEventListener('storage', e => { if (e.key === STORE && !busy) { load(); work(); draw(); } });
-  navigator.serviceWorker?.register('/assets/groceries/sw.js?v=be95ca2b', { scope: '/groceries' }).then(async () => {
+  navigator.serviceWorker?.register('/assets/groceries/sw.js?v=b46ac0be', { scope: '/groceries' }).then(async () => {
     (await caches.open('groceries-2')).put('/groceries-api', new Response(API)); // so an alert can say what's new
     if (CAN && Notification.permission === 'granted' && me) await enlist();
   }).catch(() => {});
