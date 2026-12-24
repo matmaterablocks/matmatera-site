@@ -122,24 +122,26 @@ li { display: flex; border-top: 2px dotted var(--rule); }
 .empty { padding: calc(30 * var(--u)) calc(10 * var(--u)) calc(22 * var(--u)) 0; text-align: center; font-size: calc(21 * var(--u)); font-weight: 500; }
 .link { text-decoration: underline; text-underline-offset: .2em; min-height: 48px; }
 .grey { color: var(--grey); font-size: 1.0625rem; }
-/* More than one store open: the top becomes a shared, neutral one, and each store is a shop of its own under it, with its own
-   awning, sign, count and cart. Only the Add box and the sign of the store in view stay put while scrolling. */
-.shop-awning, .shop-head { display: none; }
-.many .shop { --stripes: initial; position: relative; margin: 0 -10px 20px; padding: 0 10px 1px; border-radius: 12px 12px 18px 18px; background: var(--ground); overflow: clip; }
-.many .shop:has(.ghost) { z-index: 3; }
-.many .shop-awning { display: block; height: 38px; margin: 0 -10px; z-index: 0; background-position: 0 0; -webkit-mask-position: top, 0 100%; mask-position: top, 0 100%; }
+/* More than one store open: one shared gold awning, the Add box, then each store as a block in its own colour, with its own
+   name, count and cart. No row of their own for the bell and the plus: they sit by the first store's name, as with one store. */
+.shop-head { display: none; } .many .bar { display: none; }
 .many > .awning { --stripes: #f4ae1a 0 26px, #fff 26px 52px; }
-.many .shop-head { display: flex; align-items: center; gap: 8px; position: sticky; top: var(--stuck, 0); z-index: 1; margin: 0 -10px; padding: 4px 12px 8px 16px; background: var(--ground); }
-.shop-head > div { flex: 1; min-width: 0; }
-.shop-fold { display: flex; align-items: center; max-width: 100%; min-height: 40px; font-size: min(1.5rem, 5.9vw); font-weight: 600; line-height: 1.1; white-space: nowrap; } .shop-fold svg { flex: none; width: 17px; height: 17px; margin-left: 8px; rotate: 180deg; transition: rotate .2s; } .folded .shop-fold svg { rotate: 0deg; }
-.shop-head .sub { gap: 16px; } .shop-head .link { min-height: 36px; }
+.many .top { margin-left: -10px; margin-right: -10px; padding-left: 10px; padding-right: 10px; padding-bottom: 12px; }
+.many .shop { position: relative; margin: 0 -10px 12px; padding: 0 10px 10px; border-radius: 20px; background: var(--ground); overflow: clip; }
+.many .shop:has(.ghost) { z-index: 3; } .many .shop > .paper { margin-bottom: 10px; } .many .shop > .paper:not([hidden]):last-of-type { margin-bottom: 0; }
+.many .shop-head { display: flex; align-items: center; gap: 8px; position: sticky; top: var(--stuck, 0); z-index: 1; margin: 0 -10px; padding: 6px 14px 8px 16px; background: var(--ground); }
+.shop-head > div { flex: 1; min-width: 0; } .shop-title { display: flex; align-items: center; }
+.shop-fold { display: flex; align-items: center; min-height: 38px; font-size: 1.5rem; font-weight: 600; line-height: 1.1; white-space: nowrap; } .shop-fold svg { flex: none; width: 17px; height: 17px; margin-left: 8px; rotate: 180deg; transition: rotate .2s; } .folded .shop-fold svg { rotate: 0deg; }
+.shop-head .sub { gap: 16px; } .shop-head .link { min-height: 30px; } .shop-head .trolley { zoom: .82; }
 .shop-more { position: relative; } .shop-more select, #shop-plus select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 1rem; color: var(--ink); background: var(--paper); cursor: pointer; }
 .shop-more:has(:focus-visible) { outline: 3px solid var(--go); border-radius: 6px; }
-.many .folded .paper { display: none; } .many .folded .shop-head { position: static; }
+/* folded: one line */
+.many .folded { padding-bottom: 0; } .many .folded .paper, .folded .shop-more { display: none; } .many .folded .shop-head { position: static; padding: 6px 14px 6px 16px; }
+.folded .shop-head > div { display: flex; align-items: center; gap: 14px; } .folded .shop-head .trolley { zoom: .6; }
 .shop-head.bump { animation: bump .5s; } @keyframes bump { 40% { background: var(--paper); } }
-.many h1 svg, .many h1 select, .many #trolley { display: none; } .many .top { top: calc(-1 * var(--bar, 0px)); margin-left: -10px; margin-right: -10px; padding-left: 10px; padding-right: 10px; }
-.many .bar > div { display: flex; align-items: center; justify-content: space-between; gap: 14px; } .many .bar .title { flex: 1; min-width: 0; }
-#shop-plus { position: relative; } .last { text-align: center; } .last .link { color: inherit; }
+/* the plus by the store's name: opens another store */
+#shop-plus { position: relative; flex: none; width: 40px; height: 44px; margin: -6px -6px -6px 10px; display: grid; place-items: center; } #shop-plus svg { width: 28px; height: 28px; }
+#shop-plus:has(:focus-visible) { outline: 3px solid var(--go); border-radius: 12px; }
 .to { flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; align-content: center; gap: 6px; max-width: 62%; padding: 6px 0 6px 10px; } .to button { min-width: 46px; min-height: 42px; padding: 0 11px; border-radius: 12px; background: var(--go); color: var(--go-ink); font-size: 1rem; font-weight: 600; text-align: center; }
 .to button:active { transform: scale(.94); } #past .tap.plain { cursor: default; }
 /* over another store, a tag on the row names it, as the row covers the band */
@@ -179,8 +181,8 @@ dialog .solid { width: 100%; margin-top: 4px; }
   <div class="top">
     <div class="bar">
       <div>
-        <div class="title"><h1><span id="title">Grocery list</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M3 5.5l5 5 5-5"/></svg><select id="store" aria-label="Which store"></select></h1><button id="bell" aria-label="Ring the bell on the other phone"></button></div>
-        <p class="sub"><span id="count"></span><span class="link" id="shop-plus">+ Add a store<select id="shop-add" aria-label="Add a store"></select></span></p>
+        <div class="title"><h1><span id="title">Grocery list</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M3 5.5l5 5 5-5"/></svg><select id="store" aria-label="Which store"></select></h1><button id="bell" aria-label="Ring the bell on the other phone"></button><span id="shop-plus"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="14" cy="14" r="11.5"/><path d="M14 8.5v11M8.5 14h11"/></svg><select id="shop-add" aria-label="Add a store"></select></span></div>
+        <p class="sub"><span id="count"></span><a class="link" id="text">Text the link</a></p>
       </div>
       <button id="trolley" class="trolley" aria-label="Go to the cart"><span aria-hidden="true"><span id="pile" class="pile"></span><svg viewBox="0 0 78 72" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15h9l10 36h38"/><path d="M14 25h56l-7 19H20z" fill="currentColor" fill-opacity=".22"/><path d="M31 26l3 17M44 26v17M57 26l-3 17" stroke-width="2.5"/><circle cx="28" cy="61" r="5" fill="currentColor" stroke="none"/><circle cx="55" cy="61" r="5" fill="currentColor" stroke="none"/></svg></span><b id="trolley-n" hidden></b></button>
     </div>
@@ -200,7 +202,6 @@ dialog .solid { width: 100%; margin-top: 4px; }
       <h2><button class="head fold" id="past-fold" aria-expanded="false" aria-controls="past"><span>Bought before <span class="grey" id="past-n"></span></span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M3 5.5l5 5 5-5"/></svg></button></h2>
       <ul id="past" hidden></ul>
     </section>
-    <p class="last"><a class="link" id="text">Text the link</a></p>
   </main>
 </div>
 <div id="undo" hidden><div><span id="undo-text" role="status"></span><button class="link" id="undo-go">Undo</button></div></div>
@@ -282,8 +283,7 @@ const keepFolds = () => remember('groceries-folded', JSON.stringify([...folded])
 const blocks = [], shut = b => isMany() && folded.has(b.store);
 function addBlock() {
   const root = el('div', 'shop'), name = x => blocks.length ? `class="${x}"` : `class="${x}" id="${x}"`; // the first one's parts keep their ids
-  root.innerHTML = `<div class="awning shop-awning" aria-hidden="true"></div>
-    <div class="shop-head"><div><h2><button class="shop-fold"><span></span>${ARROW}</button></h2><p class="sub"><span class="shop-n"></span><button class="link shop-add">Add</button><span class="link shop-more">Change<select></select></span></p></div></div>
+  root.innerHTML = `<div class="shop-head"><div><div class="shop-title"><h2><button class="shop-fold"><span></span>${ARROW}</button></h2></div><p class="sub"><span class="shop-n"></span><span class="link shop-more">Change<select></select></span></p></div></div>
     <section class="paper"><ul ${name('need')} aria-label="To get"></ul><p ${name('none').replace('class="', 'class="empty ')} hidden></p></section>
     <section ${name('out-box').replace('class="', 'class="paper ')} hidden><div class="head"><h2 class="out-t"></h2><button ${name('out-text').replace('class="', 'class="link ')}>Text again</button></div><ul ${name('out')}></ul></section>
     <section ${name('cart-box').replace('class="', 'class="paper ')} hidden><div class="head"><h2 class="cart-t"></h2><button ${name('finish').replace('class="', 'class="solid ')}>Done shopping</button></div><ul ${name('cart')}></ul></section>`;
@@ -291,7 +291,6 @@ function addBlock() {
   root.querySelector('.shop-head').append(cart);
   const b = { root, store: '', q: c => root.querySelector('.' + c) }; blocks.push(b); $('shops').append(root);
   cart.onclick = () => { folded.delete(b.store); keepFolds(); draw(); toCart(b); };
-  b.q('shop-add').onclick = () => { remember('groceries-shop', b.store); folded.delete(b.store); keepFolds(); draw(); $('what').focus(); };
   b.q('shop-fold').onclick = () => { folded.has(b.store) ? folded.delete(b.store) : folded.add(b.store); keepFolds(); draw(); };
   b.q('shop-more').lastElementChild.onchange = e => {
     const to = e.target.value, from = b.store;
@@ -309,11 +308,8 @@ function heap(trolley, s) { // the last few things picked, heaped in that store'
   n.hidden = !cart.length; n.textContent = cart.length;
 }
 const trolleyOf = s => (isMany() && blocks.find(b => b.store === s)?.q('trolley')) || $('trolley');
-// With more stores, the title scrolls away and the Add box stays; each store's sign then stops right under it.
-function stick() {
-  const top = document.querySelector('.top'), bar = document.querySelector('.bar').offsetHeight + 8, root = document.documentElement.style;
-  root.setProperty('--bar', bar + 'px'); root.setProperty('--stuck', top.offsetHeight - bar + 'px');
-}
+// With more stores, each one's name stops right under the Add box while its list scrolls.
+const stick = () => document.documentElement.style.setProperty('--stuck', document.querySelector('.top').offsetHeight + 'px');
 addEventListener('resize', () => isMany() && stick());
 // Small buttons, one a store, in its colour.
 function toShops(go, picked) {
@@ -388,11 +384,18 @@ function party(s) {
   }
 }
 const abc = name => name.toLowerCase().replace(/^[^\p{L}]+/u, '') || name; // "2% yogurt" goes under Y
-// A long store name shrinks a little to leave room for the bell.
+// A long store name leaves out "list", then shrinks a little, to leave room for the bell and the plus.
+function fit(h, name, row, others) {
+  const text = h.querySelector('span'); text.textContent = name; h.style.fontSize = '';
+  const room = row.clientWidth - others, wide = () => h.offsetWidth;
+  if (room > 40 && wide() > room) text.textContent = name.replace(/ list$/, '');
+  if (room > 40 && wide() > room) h.style.fontSize = parseFloat(getComputedStyle(h).fontSize) * (room - 25) / (wide() - 25) + 'px'; // 25: the arrow keeps its size
+}
+const besides = () => 34 + ($('shop-plus').hidden ? 0 : 44); // the bell and the plus, less the slack around them
 function fitTitle() {
-  const h = document.querySelector('h1'); h.style.fontSize = '';
-  const room = document.querySelector('.title').clientWidth - 34, wide = h.offsetWidth; // 34: the bell, less the slack around it
-  if (wide > room) h.style.fontSize = parseFloat(getComputedStyle(h).fontSize) * (room - 25) / (wide - 25) + 'px'; // 25: the arrow keeps its size
+  const stores = open(items), named = s => s ? s + ' list' : 'Grocery list';
+  if (stores.length < 2) return fit(document.querySelector('h1'), named(stores[0]), document.querySelector('.title'), besides());
+  stores.forEach((s, n) => { const b = blocks[n]; if (b && b.store === s) fit(b.q('shop-fold'), s ? s + ' list' : 'Any store', b.q('shop-head').firstChild, (n ? 0 : besides()) + (shut(b) ? b.q('shop-n').offsetWidth + 14 : 0)); });
 }
 addEventListener('resize', fitTitle); document.fonts?.ready.then(fitTitle);
 function draw() {
@@ -401,16 +404,17 @@ function draw() {
   const past = [...items.values()].filter(i => i.state === 'past').map(i => [abc(i.name), i]).sort((a, b) => a[0].localeCompare(b[0])).map(([, i]) => i);
   document.body.classList.toggle('many', many);
   $('count').textContent = total && !many ? `${total} to get` : ''; $('count').hidden = many;
-  $('title').textContent = many ? 'Groceries' : stores[0] ? stores[0] + ' list' : 'Grocery list'; $('store').value = stores[0];
+  $('store').value = stores[0];
   $('what').placeholder = many ? 'Add to ' + short(target()) : 'Add something';
+  const by = many ? blocks[0].q('shop-title') : document.querySelector('.title'); if ($('bell').parentNode !== by) by.append($('bell'), $('shop-plus'));
   $('shop-add').replaceChildren(new Option('Add a store', ''), ...Object.keys(STORES).filter(s => s && !stores.includes(s)).map(s => new Option(s, s))); $('shop-plus').hidden = !KEY || $('shop-add').length < 2;
-  paint(document.documentElement, many ? '' : stores[0]); document.querySelector('meta[name=theme-color]').content = (STORES[many ? '' : stores[0]] || STORES[''])[0]; fitTitle();
+  paint(document.documentElement, many ? '' : stores[0]); document.querySelector('meta[name=theme-color]').content = (STORES[many ? '' : stores[0]] || STORES[''])[0];
   if (!many) heap($('trolley'), stores[0]);
   while (blocks.length > stores.length) blocks.pop().root.remove();
   stores.forEach((s, n) => {
     const b = blocks[n] || addBlock(), need = left[n], got = inShop(s, 'cart'), out = inShop(s, 'out'), close = many && folded.has(s); b.store = s; paint(b.root, s);
     b.root.classList.toggle('folded', close);
-    b.q('shop-fold').firstChild.textContent = s ? s + ' list' : 'Any store'; b.q('shop-n').textContent = need.length ? `${need.length} to get` : got.length ? 'All done!' : 'Empty'; heap(b.q('trolley'), s); b.q('trolley').setAttribute('aria-label', `Go to the ${label(s)} cart`); b.q('shop-fold').setAttribute('aria-expanded', !close);
+    b.q('shop-n').textContent = need.length ? `${need.length} to get` : got.length ? 'All done!' : 'Empty'; heap(b.q('trolley'), s); b.q('trolley').setAttribute('aria-label', `Go to the ${label(s)} cart`); b.q('shop-fold').setAttribute('aria-expanded', !close);
     const pick = b.q('shop-more').lastElementChild; pick.setAttribute('aria-label', `Change or remove ${label(s)}`);
     if (document.activeElement !== pick) { // not while its menu is open
       pick.replaceChildren(...Object.keys(STORES).filter(x => x === s || x && !stores.includes(x)).map(x => new Option(x === s ? label(x) : 'Change to ' + x, x)), new Option(`Remove ${label(s)}`, '/remove')); pick.value = s;
@@ -420,7 +424,7 @@ function draw() {
     b.q('out').replaceChildren(...out.map(row)); b.q('out-box').hidden = !out.length; b.q('out-t').textContent = 'Sold out here';
     b.q('cart').replaceChildren(...got.map(row)); b.q('cart-box').hidden = !got.length; b.q('cart-t').textContent = 'In the cart';
   });
-  tell(); if (many) stick();
+  tell(); fitTitle(); if (many) stick();
   let letter = ''; // A to Z, each letter with its own small heading
   $('past').replaceChildren(...(pastOpen ? past : []).flatMap(i => {
     const l = abc(i.name).charAt(0).normalize('NFD').charAt(0).toUpperCase(); if (l === letter) return [row(i)];
