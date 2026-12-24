@@ -227,7 +227,7 @@ dialog .solid { width: 100%; margin-top: 4px; }
   <div class="top">
     <div class="bar">
       <div>
-        <div class="title"><button type="button" class="heads" id="heads" hidden></button><h1><span id="title">Grocery list</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M3 5.5l5 5 5-5"/></svg><select id="store" aria-label="Which store"></select></h1><button class="bell" id="bell" aria-label="Ring the bell on the other phone"></button></div>
+        <div class="title"><button type="button" class="heads" id="heads" hidden></button><h1><span id="title">Grocery list</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M3 5.5l5 5 5-5"/></svg><select id="store" aria-label="Which store"></select></h1><button class="bell" id="bell" aria-label="Ring the bell"></button></div>
         <p class="sub"><span id="count"></span><a class="link" id="text">Text the link</a></p>
       </div>
       <button id="trolley" class="trolley" aria-label="Go to the cart"><span aria-hidden="true"><span id="pile" class="pile"></span><svg viewBox="0 0 78 72" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15h9l10 36h38"/><path d="M14 25h56l-7 19H20z" fill="currentColor" fill-opacity=".22"/><path d="M31 26l3 17M44 26v17M57 26l-3 17" stroke-width="2.5"/><circle cx="28" cy="61" r="5" fill="currentColor" stroke="none"/><circle cx="55" cy="61" r="5" fill="currentColor" stroke="none"/></svg></span><b id="trolley-n" hidden></b></button>
@@ -247,7 +247,7 @@ dialog .solid { width: 100%; margin-top: 4px; }
       <h2><button class="head fold" id="past-fold" aria-expanded="false" aria-controls="past"><span>Bought before <span class="grey" id="past-n"></span></span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M3 5.5l5 5 5-5"/></svg></button></h2>
       <ul id="past" hidden></ul>
     </section>
-    <p class="mine grey"><span class="whose">This phone is <span id="me-face"></span><button class="link" id="me-too">Wrong face?</button></span><button class="link" id="sounds"></button></p>
+    <p class="mine grey"><span class="whose"><span id="me-t">This phone is</span><span id="me-face"></span><span id="me-name"></span><button class="link" id="me-too">Wrong face?</button></span><button class="link" id="sounds"></button></p>
   </main>
 </div>
 <div id="letters" aria-hidden="true"></div>
@@ -265,7 +265,7 @@ dialog .solid { width: 100%; margin-top: 4px; }
 </dialog>
 <dialog id="ride" tabindex="-1" aria-labelledby="ride-t"><canvas aria-hidden="true"></canvas>
   <div id="ride-end"><div><h2 id="ride-t"></h2>
-    <form id="ride-form"><input id="ride-say" maxlength="160" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" aria-label="Message for the other phone"><button class="solid" id="ride-send"></button></form>
+    <form id="ride-form"><input id="ride-say" maxlength="160" autocomplete="off" autocapitalize="sentences" enterkeyhint="send"><button class="solid" id="ride-send"></button></form>
     <p class="grey" id="ride-note" role="status"></p>
     <div class="foot"><button class="link" id="ride-text">Text it instead</button><button class="link" id="ride-again">Play it again</button><button class="link" id="ride-close">Back to the list</button></div></div></div>
 </dialog>
@@ -290,14 +290,15 @@ const STORES = { // strong, pale and night colours (night: rich enough to stand 
   'Lee’s': ['#0f6b7c', '#bfe3ea', '#12505e'], 'Market Basket': ['#c02f2b', '#fbcfc7', '#7c2522'], 'Trader Joe’s': ['#b04a08', '#ffd8ab', '#7d3c10'],
   'Whole Foods': ['#2f6d2b', '#cfe6b8', '#2b5a26'], 'Stop & Shop': ['#6a3f98', '#dfd0f3', '#4d2f78'], '': ['#8f5300', '#ffe28c', '#6b4700'],
 };
-let server = [], store = '', orders = {}, bell = null, more = [], going = {}, rev = -1, queue = [], items = new Map(), pastOpen = false, fresh = new Set(), editing = null, undoOps = null, undoTimer, bad = '', drag = null;
+let server = [], store = '', orders = {}, bell = null, more = [], going = {}, called = {}, rev = -1, queue = [], items = new Map(), pastOpen = false, fresh = new Set(), editing = null, undoOps = null, undoTimer, bad = '', drag = null;
 let doubt = null; // { from, to, box }: a spelling to ask about, shown under the Add box
 const glow = new Map(); // just added, lit up for a moment so you see where it went
 
 const load = () => {
-  try { const s = JSON.parse(localStorage.getItem(STORE)); if (s) ({ server, store, orders = {}, bell = null, more = [], going = {}, rev, queue } = s); } catch { /* start fresh */ }
+  try { const s = JSON.parse(localStorage.getItem(STORE)); if (s) { ({ server, store, orders = {}, bell = null, more = [], going = {}, called = {}, rev, queue } = s); if (!s.called) rev = -1; } } // saved before it had our names: ask for everything once
+  catch { /* start fresh */ }
 };
-const save = () => { try { localStorage.setItem(STORE, JSON.stringify({ server, store, orders, bell, more, going, rev, queue })); } catch { /* storage off */ } };
+const save = () => { try { localStorage.setItem(STORE, JSON.stringify({ server, store, orders, bell, more, going, called, rev, queue })); } catch { /* storage off */ } };
 const work = () => { items = new Map(server.map(i => [i.norm, i])); items.store = store; items.orders = orders; items.more = more; items.going = going; queue.forEach(op => apply(items, op)); };
 
 /* ---- drawing ---- */
@@ -307,13 +308,14 @@ const CHECK = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke
 const PLUS = '<svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M11 2v18M2 11h18"/></svg>';
 const DOTS = '<svg width="22" height="22" viewBox="0 0 22 22" fill="currentColor" aria-hidden="true"><circle cx="4" cy="11" r="2"/><circle cx="11" cy="11" r="2"/><circle cx="18" cy="11" r="2"/></svg>';
 const STAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg>';
-// The two of us, as cartoons. Each phone remembers which one it is.
+// The two of us, as cartoons. Each phone remembers which one it is. Our names come with the list (called): they're in its database, never in this public page.
 const SKIN = '#f6cfae', LINE = '#3b2a22', BLUSH = '#ee9a86';
 const FACES = {
   blonde: { label: 'Blonde hair', svg: `<path d="M9 34C5 12 17 5 32 5s27 7 23 29c-1 9 3 14 1 20-7 5-13 3-15-1H23c-2 4-8 6-15 1-2-6 2-11 1-20z" fill="#f4c64e"/><path d="M27 46h10v9H27z" fill="#eebf9b"/><circle cx="32" cy="34" r="17" fill="${SKIN}"/><path d="M14 33C14 18 23 12 33 12c11 0 17 8 17 21-6-2-10-6-12-12-5 7-14 11-24 12z" fill="#ffdb70"/><circle cx="25.5" cy="36" r="2.6" fill="${LINE}"/><circle cx="38.5" cy="36" r="2.6" fill="${LINE}"/><path d="M21.5 31.2q2.5-2.6 6-1.7M42.5 31.2q-2.5-2.6-6-1.7M22.6 35.2l-2.4.6M41.4 35.2l2.4.6" fill="none" stroke="#a8742a" stroke-width="1.7" stroke-linecap="round"/><circle cx="21" cy="41.5" r="3" fill="${BLUSH}"/><circle cx="43" cy="41.5" r="3" fill="${BLUSH}"/><path d="M27.5 42.5c2 4 7 4 9 0" fill="none" stroke="${LINE}" stroke-width="2" stroke-linecap="round"/>` },
   scruffy: { label: 'Short dark hair', svg: `<circle cx="15" cy="36" r="4" fill="#eebf9b"/><circle cx="49" cy="36" r="4" fill="#eebf9b"/><circle cx="32" cy="34" r="17.5" fill="${SKIN}"/><path d="M14.5 35c0 12 7 20.5 17.5 20.5S49.5 47 49.5 35c-2 4-4 6-8 5.5-3-.5-6-1.5-9.5-1.5s-6.5 1-9.5 1.5c-4 .5-6-1.5-8-5.5z" fill="#6b5145"/><path d="M14 33c-3-9 0-15 5-18l-1-5 6 3 3-6 5 5 5-6 2 6 7-2-2 5c6 4 8 10 6 18-2-3-3-6-4-9-9 2-19 2-28 0-1 3-2 6-4 9z" fill="#33241e"/><path d="M21.5 30.2q3-2.4 6.5-1.2M42.5 30.2q-3-2.4-6.5-1.2" stroke="#33241e" stroke-width="2.4" stroke-linecap="round"/><circle cx="25.5" cy="34.5" r="2.4" fill="${LINE}"/><circle cx="38.5" cy="34.5" r="2.4" fill="${LINE}"/><path d="M26.5 45c3 3.5 8 3.5 11 0z" fill="#fff" stroke="${LINE}" stroke-width="1.6" stroke-linejoin="round"/>` },
 };
-const face = who => { const s = el('span', 'face'); s.innerHTML = `<svg viewBox="0 0 64 64" role="img" aria-label="${FACES[who].label}">${FACES[who].svg}</svg>`; return s; };
+const nameOf = who => called[who] || FACES[who].label, them = () => called[other()] || 'the other phone';
+const face = who => { const s = el('span', 'face'); s.innerHTML = `<svg viewBox="0 0 64 64" role="img" aria-label="${nameOf(who)}">${FACES[who].svg}</svg>`; return s; };
 let me = ''; try { me = localStorage.getItem('groceries-me') || ''; } catch { /* storage off */ }
 $('me-too').onclick = () => $('who').showModal(); // the only way to change it: a phone belongs to one person, and tapping a head by a store only says who's going there
 const FROM = new URLSearchParams(location.search); if (!FACES[me] && Object.hasOwn(FACES, FROM.get('for') || '')) setMe(FROM.get('for')); // a link we texted knows who it was for
@@ -495,7 +497,8 @@ function draw() {
   const stores = view(), many = stores.length > 1, left = stores.map(s => inOrder(items, s)), total = left[0].length;
   const past = [...items.values()].filter(i => i.state === 'past').map(i => [abc(i.name), i]).sort((a, b) => a[0].localeCompare(b[0])).map(([, i]) => i);
   document.body.classList.toggle('many', many);
-  $('heads').hidden = many || !KEY;
+  $('heads').hidden = many || !KEY; $('bell').setAttribute('aria-label', `Ring the bell for ${them()}`);
+  if (FACES[me]) { $('me-t').hidden = !!called[me]; $('me-name').textContent = called[me] ? called[me] + '’s phone' : ''; $('me-name').hidden = !called[me]; $('me-face').replaceChildren(face(me)); }
   $('count').textContent = total && !many ? `${total} to get` : ''; $('count').hidden = many;
   $('store').value = stores[0];
   if (cur.b && (!many || !stores[blocks.indexOf(cur.b)] )) cur = boxes[many ? 1 : 0]; else if (many && !cur.b) cur = boxes[1];
@@ -511,9 +514,9 @@ function draw() {
     b.root.classList.toggle('folded', close);
     b.q('shop-n').textContent = need.length || ''; b.q('shop-fold').setAttribute('aria-label', `${label(s)}, ${need.length} to get`); b.q('shop-fold').setAttribute('aria-expanded', !close);
     heap(b.q('trolley'), s); b.q('trolley').setAttribute('aria-label', `Go to the ${label(s)} cart`);
-    b.q('bell').setAttribute('aria-label', `Ring the ${label(s)} bell on the other phone`);
+    b.q('bell').setAttribute('aria-label', `Ring the ${label(s)} bell for ${them()}`);
     const here = headsAt(s), heads = many ? b.q('heads') : $('heads'); if (many) $('heads').replaceChildren(); heads.innerHTML = here.length ? '' : NOBODY; heads.append(...here.map(face));
-    heads.setAttribute('aria-label', `${goes(s)} ${here.map(w => FACES[w].label).join(' and ') || 'Nobody yet'}`);
+    heads.setAttribute('aria-label', `${goes(s)} ${here.map(nameOf).join(' and ') || 'Nobody yet'}`);
     b.q('need').replaceChildren(...need.map(row)); b.q('none').hidden = !!need.length || rev < 0;
     b.q('none').textContent = out.length ? 'That’s everything they had!' : got.length ? 'That’s everything!' : many ? 'Nothing yet. Add or drag items here.' : 'All stocked up. What are we out of?';
     b.q('out').replaceChildren(...out.map(row)); b.q('out-box').hidden = !out.length; b.q('out-t').textContent = 'Sold out here';
@@ -612,12 +615,12 @@ async function ring({ bell, shop } = rung) { // each store's bell tells about th
   if (ringing === bell) return;
   ringing = bell; wake(); chime(); navigator.vibrate?.([40, 50, 40]);
   bell.classList.remove('ding'); void bell.offsetWidth; bell.classList.add('ding');
-  let text = 'No connection, so the bell didn’t ring over there.';
+  let text = `No connection, so the bell didn’t ring for ${them()}.`;
   try {
     await flush(); // what's new goes first
     const r = await fetch(API, { method: 'POST', body: JSON.stringify({ ring: 1, who: me, shop }), signal: AbortSignal.timeout(15000) });
     if (!r.ok) throw new Error(r.status);
-    text = (await r.json()).sent ? `Ding ding! Rang the other phone${shop ? ' about ' + shop : ''}.` : 'Rang. They’ll see it when the list is open: alerts aren’t on over there yet.';
+    text = (await r.json()).sent ? `Ding ding! Rang ${them()}${shop ? ' about ' + shop : ''}.` : `Rang. ${called[other()] || 'The other phone'} will see it when the list is open there. Alerts aren’t on over there yet.`;
   } catch { /* said below */ }
   toast(text); setTimeout(() => { if (ringing === bell) ringing = null; }, 4000);
 }
@@ -650,7 +653,7 @@ $('bell-yes').onclick = async () => {
   if (!CAN) { remember('groceries-bell-asked', 'told'); $('bell-box').close(); return ring(); }
   const allowed = await Notification.requestPermission().catch(() => 'denied'); $('bell-box').close();
   if (allowed !== 'granted') return toast('Alerts are off for this page. You can allow them in the browser’s settings.');
-  try { await enlist(); toast('Alerts are on. Tap the bell again to ring the other phone.'); } catch { toast('That didn’t work just now. It’ll try again next time the list opens.'); }
+  try { await enlist(); toast(`Alerts are on. Tap the bell again to ring ${them()}.`); } catch { toast('That didn’t work just now. It’ll try again next time the list opens.'); }
 };
 $('bell-no').onclick = () => { remember('groceries-bell-asked', 'no'); $('bell-box').close(); ring(); };
 // The other phone rang.
@@ -702,7 +705,7 @@ function send() {
   const go = sms(message()); mine().forEach(i => { told[i.norm] = 1; }); keepTold(); tell(); location.href = go;
 }
 // Each phone asks for the other one's number and keeps it to itself. Picking a face again clears it, which is also how to correct a wrong one.
-function askNumber() { $('num-in').value = ''; $('num-face').replaceChildren(face(other())); $('num').showModal(); }
+function askNumber() { $('num-in').value = ''; $('num-face').replaceChildren(face(other())); $('num-t').textContent = called[other()] ? `What’s ${them()}’s number?` : 'What’s their number?'; $('num').showModal(); }
 function saveNumber(n) { number = n; try { localStorage.setItem('groceries-number', n); } catch { /* storage off */ } }
 function setNumber(n) {
   saveNumber(n); $('num').close(); send();
@@ -817,7 +820,7 @@ async function finish(s) {
 }
 const CLEARED = 'Cart cleared';
 /* ---- the ride home: what was bought flies into the car and off it goes. Over the list, which is already saved; one tap closes it. ---- */
-let trip = null; const SEND = 'Send to the other phone';
+let trip = null; const SEND = () => `Send to ${them()}`;
 async function painted(html) { // a grocery's own drawing, or a face, on a small canvas
   const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 128;
   if (html.startsWith('<svg')) {
@@ -846,7 +849,8 @@ function rideHome(s, names) { // on the phone that did the shopping
   const on = goingTo(items, me).find(n => n !== s && inOrder(items, n).length);
   $('ride').classList.remove('watch'); $('ride-t').textContent = doneAt(s);
   $('ride-say').value = on ? `Next stop: ${on}!` : 'All done, on my way home!';
-  $('ride-send').textContent = SEND; $('ride-send').disabled = false; $('ride-note').textContent = 'This ride plays on the other phone too.';
+  $('ride-send').textContent = SEND(); $('ride-send').disabled = false; $('ride-say').setAttribute('aria-label', `Message for ${them()}`);
+  $('ride-note').textContent = called[other()] ? `${them()} can watch this ride too.` : 'This ride plays on the other phone too.';
   scene(s, names, me);
 }
 let wantRide = FROM.has('ride'); // from a text or an alert
@@ -869,10 +873,10 @@ $('ride-form').onsubmit = async e => {
   $('ride-say').blur(); go.disabled = true; note.textContent = 'Sending…';
   try {
     await flush(); const r = await fetch(API, { method: 'POST', body: JSON.stringify({ ring: 1, who: me, say }), signal: AbortSignal.timeout(15000) }); if (!r.ok) throw new Error(r.status);
-    const d = await r.json(); note.textContent = d.sent || d.soon ? 'Sent to the other phone.' : 'It shows there when the list is open. Alerts aren’t on over there yet, so a text is quicker.'; go.textContent = 'Sent'; trip?.honk();
+    const d = await r.json(); note.textContent = d.sent || d.soon ? `Sent to ${them()}.` : (called[other()] ? `${them()} will see it when the list is open.` : 'It shows there when the list is open.') + ' Alerts aren’t on over there yet, so a text is quicker.'; go.textContent = 'Sent'; trip?.honk();
   } catch { note.textContent = 'No connection. Try again, or text it instead.'; go.disabled = false; }
 };
-$('ride-say').oninput = () => { $('ride-send').disabled = false; $('ride-send').textContent = SEND; };
+$('ride-say').oninput = () => { $('ride-send').disabled = false; $('ride-send').textContent = SEND(); };
 $('store').append(...Object.keys(STORES).map(s => new Option(s || 'Any store', s)));
 $('store').onchange = e => act([{ op: 'store', name: e.target.value }]);
 $('shop-add').onchange = e => {
@@ -1088,7 +1092,7 @@ async function sync() {
       const d = await r.json(); ok = true;
       const was = bad; bad = '';
       if (d.items || was) {
-        if (d.items) { server = d.items; store = d.store; orders = d.orders || {}; bell = d.bell || null; more = d.more || []; going = d.going || {}; rev = d.rev; queue = queue.slice(sent.length); work(); save(); }
+        if (d.items) { server = d.items; store = d.store; orders = d.orders || {}; bell = d.bell || null; more = d.more || []; going = d.going || {}; called = d.names || {}; rev = d.rev; queue = queue.slice(sent.length); work(); save(); }
         if (!pinch && !document.querySelector('[data-going]')) draw();
       }
     }
@@ -1099,7 +1103,7 @@ async function sync() {
 }
 // An app left open for days would never get an update. So when it's looked at again, it asks for the page, and if there's a newer one
 // it opens that: only when nothing is being typed, held or waiting to be sent, and once for each version.
-const BUILD = 'ad939157'; // the page's own fingerprint, from scripts/bust_cache.py
+const BUILD = 'f8296057'; // the page's own fingerprint, from scripts/bust_cache.py
 let looked = Date.now();
 async function renew() {
   if (document.hidden || Date.now() - looked < 60000) return; looked = Date.now();
@@ -1119,7 +1123,7 @@ else {
   addEventListener('online', sync); addEventListener('pageshow', sync);
   // The same phone may have the list open twice; keep the other copy's unsent changes.
   addEventListener('storage', e => { if (e.key === STORE && !busy) { load(); work(); draw(); } });
-  navigator.serviceWorker?.register('/assets/groceries/sw.js?v=308deac1', { scope: '/groceries' }).then(async () => {
+  navigator.serviceWorker?.register('/assets/groceries/sw.js?v=15f82925', { scope: '/groceries' }).then(async () => {
     (await caches.open('groceries-2')).put('/groceries-api', new Response(API)); // so an alert can say what's new
     if (CAN && Notification.permission === 'granted' && me) await enlist();
   }).catch(() => {});

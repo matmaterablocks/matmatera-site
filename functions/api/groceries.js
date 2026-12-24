@@ -3,7 +3,8 @@
 // Tables:
 //   lists (key TEXT PRIMARY KEY, rev INTEGER NOT NULL DEFAULT 0, store TEXT NOT NULL DEFAULT '',
 //          orders TEXT NOT NULL DEFAULT '{}', bell TEXT NOT NULL DEFAULT '', more TEXT NOT NULL DEFAULT '[]',
-//          going TEXT NOT NULL DEFAULT '{}')
+//          going TEXT NOT NULL DEFAULT '{}', names TEXT NOT NULL DEFAULT '{}')
+//          names: JSON, what each face is called { face: name }. Only here, never in the repo.
 //          orders: JSON, each store's learned order of items. bell: JSON, the last ring, see news in ops.js, and the last ride home. more: JSON, other stores open beside `store`. going: JSON, who's going to which store { face: { store, also, at } }
 //   alerts (endpoint TEXT PRIMARY KEY, list, who, made)  phones that want an alert when the bell rings
 //   sender (id = 1, pair)  the key pair that signs those alerts. Made here on first use; it never leaves the database.
@@ -64,9 +65,9 @@ export async function onRequest({ request, env }) {
   const url = new URL(request.url), db = env.GROCERIES, key = url.searchParams.get('k') || '';
   const answer = (results, list) => {
     const items = gather(results, list), base = { rev: list.rev, store: list.store };
-    return reply(url.searchParams.get('view') === 'widget' ? { ...base, store: items.more.length ? '' : list.store, items: forWidget(items) } : { ...base, more: items.more, going: items.going, orders: items.orders, bell: parsed(list.bell), items: results });
+    return reply(url.searchParams.get('view') === 'widget' ? { ...base, store: items.more.length ? '' : list.store, items: forWidget(items) } : { ...base, more: items.more, going: items.going, names: parsed(list.names) || {}, orders: items.orders, bell: parsed(list.bell), items: results });
   };
-  const list = key && await db.prepare('SELECT rev, store, orders, bell, more, going FROM lists WHERE key = ?').bind(key).first();
+  const list = key && await db.prepare('SELECT rev, store, orders, bell, more, going, names FROM lists WHERE key = ?').bind(key).first();
   if (!list) return reply({ error: 'no such list' }, 404);
 
   if (request.method === 'GET') {
@@ -82,7 +83,7 @@ export async function onRequest({ request, env }) {
     if (url.searchParams.has('sender')) return reply({ key: (await sender(db)).open });
     if (url.searchParams.get('view') === 'bell') { // asked by a phone that just got an alert
       const bell = parsed(list.bell), { results } = await db.prepare(ITEMS).bind(key).all();
-      return reply({ bell, say: bell?.say || '', ride: bell?.say && bell.ride ? 1 : 0, shops: bell?.shops || [], names: bell && !bell.say ? news(gather(results, list), bell).map(i => i.name) : [] });
+      return reply({ bell, from: parsed(list.names)?.[bell?.who] || '', say: bell?.say || '', ride: bell?.say && bell.ride ? 1 : 0, shops: bell?.shops || [], names: bell && !bell.say ? news(gather(results, list), bell).map(i => i.name) : [] });
     }
     // Phones ask every few seconds, so an unchanged list answers without reading the items.
     if (url.searchParams.get('since') === String(list.rev)) return reply({ rev: list.rev });
@@ -128,6 +129,6 @@ export async function onRequest({ request, env }) {
   const heads = items.going === going ? null : JSON.stringify(items.going);
   const rides = items.ride ? JSON.stringify({ at: 0, who: '', ...parsed(list.bell), ride: items.ride }) : null; // rings nothing: the bell's time stays
   if (work.length || store !== null || placed || others || heads || rides) work.push(db.prepare('UPDATE lists SET rev = rev + 1, store = COALESCE(?, store), orders = COALESCE(?, orders), more = COALESCE(?, more), going = COALESCE(?, going), bell = COALESCE(?, bell) WHERE key = ?').bind(store, placed, others, heads, rides, key));
-  const out = await db.batch([...work, db.prepare('SELECT rev, store, orders, bell, more, going FROM lists WHERE key = ?').bind(key), db.prepare(ITEMS).bind(key)]);
+  const out = await db.batch([...work, db.prepare('SELECT rev, store, orders, bell, more, going, names FROM lists WHERE key = ?').bind(key), db.prepare(ITEMS).bind(key)]);
   return answer(out.at(-1).results, out.at(-2).results[0]);
 }
