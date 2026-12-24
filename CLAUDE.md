@@ -103,7 +103,7 @@ Mat is a painter and a principal interaction designer. He's not a developer, and
 - `wrangler.toml` is now the source of truth for the Cloudflare project's settings; the dashboard can't edit the same ones.
 - The look is a small storefront: an awning in a colour picked for each store (Lee's, Market Basket, Trader Joe's, Whole Foods, Stop & Shop), a paper receipt, a cart that fills up. The site's house rules (no rounded corners and so on) don't apply here: Mat asked for fun and whimsical, done professionally.
 - Mat's Android home-screen widget "Grocery list" is a private Claude artifact (slug `3f3b6486-c222-4aea-a1a8-7e85840c4f1d`), changed with the android-widget-builder skill. It reads and ticks the list through the same function, with `&view=widget`; keep that reply's shape. Its code holds the private link, so never copy it into this repo. If the link's code changes, change it there too.
-- Pinching never zooms the page: it resizes the list's text, boxes and icons (80% to 150%), as in a messaging app, and each phone remembers its own size. The full-screen button turns into Exit and shows only where the browser allows it (Android, not iPhone).
+- Pinching never zooms the page: it resizes the list's text, boxes and icons (80% to 150%), as in a messaging app, and each phone remembers its own size. No full-screen button: Mat tried one on 2026-12-24 and took it out.
 - It has to keep working with no signal in the store: ticks are saved on the phone and sent later. Test that after any change.
 
 ## Parked work
