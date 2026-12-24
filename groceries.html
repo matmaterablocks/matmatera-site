@@ -70,6 +70,8 @@ form.add { display: flex; height: 58px; background: var(--paper); border-radius:
 h2 { font-size: calc(21 * var(--u)); font-weight: 600; }
 .head { display: flex; justify-content: space-between; align-items: center; gap: calc(16 * var(--u)); min-height: calc(60 * var(--u)); padding-right: calc(10 * var(--u)); }
 .head .solid { min-height: calc(44 * var(--v)); padding: 0 calc(14 * var(--v)); font-size: calc(17 * var(--v)); white-space: nowrap; flex: none; }
+.fold { width: 100%; font-size: calc(19 * var(--v)); font-weight: 600; } .fold .grey { font-weight: 400; margin-left: .2em; } .fold svg { flex: none; width: calc(20 * var(--v)); height: calc(20 * var(--v)); transition: rotate .2s; } .fold[aria-expanded=true] svg { rotate: 180deg; }
+.paper:has(.fold[aria-expanded=false]) { padding-bottom: 12px; }
 .head h2 { font-size: calc(19 * var(--v)); white-space: nowrap; }
 li { display: flex; border-top: 2px dotted var(--rule); }
 #need li:first-child { border-top: 0; }
@@ -104,6 +106,7 @@ li { display: flex; border-top: 2px dotted var(--rule); }
 .link { text-decoration: underline; text-underline-offset: .2em; min-height: 48px; }
 .grey { color: var(--grey); font-size: 1.0625rem; }
 .out .name { color: var(--grey); font-weight: 500; } .out .pic { filter: grayscale(1); opacity: .6; }
+.back { flex: none; margin-left: auto; font-size: calc(17 * var(--v)); text-decoration: underline; text-underline-offset: .2em; white-space: nowrap; }
 .head .link { flex: none; font-size: calc(17 * var(--v)); } #num { text-align: center; } #num label { text-align: left; } #num-face .face { width: 84px; height: 84px; margin: 0 auto 10px; }
 .second { display: block; width: 100%; min-height: 48px; margin-top: 10px; border: 2px solid var(--go); border-radius: 14px; color: var(--go); font-weight: 600; text-align: center; }
 .fly { position: fixed; z-index: 5; font-size: 2.25rem; line-height: 1; pointer-events: none; }
@@ -160,8 +163,8 @@ dialog .solid { width: 100%; margin-top: 4px; }
       <ul id="cart"></ul>
     </section>
     <section class="paper" id="past-box" hidden>
-      <div class="head"><h2>Bought before</h2></div>
-      <ul id="past"></ul>
+      <h2><button class="head fold" id="past-fold" aria-expanded="false" aria-controls="past"><span>Bought before <span class="grey" id="past-n"></span></span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M3 5.5l5 5 5-5"/></svg></button></h2>
+      <ul id="past" hidden></ul>
       <button class="link" id="all" hidden></button>
     </section>
   </main>
@@ -195,7 +198,7 @@ const FEW = 12, STORES = { // strong, pale and night colours; our own picks, not
   'Lee’s': ['#0f6b7c', '#bfe3ea', '#0c2a31'], 'Market Basket': ['#c02f2b', '#fbcfc7', '#371513'], 'Trader Joe’s': ['#b04a08', '#ffd8ab', '#351a08'],
   'Whole Foods': ['#2f6d2b', '#cfe6b8', '#15290f'], 'Stop & Shop': ['#6a3f98', '#dfd0f3', '#231533'], '': ['#8f5300', '#ffe28c', '#2f2006'],
 };
-let server = [], store = '', orders = {}, rev = -1, queue = [], items = new Map(), showAll = false, fresh = new Set(), editing = null, undoOps = null, undoTimer, bad = '', drag = null;
+let server = [], store = '', orders = {}, rev = -1, queue = [], items = new Map(), showAll = false, pastOpen = false, fresh = new Set(), editing = null, undoOps = null, undoTimer, bad = '', drag = null;
 let doubt = null; // { from, to }: a spelling to ask about, shown under the Add box
 const glow = new Map(); // just added, lit up for a moment so you see where it went
 
@@ -236,18 +239,19 @@ function row(it) {
   const li = el('li', it.state === 'cart' ? 'done' : it.state === 'out' ? 'out' : ''); li.dataset.norm = it.norm;
   const lit = Date.now() - glow.get(it.norm);
   if (lit < 2200 && it.state === 'need') { li.classList.add('new'); li.style.animationDelay = -lit + 'ms'; } // keeps going through a redraw
-  const tap = el('button', 'tap'), past = it.state === 'past';
-  const mark = el('span', past ? 'plus' : 'box'); mark.innerHTML = past ? PLUS : CHECK;
+  const tap = el('button', 'tap'), past = it.state === 'past', out = it.state === 'out';
+  const mark = el('span', past || out ? 'plus' : 'box'); mark.innerHTML = past || out ? PLUS : CHECK;
   const words = el('span'); words.append(el('span', 'name', it.name));
   const shown = picture(it.name) && el('span', 'pic' + (fresh.has(it.norm) ? ' pop' : ''));
   if (shown) { shown.append(sticker(it.name)); words.append(' ', shown); }
   if (it.note) words.append(el('span', 'note', it.note));
-  tap.append(mark, words); if (!past && FACES[it.who]) tap.append(face(it.who));
-  if (past) tap.setAttribute('aria-label', 'Add ' + it.name); else { tap.setAttribute('role', 'checkbox'); tap.setAttribute('aria-checked', it.state === 'cart'); }
+  tap.append(mark, words); if (out) tap.append(el('span', 'back', 'Put back')); else if (!past && FACES[it.who]) tap.append(face(it.who));
+  if (past || out) tap.setAttribute('aria-label', (out ? 'Put back on the list: ' : 'Add ') + it.name); else { tap.setAttribute('role', 'checkbox'); tap.setAttribute('aria-checked', it.state === 'cart'); }
   tap.onclick = () => {
     if (li.dataset.going) return;
+    if (out) return putBack(it);
     if (past) glow.set(it.norm, Date.now());
-    if (it.state === 'past' || it.state === 'cart') return act([{ op: 'need', name: it.name, keep: it.state === 'cart' }]);
+    if (it.state !== 'need') return act([{ op: 'need', name: it.name, keep: it.state === 'cart' }]);
     // show the tick for a moment before the row moves down to the cart
     li.dataset.going = 1; li.classList.add('done');
     toss(shown || mark, it.name);
@@ -310,7 +314,8 @@ function draw() {
   $('out').replaceChildren(...out.map(row)); $('out-box').hidden = !out.length; tell();
   $('cart').replaceChildren(...cart.map(row)); $('cart-box').hidden = !cart.length;
   $('past').replaceChildren(...past.slice(0, showAll ? undefined : FEW).map(row)); $('past-box').hidden = !past.length;
-  $('all').hidden = past.length <= FEW; $('all').textContent = showAll ? 'Show fewer' : `Show all ${past.length}`;
+  $('past').hidden = !pastOpen; $('past-n').textContent = past.length; $('past-fold').setAttribute('aria-expanded', pastOpen);
+  $('all').hidden = !pastOpen || past.length <= FEW; $('all').textContent = showAll ? 'Show fewer' : `Show all ${past.length}`;
   $('say').hidden = !bad; $('say').textContent = bad;
   fresh.clear();
   match();
@@ -399,9 +404,13 @@ $('num-skip').onclick = () => setNumber('-');
 $('num').onclick = e => { if (e.target === $('num')) $('num').close(); };
 $('tell-go').onclick = $('out-text').onclick = send;
 $('tell-no').onclick = () => { mine().forEach(i => { told[i.norm] = 1; }); keepTold(); tell(); };
+// Turned up after all, or marked by mistake: back to its own spot on the list, lit up so you see where.
+function putBack({ name, norm: k }) {
+  delete told[k]; keepTold(); glow.set(k, Date.now()); act([{ op: 'need', name, keep: true }]); show(k);
+}
 $('e-out').onclick = () => {
   const { name, norm: k, state } = editing; $('edit').close();
-  if (state === 'out') { delete told[k]; keepTold(); return act([{ op: 'need', name, keep: true }]); }
+  if (state === 'out') return putBack(editing);
   for (const n of Object.keys(told)) if (items.get(n)?.state !== 'out') delete told[n]; // from earlier trips
   told[k] = 0; keepTold(); act([{ op: 'out', name }]);
 };
@@ -431,6 +440,7 @@ $('what').addEventListener('paste', e => { // a list copied from somewhere else:
   const s = e.clipboardData?.getData('text') || '';
   if (/\n/.test(s.trim())) { e.preventDefault(); add($('what').value + s); }
 });
+$('past-fold').onclick = () => { pastOpen = !pastOpen; draw(); }; // starts folded every time the list is opened
 $('all').onclick = () => { showAll = !showAll; draw(); };
 // Our own question box. The big button is the safe answer; so is tapping outside it. Resolves true only for the other one.
 function ask(title, { list = [], text = '', no, yes }) {
