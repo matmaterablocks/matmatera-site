@@ -19,7 +19,7 @@ for page in sorted(root.glob('*.html')):
     lm = hashlib.sha256(b''.join(f.read_bytes() for f in sorted((root / 'assets/light-maker').glob('*.js')))).hexdigest()[:8]
     t = re.sub(r"(FILES='assets/light-maker/',V='\?v=)[0-9a-f]+", rf'\g<1>{lm}', t)
     # the grocery list: each of its scripts
-    for f in ('ops', 'emoji', 'art', 'spell', 'sw'):
+    for f in ('ops', 'emoji', 'art', 'spell', 'fun', 'sw'):
         v = hashlib.sha256((root / f'assets/groceries/{f}.js').read_bytes()).hexdigest()[:8]
         t = re.sub(rf'(assets/groceries/{f}\.js\?v=)[0-9a-f]+', rf'\g<1>{v}', t)
     if t != s:

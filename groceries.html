@@ -78,7 +78,7 @@ form.add { display: flex; height: 58px; background: var(--paper); border-radius:
 .add input { flex: 1; min-width: 0; padding: 0 10px 0 15px; background: none; border: 0; outline: 0; -webkit-appearance: none; appearance: none; }
 ::placeholder { color: var(--grey); opacity: 1; }
 .solid { background: var(--go); color: var(--go-ink); font-weight: 600; min-height: 48px; padding: 0 22px; border-radius: 14px; text-align: center; }
-.solid:active { transform: scale(.96); }
+
 .me { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -6px 4px -6px -4px; } .me .face { width: 36px; height: 36px; background: light-dark(#fff, var(--f)); }
 .match { position: absolute; left: 0; right: 0; margin-top: 6px; padding: 6px; background: var(--paper); border-radius: 18px; box-shadow: 0 6px 24px rgb(0 0 0 / .25); }
 .match button { display: flex; justify-content: space-between; gap: 16px; align-items: center; width: 100%; min-height: 50px; padding: 6px 12px; border-radius: 12px; }
@@ -142,7 +142,7 @@ li { display: flex; border-top: 2px dotted var(--rule); }
 .nobody { display: block; border: 2px dashed var(--go); border-radius: 50%; } .nobody svg { display: block; width: 100%; height: 100%; color: var(--go); }
 .shop-head .trolley { margin-left: auto; } .shop-head.slid { position: relative; z-index: 1; background: var(--ground); } .shop-head.slid.back { transition: transform .18s ease-out; }
 .shop-head .trolley { zoom: .66; }
-.mine { display: none; align-items: center; justify-content: center; gap: 9px; margin-top: 4px; color: inherit; } .many .mine { display: flex; } .mine .face { width: 30px; height: 30px; background: light-dark(#fff, var(--f)); }
+.mine, .whose { align-items: center; justify-content: center; gap: 9px; } .mine { display: flex; flex-wrap: wrap; gap: 0 22px; margin-top: 4px; color: inherit; } .whose { display: none; } .many .whose { display: flex; } .mine .face { width: 30px; height: 30px; background: light-dark(#fff, var(--f)); }
 /* a store's own sheet */
 #shop-box h2 { font-size: 1.625rem; line-height: 1.2; text-align: center; } #shop-box .pick { margin: 16px 0 14px; } #shop-box .pick .face { width: 84px; height: 84px; background: light-dark(#fff, var(--f)); }
 #shop-box .pick button { gap: 8px; border: 3px solid #0000; font-weight: 600; } #shop-box .pick [aria-pressed=true] { border-color: var(--go); } #shop-box .pick [aria-pressed=false] { font-weight: 400; color: var(--grey); } #shop-box .pick [aria-pressed=false] .face { filter: grayscale(1); opacity: .5; }
@@ -161,7 +161,7 @@ li { display: flex; border-top: 2px dotted var(--rule); }
 .under { position: absolute; display: flex; align-items: center; justify-content: flex-end; padding: 0 9px; border-radius: 10px; background: var(--ground); color: var(--ink); font-size: .9375rem; font-weight: 600; transition: background .15s, color .15s; } .under.right { justify-content: flex-start; } .under.far { background: var(--go); color: var(--go-ink); }
 .shop li.slid { position: relative; z-index: 1; background: var(--paper); border-color: #0000; } .shop li.slid.back { transition: transform .18s ease-out; } .shop ul:has(.under) { position: relative; overflow-x: clip; }
 .to { flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; align-content: center; gap: 6px; max-width: 62%; padding: 6px 0 6px 10px; } .to button { min-width: 46px; min-height: 42px; padding: 0 11px; border-radius: 12px; background: var(--go); color: var(--go-ink); font-size: 1rem; font-weight: 600; text-align: center; }
-.to button:active { transform: scale(.94); } #past .tap.plain { cursor: default; }
+#past .tap.plain { cursor: default; }
 /* over another store, a tag on the row names it, as the row covers the band */
 .ghost[data-to]::before { content: 'To ' attr(data-to); position: absolute; left: 8px; bottom: calc(100% - 1px); padding: 4px 12px; border-radius: 10px 10px 0 0; background: var(--to); color: #fff; font-weight: 600; }
 
@@ -172,10 +172,21 @@ li { display: flex; border-top: 2px dotted var(--rule); }
 .many .sorting .held { opacity: 0; } .shop.over { box-shadow: 0 0 0 4px var(--go); }
 .need li.above { box-shadow: 0 -4px 0 var(--go); } .need li.below { box-shadow: 0 4px 0 var(--go); }
 .out .name { color: var(--grey); font-weight: 500; } .out .pic { filter: grayscale(1); opacity: .6; }
+/* the letters at the side of Bought before: there while it scrolls, slide along them to jump */
+#letters { position: fixed; z-index: 3; right: calc(3px + env(safe-area-inset-right)); width: 34px; padding: 6px 0; display: flex; flex-direction: column; border-radius: 17px; background: var(--go); color: var(--go-ink); box-shadow: 0 2px 10px #0003; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: pointer; opacity: 0; translate: 46px; visibility: hidden; transition: opacity .2s, translate .25s cubic-bezier(.3, 1.4, .5, 1), visibility 0s .25s; }
+#letters.on { opacity: 1; translate: 0; visibility: visible; transition-delay: 0s; }
+#letters i { flex: 1 1 0; min-height: 0; display: grid; place-items: center; font-style: normal; font-weight: 600; line-height: 1; } #letters i.at { font-weight: 700; scale: 1.35; }
+#letters b { position: absolute; right: 50px; width: 74px; height: 74px; margin-top: -37px; display: grid; place-items: center; border-radius: 50% 50% 6px 50%; rotate: -45deg; background: var(--go); color: var(--go-ink); font-size: 2.5rem; font-weight: 700; pointer-events: none; } #letters b span { rotate: 45deg; }
+@media (prefers-reduced-motion: reduce) { #letters { transition: none; } }
 .letter { padding: calc(12 * var(--u)) 0 calc(4 * var(--u)); color: var(--go); font-size: calc(17 * var(--u)); font-weight: 600; } .letter + li { border-top: 0; }
 .back { flex: none; margin-left: auto; font-size: calc(17 * var(--v)); text-decoration: underline; text-underline-offset: .2em; white-space: nowrap; }
 .head .link { flex: none; font-size: calc(17 * var(--v)); } #num { text-align: center; } #num label { text-align: left; } #num-face .face { width: 84px; height: 84px; margin: 0 auto 10px; }
 .second { display: block; width: 100%; min-height: 48px; margin-top: 10px; border: 2px solid var(--go); border-radius: 14px; color: var(--go); font-weight: 600; text-align: center; }
+.bit { position: fixed; z-index: 5; pointer-events: none; } .bit.word { font-style: normal; font-size: 2.25rem; font-weight: 700; white-space: nowrap; -webkit-text-stroke: 7px var(--paper); paint-order: stroke fill; }
+/* everything you press gives a little */
+.solid, .star, .bell, .heads, .more, #shop-plus, .to button { transition: scale .25s cubic-bezier(.3, 2.2, .5, 1); } .solid:active, .to button:active { scale: .92; } .star:active, .bell:active, .heads:active, .more:active { scale: .8; }
+.tap .pic, .tap .box { transition: scale .25s cubic-bezier(.3, 2.2, .5, 1); } .tap:active .pic, .tap:active .box { scale: .84; }
+@media (prefers-reduced-motion: reduce) { .solid, .star, .bell, .heads, .more, #shop-plus, .to button, .tap .pic, .tap .box { transition: none; } }
 .fly { position: fixed; z-index: 5; font-size: 2.25rem; line-height: 1; pointer-events: none; }
 #undo, #tell { position: fixed; z-index: 3; left: 14px; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); max-width: 36rem; margin: 0 auto; padding: 4px 18px; border-radius: 18px; background: var(--ink); color: var(--paper); box-shadow: 0 6px 24px rgb(0 0 0 / .3); }
 #undo div, #tell div { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
@@ -222,9 +233,10 @@ dialog .solid { width: 100%; margin-top: 4px; }
       <h2><button class="head fold" id="past-fold" aria-expanded="false" aria-controls="past"><span>Bought before <span class="grey" id="past-n"></span></span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M3 5.5l5 5 5-5"/></svg></button></h2>
       <ul id="past" hidden></ul>
     </section>
-    <p class="mine grey">This phone is <span id="me-face"></span><button class="link" id="me-too">Change</button></p>
+    <p class="mine grey"><span class="whose">This phone is <span id="me-face"></span><button class="link" id="me-too">Change</button></span><button class="link" id="sounds"></button></p>
   </main>
 </div>
+<div id="letters" aria-hidden="true"></div>
 <div id="undo" hidden><div><span id="undo-text" role="status"></span><button class="link" id="undo-go">Undo</button></div></div>
 <div id="tell" hidden><div><span id="tell-text" role="status"></span><button class="link" id="tell-no">Not now</button><button class="solid" id="tell-go"></button></div></div>
 <dialog id="bell-box" aria-labelledby="bell-t"><div id="bell-pic"></div><h2 id="bell-t">Should this phone ring too?</h2><p id="bell-p"></p><button class="solid" id="bell-yes">Yes, alert me</button><button class="link" id="bell-no">No thanks</button></dialog>
@@ -251,6 +263,7 @@ dialog .solid { width: 100%; margin-top: 4px; }
 import { goingTo, seenBy, apply, inOrder, news, norm, open, shopOf, short, tidy } from '/assets/groceries/ops.js?v=665a84f0';
 import { drawing } from '/assets/groceries/art.js?v=be9f4b55';
 import { capitals, suggestion, teach } from '/assets/groceries/spell.js?v=99fe9e86';
+import { back, burst, fanfare, land, look, plop, settle, setup, squish, swoosh, thud, tick, touch, twinkle, whirl } from '/assets/groceries/fun.js?v=5980f7fd';
 import { drawn, picture, words } from '/assets/groceries/emoji.js?v=d2f15b21';
 const $ = id => document.getElementById(id), API = '/api/groceries?k=' + encodeURIComponent(KEY), STORE = 'groceries-' + KEY;
 const STORES = { // strong, pale and night colours (night: rich enough to stand out from the near-black page and the dark paper); our own picks, not the stores' branding
@@ -339,6 +352,7 @@ function toShops(go) {
   box.append(...view().map(s => { const b = paint(el('button', '', short(s)), s); b.type = 'button'; b.onclick = () => go(s); b.onmousedown = e => e.preventDefault(); return b; }));
   return box;
 }
+const rowOf = k => [...document.querySelectorAll('.need li')].find(l => l.dataset.norm === k), tint = s => (STORES[s] || STORES[''])[matchMedia('(prefers-color-scheme: dark)').matches ? 1 : 0];
 function row(it) {
   const li = el('li', it.state === 'cart' ? 'done' : it.state === 'out' ? 'out' : ''); li.dataset.norm = it.norm;
   const lit = Date.now() - glow.get(it.norm);
@@ -353,12 +367,13 @@ function row(it) {
   if (pick) { /* its buttons say it */ } else if (past || out) tap.setAttribute('aria-label', (out ? 'Put back on the list: ' : 'Add ') + it.name); else { tap.setAttribute('role', 'checkbox'); tap.setAttribute('aria-checked', it.state === 'cart'); }
   if (!pick) tap.onclick = () => {
     if (li.dataset.going) return;
-    if (out) return putBack(it);
+    if (out) { plop(); return putBack(it); }
     if (past) glow.set(it.norm, Date.now());
+    if (it.state !== 'need') past ? plop() : back();
     if (it.state !== 'need') return act([{ op: 'need', name: it.name, keep: it.state === 'cart' }]);
     // show the tick for a moment before the row moves down to the cart
     li.dataset.going = 1; li.classList.add('done');
-    toss(shown || mark, it.name, shopOf(items, it));
+    tick(mark, tint(shopOf(items, it))); toss(shown || mark, it.name, shopOf(items, it));
     setTimeout(() => {
       act([{ op: 'cart', name: it.name }]);
       const s = shopOf(items, it); if (!inOrder(items, s).length) setTimeout(party, 500, s);
@@ -367,13 +382,16 @@ function row(it) {
   const more = el('button', 'more'); more.innerHTML = DOTS; more.setAttribute('aria-label', 'Edit ' + it.name); more.onclick = () => openEdit(it);
   li.append(tap);
   if (pick) {
-    const to = toShops(s => { glow.set(it.norm, Date.now()); act([{ op: 'need', name: it.name, shop: shopTag(s) }]); bump(it.norm); });
+    const to = toShops(s => { glow.set(it.norm, Date.now()); act([{ op: 'need', name: it.name, shop: shopTag(s) }]); bump(it.norm); plop(); });
     [...to.children].forEach((b, n) => b.setAttribute('aria-label', `Add ${it.name} to ${label(view()[n])}`)); li.append(to);
   }
   if (it.star && !past) li.classList.add('starred');
   if (it.state === 'need') {
     const star = el('button', 'star'); star.innerHTML = STAR; star.setAttribute('aria-pressed', !!it.star); star.setAttribute('aria-label', 'Don’t forget ' + it.name);
-    star.onclick = () => act([{ op: 'star', name: it.name, on: !it.star }]); li.append(star);
+    star.onclick = () => {
+      act([{ op: 'star', name: it.name, on: !it.star }]); if (it.star) return back();
+      const now = rowOf(it.norm)?.querySelector('.star svg'); twinkle(); if (now) { burst(now, '#ffb627', { count: 9, far: 34 }); whirl(now); }
+    }; li.append(star);
   }
   li.append(more); return li;
 }
@@ -390,12 +408,13 @@ function toss(from, name, s) {
     { transform: `translate(${dx * .55}px, ${up}px) scale(1.35) rotate(140deg)`, offset: .55, easing: 'cubic-bezier(.5,0,.9,.5)' },
     { transform: `translate(${dx}px, ${dy}px) scale(.45) rotate(330deg)` },
   ], { duration: 720 }).finished.then(() => {
+    land();
     cart.animate([{ transform: 'none' }, { transform: 'rotate(-14deg) scale(1.15)' }, { transform: 'rotate(9deg)' }, { transform: 'none' }], 380);
   }, () => {}).finally(() => f.remove());
 }
 // The last thing on the list went in: a shower of the groceries.
 function party(s) {
-  if (STILL.matches || !document.body.animate) return;
+  fanfare(); if (STILL.matches || !document.body.animate) return;
   const pics = inShop(s, 'cart').map(i => i.name); if (!pics.length) return;
   for (let n = 0; n < 18; n++) {
     const f = el('span', 'fly'); f.append(sticker(pics[n % pics.length], '🛍️')); f.style.left = 3 + Math.random() * 86 + '%'; f.style.top = '-50px'; document.body.append(f);
@@ -462,6 +481,7 @@ function draw() {
   // when the stores change places, what's half typed stays with its store
   const typed = many ? boxes.filter(x => x.b).map(x => ({ s: x.b.store, v: x.what.value, last: x === cur, focus: document.activeElement === x.what })) : [];
   while (blocks.length > stores.length) { const b = blocks.pop(); b.root.remove(); boxes.splice(boxes.findIndex(x => x.b === b), 1); }
+  const lists = () => blocks.filter(b => !b.root.matches('.folded')).flatMap(b => [b.q('need'), b.q('cart')]), seen = look(lists()), whose = blocks.map(b => b.store).join('|');
   stores.forEach((s, n) => {
     const b = blocks[n] || addBlock(), need = left[n], got = inShop(s, 'cart'), out = inShop(s, 'out'), close = many && folded.has(s); b.store = s; paint(b.root, s);
     b.root.classList.toggle('folded', close);
@@ -478,6 +498,7 @@ function draw() {
   if (typed.some((t, n) => blocks[n] && blocks[n].store !== t.s)) for (const x of boxes) if (x.b) {
     const t = typed.find(t => t.s === x.b.store); x.what.value = t?.v || ''; if (t?.last) cur = x; if (t?.focus && document.activeElement !== x.what) x.what.focus(); // only if it moved: asking again brings back a keyboard that was put away
   }
+  if (whose === blocks.map(b => b.store).join('|')) settle(seen, lists()); // not when the stores change places
   if (sheet !== null) fillShop();
   tell(); fitTitle(); if (many) stick();
   let letter = ''; // A to Z, each letter with its own small heading
@@ -544,13 +565,16 @@ let sound = null;
 const wake = () => { try { sound ||= new (window.AudioContext || window.webkitAudioContext)(); if (sound.state !== 'running') sound.resume(); } catch { /* no sound */ } };
 addEventListener('pointerup', wake); addEventListener('keydown', wake); // phones allow sound only after a touch
 function chime(strikes = [0, .3]) {
-  if (sound?.state !== 'running') return;
+  if (sound?.state !== 'running' || recall('groceries-sounds') === 'off') return;
   for (const s of strikes) for (const [ratio, loud, long] of [[1, .3, 1.5], [2.01, .16, 1.1], [2.76, .12, .7], [5.4, .06, .3]]) {
     const o = sound.createOscillator(), g = sound.createGain(), t = sound.currentTime + s + .02;
     o.frequency.value = 1180 * ratio; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(loud, t + .004); g.gain.exponentialRampToValueAtTime(.0001, t + long);
     o.connect(g).connect(sound.destination); o.start(t); o.stop(t + long + .05);
   }
 }
+setup(() => sound, () => recall('groceries-sounds') !== 'off');
+const sayLoud = () => { const on = recall('groceries-sounds') !== 'off'; $('sounds').textContent = on ? 'Sounds on' : 'Sounds off'; $('sounds').setAttribute('aria-pressed', on); }; sayLoud();
+$('sounds').onclick = () => { remember('groceries-sounds', recall('groceries-sounds') === 'off' ? 'on' : 'off'); sayLoud(); twinkle(); };
 let ringing = null; // the bell that is ringing
 function toast(text) { // a line at the bottom, in the same bar as Undo
   clearTimeout(undoTimer); undoOps = null; $('undo-text').textContent = text; $('undo-go').hidden = true; $('undo').hidden = false; tell();
@@ -680,6 +704,7 @@ function add(text) {
   const moved = names.map(n => items.get(norm(n))).filter(i => i && i.state !== 'past' && shopOf(items, i) !== s), from = moved.map(i => [i.name, shopOf(items, i)]);
   if (moved.length) act([...ops, ...moved.map(i => ({ op: 'place', name: i.name, store: s }))], from.map(([name, store]) => ({ op: 'place', name, store })), `Moved ${and(from.map(f => f[0]))} here from ${and([...new Set(from.map(f => label(f[1])))])}`);
   else act(ops);
+  plop(); names.forEach(n => { const li = rowOf(norm(n)), pic = li?.querySelector('.pic'); if (!li || li.closest('.folded')) return; squish(li.querySelector('.tap')); if (pic) burst(pic, tint(s), { count: 8, far: 36 }); });
   cur.what.focus(); show(norm(names.at(-1))); wonder(names[0], slip);
 }
 // Went into a store that's folded here: its band blinks.
@@ -714,6 +739,32 @@ function addBox(root, b) {
     if (/\n/.test(s.trim())) { e.preventDefault(); cur = box; add(what.value + s); }
   });
 }
+// The letters at the side: they come while Bought before is what's on the screen and moving, and leave shortly after.
+let gone = 0, sliding = false, lastY = scrollY;
+const heads = () => [...document.querySelectorAll('#past .letter')], ceiling = () => Math.max(0, document.querySelector('.top').getBoundingClientRect().bottom);
+function letters() {
+  const bar = $('letters'), all = heads(), v = window.visualViewport, high = v ? v.height : innerHeight, r = $('past').getBoundingClientRect(), roof = ceiling();
+  if (!pastOpen || drag || slide || all.length < 4 || r.height < high || r.top > high * .6 || r.bottom < roof + 80) { if (!sliding) bar.classList.remove('on'); return; }
+  const names = all.map(h => h.textContent), low = ['undo'].map($).filter(e => e && !e.hidden).map(e => high - e.getBoundingClientRect().top), room = high - roof - 16 - Math.max(0, ...low), each = Math.min(25, (room - 12) / names.length);
+  if (bar.dataset.names !== names.join('')) { bar.dataset.names = names.join(''); bar.replaceChildren(...names.map(n => el('i', '', n))); }
+  bar.style.right = innerWidth > 700 ? Math.max(3, document.documentElement.clientWidth - $('past-box').getBoundingClientRect().right - 40) + 'px' : ''; bar.style.height = each * names.length + 12 + 'px'; bar.style.top = roof + 8 + (room - each * names.length - 12) / 2 + 'px'; const step = Math.ceil(13 / each); bar.style.fontSize = Math.min(15, each * step * .82) + 'px';
+  bar.querySelectorAll('i').forEach((i, n) => { i.style.color = n % step ? 'transparent' : ''; }); // little room: every other letter
+  if (!sliding) mark(all.findLastIndex(h => h.getBoundingClientRect().top < roof + 60));
+  bar.classList.add('on'); clearTimeout(gone); if (!sliding) gone = setTimeout(() => bar.classList.remove('on'), 1600);
+}
+const mark = n => [...$('letters').querySelectorAll('i')].forEach((i, k) => i.classList.toggle('at', k === n));
+addEventListener('scroll', () => { if (Math.abs(scrollY - lastY) < 3) return; lastY = scrollY; letters(); }, { passive: true });
+let atLetter = -1;
+function pickLetter(e) {
+  const bar = $('letters'), its = [...bar.querySelectorAll('i')], box = bar.getBoundingClientRect(), each = (box.height - 12) / its.length;
+  const n = Math.max(0, Math.min(its.length - 1, Math.floor((e.clientY - box.top - 6) / each))), h = heads()[n]; if (!h || n === atLetter) return;
+  atLetter = n; mark(n); touch(6);
+  let b = bar.querySelector('b'); if (!b) { b = el('b'); b.append(el('span')); bar.append(b); } b.firstChild.textContent = its[n].textContent; b.style.top = 6 + each * (n + .5) + 'px';
+  scrollTo({ top: scrollY + h.getBoundingClientRect().top - ceiling() - 4, behavior: 'instant' });
+}
+$('letters').onpointerdown = e => { if (e.button) return; e.preventDefault(); sliding = true; atLetter = -1; clearTimeout(gone); $('letters').setPointerCapture(e.pointerId); pickLetter(e); };
+$('letters').onpointermove = e => { if (sliding) pickLetter(e); };
+$('letters').onpointerup = $('letters').onpointercancel = () => { if (!sliding) return; sliding = false; $('letters').querySelector('b')?.remove(); letters(); };
 $('past-fold').onclick = () => { pastOpen = !pastOpen; draw(); }; // starts folded every time the list is opened
 // Our own question box. The big button is the safe answer; so is tapping outside it. Resolves true only for the other one.
 function ask(title, { list = [], text = '', no, yes }) {
@@ -851,7 +902,7 @@ function carry() {
 const unmark = () => { for (const c of ['over', 'above', 'below']) document.querySelectorAll('.' + c).forEach(e => e.classList.remove(c)); };
 function letGo(keep) {
   unhold(); if (!drag || drag.done) return;
-  drag.done = true; unmark();
+  drag.done = true; unmark(); if (keep && drag.over) thud();
   if (drag.past) {
     const { over, li, ghost, was } = drag, k = li.dataset.norm, name = items.get(k)?.name; drag = null; ghost.remove(); $('past').classList.remove('away');
     if (!keep || !over || !name) { scrollTo(0, was); return draw(); }
@@ -864,6 +915,7 @@ function letGo(keep) {
   }
   const { li, rows, from, high, need, home, ghost } = drag, to = keep ? drag.to : from, names = rows.map(l => items.get(l.dataset.norm)?.name);
   const gap = to > from ? high.slice(from + 1, to + 1).reduce((a, b) => a + b, 0) : -high.slice(to, from).reduce((a, b) => a + b, 0);
+  if (to !== from) thud();
   li.classList.add('drop'); li.style.transform = `translateY(${gap}px)`;
   if (ghost) { ghost.style.transition = 'top .16s'; ghost.style.top = drag.tops[from] + gap - scrollY + 'px'; }
   setTimeout(() => {
@@ -891,6 +943,7 @@ function startSlide(li, x, right) {
 function endSlide(keep) {
   if (slide.done) return; slide.done = true;
   const { li, under, far, right } = slide, go = keep && far, it = items.get(li.dataset.norm), b = blocks.find(b => b.q('shop-head') === li);
+  if (go && !b) swoosh(right);
   li.classList.add('back'); li.style.transform = go && !b ? `translateX(${(right ? 1 : -1) * (li.offsetWidth + 40)}px)` : '';
   setTimeout(() => {
     slide = null; under.remove(); li.classList.remove('slid', 'back'); if (go && b && isMany()) { draw(); return removeShop(b.store); }
