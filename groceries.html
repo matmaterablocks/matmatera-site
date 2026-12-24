@@ -74,6 +74,7 @@ h2 { font-size: calc(21 * var(--u)); font-weight: 600; }
 li { display: flex; border-top: 2px dotted var(--rule); }
 #need li:first-child { border-top: 0; }
 #need li { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.new { animation: new 2.2s both; } @keyframes new { 0%, 55% { background: var(--ground); box-shadow: 0 0 0 5px var(--ground); border-radius: 10px; } }
 .sorting li { transition: transform .18s; }
 .sorting .held { position: relative; z-index: 1; border-color: #0000; border-radius: 10px; background: var(--ground); box-shadow: 0 0 0 5px var(--ground), 0 8px 18px 5px rgb(0 0 0 / .28); transition: none; }
 .sorting .held.drop { transition: transform .16s; }
@@ -163,20 +164,21 @@ dialog .solid { width: 100%; margin-top: 4px; }
   </form>
 </dialog>
 <script type="module">
-import { apply, norm, tidy } from '/assets/groceries/ops.js?v=6488a93f';
+import { apply, inOrder, norm, tidy } from '/assets/groceries/ops.js?v=f1315e57';
 import { picture } from '/assets/groceries/emoji.js?v=21aa4c88';
 const $ = id => document.getElementById(id), API = '/api/groceries?k=' + encodeURIComponent(KEY), STORE = 'groceries-' + KEY;
 const FEW = 12, STORES = { // strong, pale and night colours; our own picks, not the stores' branding
   'Lee’s': ['#0f6b7c', '#bfe3ea', '#0c2a31'], 'Market Basket': ['#c02f2b', '#fbcfc7', '#371513'], 'Trader Joe’s': ['#b04a08', '#ffd8ab', '#351a08'],
   'Whole Foods': ['#2f6d2b', '#cfe6b8', '#15290f'], 'Stop & Shop': ['#6a3f98', '#dfd0f3', '#231533'], '': ['#8f5300', '#ffe28c', '#2f2006'],
 };
-let server = [], store = '', rev = -1, queue = [], items = new Map(), showAll = false, fresh = new Set(), editing = null, undoOps = null, undoTimer, bad = '', drag = null;
+let server = [], store = '', orders = {}, rev = -1, queue = [], items = new Map(), showAll = false, fresh = new Set(), editing = null, undoOps = null, undoTimer, bad = '', drag = null;
+const glow = new Map(); // just added, lit up for a moment so you see where it went
 
 const load = () => {
-  try { const s = JSON.parse(localStorage.getItem(STORE)); if (s) ({ server, store, rev, queue } = s); } catch { /* start fresh */ }
+  try { const s = JSON.parse(localStorage.getItem(STORE)); if (s) ({ server, store, orders = {}, rev, queue } = s); } catch { /* start fresh */ }
 };
-const save = () => { try { localStorage.setItem(STORE, JSON.stringify({ server, store, rev, queue })); } catch { /* storage off */ } };
-const work = () => { items = new Map(server.map(i => [i.norm, i])); items.store = store; queue.forEach(op => apply(items, op)); };
+const save = () => { try { localStorage.setItem(STORE, JSON.stringify({ server, store, orders, rev, queue })); } catch { /* storage off */ } };
+const work = () => { items = new Map(server.map(i => [i.norm, i])); items.store = store; items.orders = orders; queue.forEach(op => apply(items, op)); };
 
 /* ---- drawing ---- */
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -200,6 +202,8 @@ $('pick').append(...Object.keys(FACES).map(who => { const b = el('button'); b.ap
 $('me').onclick = () => $('who').showModal();
 function row(it) {
   const li = el('li', it.state === 'cart' ? 'done' : ''); li.dataset.norm = it.norm;
+  const lit = Date.now() - glow.get(it.norm);
+  if (lit < 2200 && it.state === 'need') { li.classList.add('new'); li.style.animationDelay = -lit + 'ms'; } // keeps going through a redraw
   const tap = el('button', 'tap'), past = it.state === 'past';
   const mark = el('span', past ? 'plus' : 'box'); mark.innerHTML = past ? PLUS : CHECK;
   const words = el('span'); words.append(el('span', 'name', it.name));
@@ -210,6 +214,7 @@ function row(it) {
   if (past) tap.setAttribute('aria-label', 'Add ' + it.name); else { tap.setAttribute('role', 'checkbox'); tap.setAttribute('aria-checked', it.state === 'cart'); }
   tap.onclick = () => {
     if (li.dataset.going) return;
+    if (past) glow.set(it.norm, Date.now());
     if (it.state !== 'need') return act([{ op: 'need', name: it.name, keep: it.state === 'cart' }]);
     // show the tick for a moment before the row moves down to the cart
     li.dataset.going = 1; li.classList.add('done');
@@ -256,7 +261,7 @@ function party() {
 function draw() {
   if (drag) return; // a row is in hand; letting go draws
   const all = [...items.values()], by = s => all.filter(i => i.state === s);
-  const need = by('need').sort((a, b) => a.at - b.at), cart = by('cart').sort((a, b) => a.at - b.at);
+  const need = inOrder(items), cart = by('cart').sort((a, b) => a.at - b.at);
   const past = by('past').sort((a, b) => b.times - a.times || b.at - a.at);
   $('count').textContent = need.length ? `${need.length} to get` : '';
   $('title').textContent = items.store ? items.store + ' list' : 'Grocery list'; $('store').value = items.store || '';
@@ -296,9 +301,22 @@ function act(ops, undo, text) {
 function add(text) {
   const names = text.split(/[,\n]/).map(s => tidy(s.replace(/^[\s\-*•☐☑✓]+/, '').replace(/^\[[ x]?\]/i, ''))).filter(Boolean);
   $('what').value = ''; match();
-  if (names.length) { names.forEach(n => fresh.add(norm(n))); act(names.map(name => ({ op: 'need', name }))); $('what').focus(); }
+  if (names.length) { names.forEach(n => fresh.add(norm(n))); names.forEach(n => glow.set(norm(n), Date.now())); act(names.map(name => ({ op: 'need', name }))); $('what').focus(); show(norm(names.at(-1))); }
 }
-$('add').onsubmit = e => { e.preventDefault(); add($('what').value); };
+// Scrolls to an item just added if it landed out of sight, in what the keyboard leaves free.
+function show(k) {
+  const li = [...$('need').children].find(l => l.dataset.norm === k), v = window.visualViewport;
+  if (!li) return;
+  const r = li.getBoundingClientRect(), roof = document.querySelector('.top').getBoundingClientRect().bottom, floor = v ? v.offsetTop + v.height : innerHeight;
+  if (r.top < roof || r.bottom > floor) scrollBy({ top: (r.top + r.bottom - roof - floor) / 2, behavior: STILL.matches ? 'auto' : 'smooth' });
+}
+$('add').onsubmit = e => {
+  e.preventDefault();
+  if (tidy($('what').value)) return add($('what').value);
+  $('what').value = ''; $('what').placeholder = 'What do we need?'; $('what').focus(); // Add tapped first: open the keyboard and ask
+};
+$('add').lastElementChild.onmousedown = e => e.preventDefault(); // the keyboard stays up while tapping Add
+$('what').onblur = () => { $('what').placeholder = 'Add something'; };
 $('what').oninput = match;
 $('what').onkeydown = e => { if (e.key === 'Escape') { $('what').value = ''; match(); } };
 $('what').addEventListener('paste', e => { // a list copied from somewhere else: one item per line
@@ -391,7 +409,7 @@ function letGo(keep) {
   setTimeout(() => {
     drag = null; need.classList.remove('sorting');
     names.splice(to, 0, ...names.splice(from, 1));
-    to === from ? draw() : act([{ op: 'order', names: names.filter(Boolean) }]);
+    to === from || !names[to] ? draw() : act([{ op: 'place', name: names[to], after: names[to - 1], before: names[to + 1], store: items.store }]);
   }, STILL.matches ? 30 : 170);
 }
 const grab = e => { const li = e.target.closest('#need li'); return li && !drag && !li.dataset.going ? li.dataset.norm : null; };
@@ -432,7 +450,7 @@ async function sync() {
       const d = await r.json(); ok = true;
       const was = bad; bad = '';
       if (d.items || was) {
-        if (d.items) { server = d.items; store = d.store; rev = d.rev; queue = queue.slice(sent.length); work(); save(); }
+        if (d.items) { server = d.items; store = d.store; orders = d.orders || {}; rev = d.rev; queue = queue.slice(sent.length); work(); save(); }
         if (!pinch && !document.querySelector('[data-going]')) draw();
       }
     }
