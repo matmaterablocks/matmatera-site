@@ -280,7 +280,7 @@ dialog .solid { width: 100%; margin-top: 4px; }
 import { goingTo, seenBy, apply, inOrder, news, norm, open, shopOf, short, tidy } from '/assets/groceries/ops.js?v=22f20f8e';
 import { drawing } from '/assets/groceries/art.js?v=be9f4b55';
 import { capitals, suggestion, teach } from '/assets/groceries/spell.js?v=99fe9e86';
-import { back, burst, climb, drive, fanfare, honk, land, look, plop, settle, setup, squish, swoosh, thud, tick, touch, twinkle, whirl } from '/assets/groceries/fun.js?v=5839d37e';
+import { back, burst, climb, drive, fanfare, honk, land, look, plop, rest, settle, setup, squish, swoosh, thud, tick, touch, twinkle, whirl } from '/assets/groceries/fun.js?v=0d228f81';
 import { drawn, picture, words } from '/assets/groceries/emoji.js?v=d2f15b21';
 const $ = id => document.getElementById(id), API = '/api/groceries?k=' + encodeURIComponent(KEY), STORE = 'groceries-' + KEY;
 const STORES = { // strong, pale and night colours (night: rich enough to stand out from the near-black page and the dark paper); our own picks, not the stores' branding
@@ -925,7 +925,7 @@ document.addEventListener('gesturestart', e => e.preventDefault()); // iPhone's 
 const y0 = e => e.getBoundingClientRect().top + scrollY;
 let hold = null; // a finger that is down but hasn't lifted anything yet
 function lift() {
-  const { norm: k, x, y } = hold; unhold(); hush();
+  const { norm: k, x, y } = hold; unhold(); hush(); rest($('shops'));
   const li = [...document.querySelectorAll('.need li, #past li')].find(l => l.dataset.norm === k); if (li?.closest('#past')) return liftPast(li, x, y);
   const need = li?.parentNode, rows = need ? [...need.children] : [], many = isMany();
   if (!li || li.dataset.going || (rows.length < 2 && !many)) return;

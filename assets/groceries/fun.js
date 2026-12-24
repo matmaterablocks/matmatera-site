@@ -77,6 +77,8 @@ const SQUISH = [{ transform: 'scale(.94,.55)' }, { transform: 'scale(1.03,1.12)'
 export const squish = (e, duration = 340) => { if (e && moves()) e.animate(SQUISH, { duration, easing: 'ease-out' }); };
 export const whirl = e => { if (e && moves()) e.animate([{ transform: 'scale(.3) rotate(-150deg)' }, { transform: 'scale(1.45) rotate(12deg)', offset: .6 }, { transform: 'none' }], { duration: 460, easing: 'cubic-bezier(.2,.8,.4,1)' }); };
 
+// A row is picked up: whatever is still moving in the lists is at its place at once, as the drag measures them.
+export const rest = root => root.getAnimations?.({ subtree: true }).forEach(a => { if (!(a instanceof CSSAnimation) && !(a instanceof CSSTransition)) a.finish(); });
 // When a row leaves, joins or moves, the others drop into place instead of jumping. look() before the lists are drawn again, settle(…) after.
 export function look(lists) {
   if (!moves()) return null;
