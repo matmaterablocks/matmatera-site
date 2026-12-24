@@ -1,5 +1,5 @@
 // Our own little drawings, for groceries that emoji don't cover. Named in emoji.js. Flat shapes on a 36 x 36 square, no outlines,
-// so they sit well beside the phone's emoji.
+// so they sit well beside the phone's emoji. After adding one, name it in emoji.js.
 const leaf = (d, c) => `<path d="${d}" fill="${c}"/>`;
 const squeeze = (c, dark, cap) => `<path d="M16.6 2.5h2.8l1 5h-4.8z" fill="${cap}"/><rect x="12.5" y="7" width="11" height="4" rx="1.4" fill="${cap}"/><path d="M12 11h12c2.6 1.6 3.5 4 3.5 7v12c0 2.4-1.4 3.8-3.8 3.8H12.3c-2.4 0-3.8-1.4-3.8-3.8V18c0-3 .9-5.4 3.5-7z" fill="${c}"/><path d="M24 11c2.6 1.6 3.5 4 3.5 7v12c0 2.4-1.4 3.8-3.8 3.8h-3c2.4 0 3.6-1.4 3.6-3.8V18c0-3-.5-5.4-2-7z" fill="${dark}"/><rect x="11" y="18.5" width="11.5" height="9" rx="2" fill="#fff" opacity=".88"/>`;
 const jar = (c, dark, lid, lidDark, more = '') => `<path d="M9 9.5h18c1.8 1.4 2.5 3 2.5 5V29c0 3-1.7 4.8-4.7 4.8H11.2c-3 0-4.7-1.8-4.7-4.8V14.5c0-2 .7-3.6 2.5-5z" fill="${c}"/><path d="M27 9.5c1.8 1.4 2.5 3 2.5 5V29c0 3-1.7 4.8-4.7 4.8h-3.3c3 0 4.5-1.8 4.5-4.8V14.5c0-2-.4-3.6-1.6-5z" fill="${dark}"/>${more}<rect x="7.5" y="3" width="21" height="7" rx="2" fill="${lid}"/><rect x="7.5" y="7.2" width="21" height="2.8" rx="1.3" fill="${lidDark}"/><path d="M10 14.5c0-1 .5-1.5 1.2-1.5s1.2.5 1.2 1.5v9c0 .8-.5 1.3-1.2 1.3S10 24.3 10 23.5z" fill="#fff" opacity=".45"/>`;
