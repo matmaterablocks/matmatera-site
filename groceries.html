@@ -206,7 +206,7 @@ dialog .solid { width: 100%; margin-top: 4px; }
 #ask .link { width: 100%; margin-top: 8px; text-align: center; }
 /* done shopping: the ride home, over the whole screen */
 #ride { width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border-radius: 0; overflow: hidden; background: light-dark(var(--f), var(--n)); }
-#ride canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+#ride:focus { outline: none; } #ride canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
 #ride-end { position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; max-width: 27rem; margin: 0 auto; padding: 0 14px calc(16px + env(safe-area-inset-bottom)); }
 #ride-end > div { padding: 18px 18px 6px; border-radius: 24px; background: var(--paper); box-shadow: 0 8px 28px #0004; } #ride h2 { font-size: 1.5rem; }
 #ride-form { display: grid; gap: 10px; margin-top: 12px; } #ride-form input, #ride-form .solid { margin: 0; }
@@ -260,7 +260,7 @@ dialog .solid { width: 100%; margin-top: 4px; }
 <dialog id="ask" aria-labelledby="ask-t">
   <form method="dialog"><h2 id="ask-t"></h2><ul id="ask-list"></ul><p id="ask-p"></p><button class="solid" id="ask-no" value=""></button><button class="link" id="ask-yes" value="yes"></button></form>
 </dialog>
-<dialog id="ride" aria-labelledby="ride-t"><canvas aria-hidden="true"></canvas>
+<dialog id="ride" tabindex="-1" aria-labelledby="ride-t"><canvas aria-hidden="true"></canvas>
   <div id="ride-end"><div><h2 id="ride-t"></h2>
     <form id="ride-form"><input id="ride-say" maxlength="160" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" aria-label="Message for the other phone"><button class="solid" id="ride-send"></button></form>
     <p class="grey" id="ride-note" role="status"></p>
@@ -821,7 +821,7 @@ async function painted(html) { // a grocery's own drawing, or a face, on a small
 async function scene(s, names, who) { // the drive itself, over the whole screen
   const box = $('ride'), cleared = $('undo-text').textContent, fresh = () => { trip?.stop(); trip = null; const old = box.querySelector('canvas'), c = old.cloneNode(); old.replaceWith(c); return c; };
   const canvas = fresh(); box.classList.remove('plain'); paint(box, s);
-  if (!box.open) { box.showModal(); $('ride-close').focus({ preventScroll: true }); }
+  if (!box.open) { box.showModal(); box.focus({ preventScroll: true }); }
   box.onclose = () => { fresh(); if (undoOps && $('undo-text').textContent === cleared) offerUndo(cleared); tell(); if (!me) $('who').showModal(); };
   const [color, pale, dusk] = STORES[s] || STORES[''], night = matchMedia('(prefers-color-scheme: dark)').matches ? dusk : '';
   try {
@@ -844,12 +844,14 @@ function rideHome(s, names) { // on the phone that did the shopping
 let wantRide = new URLSearchParams(location.search).has('ride'); // from a text or an alert
 if (wantRide) history.replaceState(null, '', location.pathname + '?k=' + encodeURIComponent(KEY)); // a refresh shows the list
 function watchRide() { // on the other phone
-  const r = bell?.ride, s = r ? r.store : open(items)[0], all = r ? r.names : [...items.values()].filter(i => i.state !== 'past').map(i => i.name), said = r && bell.say && bell.who === r.who && bell.at >= r.at;
+  // with no trip saved yet, it shows what's on the list, or else what was added last
+  const r = bell?.ride, s = r ? r.store : open(items)[0], recent = [...items.values()].sort((a, b) => b.at - a.at), now = recent.filter(i => i.state !== 'past'), all = r ? r.names : (now.length ? now : recent.slice(0, 8)).map(i => i.name);
+  const said = bell?.say && (!r || (bell.who === r.who && bell.at >= r.at));
   if (said) remember('groceries-heard', Math.max(bell.at, +recall('groceries-heard')));
   document.getElementById('ding')?.remove(); $('ride').classList.add('watch');
   $('ride-t').textContent = said ? bell.say : doneAt(s);
-  $('ride-note').textContent = all.length ? 'On board: ' + and(all.length > 4 ? [...all.slice(0, 3), all.length - 3 + ' more'] : all) + '.' : '';
-  scene(s, all, r ? r.who : me);
+  $('ride-note').textContent = r && all.length ? 'On board: ' + and(all.length > 4 ? [...all.slice(0, 3), all.length - 3 + ' more'] : all) + '.' : '';
+  scene(s, all, r ? r.who : said ? bell.who : me);
 }
 $('ride-again').onclick = watchRide;
 $('ride-close').onclick = () => $('ride').close();
@@ -1087,16 +1089,29 @@ async function sync() {
   if (!ok) { $('say').hidden = !bad; $('say').textContent = bad; }
   else if (again || queue.length) sync();
 }
+// An app left open for days would never get an update. So when it's looked at again, it asks for the page, and if there's a newer one
+// it opens that: only when nothing is being typed, held or waiting to be sent, and once for each version.
+const BUILD = 'bc415a0e'; // the page's own fingerprint, from scripts/bust_cache.py
+let looked = Date.now();
+async function renew() {
+  if (document.hidden || Date.now() - looked < 60000) return; looked = Date.now();
+  try {
+    const next = (await (await fetch('/groceries', { cache: 'no-cache', signal: AbortSignal.timeout(12000) })).text()).match(/const BUILD = '([0-9a-f]{8})'/)?.[1];
+    const seen = (sessionStorage.getItem('groceries-build') || '') + ' ' + BUILD; if (!next || seen.includes(next)) return;
+    if (queue.length || drag || slide || pinch || undoOps && !$('undo').hidden || document.querySelector('dialog[open], #ding, [data-going]') || boxes.some(b => b.what.value) || document.hidden) { looked = 0; return; } // busy: next time
+    sessionStorage.setItem('groceries-build', seen + ' ' + next); location.reload();
+  } catch { /* no signal: later */ }
+}
 if (!KEY) { bad = 'Open the full link to see the list.'; $('add').hidden = $('text').hidden = $('trolley').hidden = $('bell').hidden = true; draw(); }
 else {
   load(); work(); draw(); sync();
   FACES[me] ? setMe(me) : wantRide || $('who').showModal(); // after a ride it asks then
-  setInterval(() => { if (!document.hidden) sync(); }, 4000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
+  setInterval(() => { if (!document.hidden) sync(); }, 4000); setInterval(renew, 300000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { sync(); renew(); } });
   addEventListener('online', sync); addEventListener('pageshow', sync);
   // The same phone may have the list open twice; keep the other copy's unsent changes.
   addEventListener('storage', e => { if (e.key === STORE && !busy) { load(); work(); draw(); } });
-  navigator.serviceWorker?.register('/assets/groceries/sw.js?v=4bdb28b0', { scope: '/groceries' }).then(async () => {
+  navigator.serviceWorker?.register('/assets/groceries/sw.js?v=308deac1', { scope: '/groceries' }).then(async () => {
     (await caches.open('groceries-2')).put('/groceries-api', new Response(API)); // so an alert can say what's new
     if (CAN && Notification.permission === 'granted' && me) await enlist();
   }).catch(() => {});

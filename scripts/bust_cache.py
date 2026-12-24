@@ -22,6 +22,9 @@ for page in sorted(root.glob('*.html')):
     for f in ('ops', 'emoji', 'art', 'spell', 'fun', 'car', 'sw'):
         v = hashlib.sha256((root / f'assets/groceries/{f}.js').read_bytes()).hexdigest()[:8]
         t = re.sub(rf'(assets/groceries/{f}\.js\?v=)[0-9a-f]+', rf'\g<1>{v}', t)
+    # the grocery list's page: its own fingerprint, taken with the old one blanked out
+    blank = re.sub(r"(const BUILD = ')[0-9a-f]{8}", r"\g<1>00000000", t)
+    t = re.sub(r"(const BUILD = ')0{8}", rf"\g<1>{hashlib.sha256(blank.encode()).hexdigest()[:8]}", blank)
     if t != s:
         page.write_text(t)
         print('updated', page.name)

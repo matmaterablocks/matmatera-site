@@ -60,6 +60,7 @@ self.addEventListener('notificationclick', e => {
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url), page = e.request.mode === 'navigate';
   if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname.startsWith('/api/')) return;
+  if (!page && u.pathname === '/groceries') return; // the page asking if there's a newer one: not saved here, as its scripts must be saved first
   if (VERSION.test(u.pathname + u.search)) return e.respondWith(caches.open(CACHE).then(c => script(c, u.pathname + u.search)));
   const key = page ? '/groceries' : e.request;
   e.respondWith((async () => {
