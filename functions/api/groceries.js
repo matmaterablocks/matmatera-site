@@ -4,12 +4,12 @@
 //   lists (key TEXT PRIMARY KEY, rev INTEGER NOT NULL DEFAULT 0, store TEXT NOT NULL DEFAULT '',
 //          orders TEXT NOT NULL DEFAULT '{}', bell TEXT NOT NULL DEFAULT '', more TEXT NOT NULL DEFAULT '[]',
 //          going TEXT NOT NULL DEFAULT '{}')
-//          orders: JSON, each store's learned order of items. bell: JSON, the last ring { at, since, who }. more: JSON, other stores open beside `store`. going: JSON, who's going to which store { face: { store, at } }
+//          orders: JSON, each store's learned order of items. bell: JSON, the last ring, see news in ops.js. more: JSON, other stores open beside `store`. going: JSON, who's going to which store { face: { store, at } }
 //   alerts (endpoint TEXT PRIMARY KEY, list, who, made)  phones that want an alert when the bell rings
 //   sender (id = 1, pair)  the key pair that signs those alerts. Made here on first use; it never leaves the database.
 //   items (list TEXT, norm TEXT, name TEXT, note TEXT, state TEXT, times INTEGER, at INTEGER,
 //          star INTEGER, who TEXT, shop TEXT, PRIMARY KEY (list, norm)) WITHOUT ROWID
-import { apply, inOrder, news, open, shopOf, short } from '../../assets/groceries/ops.js';
+import { apply, inOrder, news, rang, open, shopOf, short } from '../../assets/groceries/ops.js';
 import { picture } from '../../assets/groceries/emoji.js';
 
 const reply = (body, status = 200, type = 'application/json') =>
@@ -81,7 +81,7 @@ export async function onRequest({ request, env }) {
     if (url.searchParams.has('sender')) return reply({ key: (await sender(db)).open });
     if (url.searchParams.get('view') === 'bell') { // asked by a phone that just got an alert
       const bell = parsed(list.bell), { results } = await db.prepare(ITEMS).bind(key).all();
-      return reply({ bell, names: bell ? news(gather(results, list), bell).map(i => i.name) : [] });
+      return reply({ bell, shops: bell?.shops || [], names: bell ? news(gather(results, list), bell).map(i => i.name) : [] });
     }
     // Phones ask every few seconds, so an unchanged list answers without reading the items.
     if (url.searchParams.get('since') === String(list.rev)) return reply({ rev: list.rev });
@@ -95,8 +95,9 @@ export async function onRequest({ request, env }) {
   const who = String(said.who ?? '').slice(0, 20);
   if (said.ring) {
     const last = parsed(list.bell), at = Date.now();
-    if (last && at - last.at < 4000) return reply({ sent: 0, soon: 1 }); // a double tap
-    await db.prepare('UPDATE lists SET rev = rev + 1, bell = ? WHERE key = ?').bind(JSON.stringify({ at, since: last ? last.at : 0, who }), key).run();
+    const now = rang(gather([], list), last, who, String(said.shop ?? ''), at);
+    if (last && at - last.at < 4000 && (last.who !== who || now.shops.every(s => last.shops?.includes(s)))) return reply({ sent: 0, soon: 1 }); // a double tap
+    await db.prepare('UPDATE lists SET rev = rev + 1, bell = ? WHERE key = ?').bind(JSON.stringify(now), key).run();
     return reply({ sent: await alertPhones(db, key, who) });
   }
   if (said.alert) {

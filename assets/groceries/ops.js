@@ -21,8 +21,17 @@ export function inOrder(items, store = items.store || '') {
   return [...items.values()].filter(i => i.state === 'need' && here(i)).sort((a, b) => at(a) - at(b) || a.at - b.at);
 }
 
-// What the one who rang the bell has added since the last ring (three hours back at most). bell: { at, since, who }
-export const news = (items, bell) => [...items.values()].filter(i => i.state === 'need' && i.who === bell.who && i.at > Math.max(bell.since || 0, bell.at - 108e5)).sort((a, b) => a.at - b.at);
+// What the one who rang the bell has added since they last rang it (three hours back at most). bell: { at, since, who, shops, rung }
+// With more stores open each has its own bell: shops says which one was rung (none: the whole list), rung when each was, { 'who|store': at }.
+export const news = (items, bell) => [...items.values()].filter(i => i.state === 'need' && i.who === bell.who && (!bell.shops?.length || bell.shops.includes(shopOf(items, i))) && i.at > Math.max(bell.since || 0, bell.at - 108e5)).sort((a, b) => a.at - b.at);
+
+export function rang(items, last, who, shop, at) {
+  const one = open(items).length > 1 && open(items).includes(shop) ? shop : '', me = who + '|';
+  const rung = Object.fromEntries(Object.entries(last?.rung || (last ? { [last.who + '|']: last.at } : {})).filter(([, t]) => at - t < 108e5)); // older ones no longer matter
+  const since = Math.max(0, ...Object.entries(rung).filter(([k]) => k === me || (one ? k === me + one : k.startsWith(me))).map(([, t]) => t));
+  const both = one && last?.shops?.length && last.who === who && at - last.at < 6000; // two bells right after each other: tell about both
+  return { at, since: both ? Math.min(since, last.since || 0) : since, who, shops: one ? [...new Set([...(both ? last.shops : []), one])] : [], rung: { ...rung, [me + one]: at } };
+}
 
 // Who's going to which store: items.going = { face: { store, at } }. It lasts a day's shopping, then nobody is anywhere again.
 export const goingTo = (items, who, now = Date.now()) => { const g = items.going?.[who]; return g && now - g.at < 72e6 && open(items).includes(g.store) ? g.store : null; };
