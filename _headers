@@ -15,3 +15,9 @@
 
 /assets/groceries/sw.js
   Service-Worker-Allowed: /groceries
+
+# The grocery list's scripts change often and the phones save their own checked copies (sw.js), so Cloudflare keeps none:
+# just after an update it could store the old script under the new address.
+/assets/groceries/*.js
+  ! Cache-Control
+  Cache-Control: no-store
