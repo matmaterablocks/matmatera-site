@@ -68,6 +68,9 @@ export function apply(items, op) {
     case 'unbought':
       if (it && it.state === 'past') items.set(k, { ...it, state: 'cart', times: Math.max(0, it.times - 1) });
       break;
+    case 'shelve': // swiped away: remembered in Bought before, even if it was only just typed in
+      if (it) items.set(k, { ...it, state: 'past' });
+      break;
     case 'off': // taken off without buying: remembered only if it was ever bought
       if (it) it.times ? items.set(k, { ...it, state: 'past' }) : items.delete(k);
       break;
