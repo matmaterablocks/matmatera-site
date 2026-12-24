@@ -75,7 +75,7 @@ export async function onRequest({ request, env }) {
       const wall = /(^|;\s*)groceries-night=1/.test(request.headers.get('cookie') || '') ? '#14110e' : '#f2f2f0'; // the page says which mode the phone is in
       const who = (url.searchParams.get('for') || '').match(/^[a-z]{1,12}$/)?.[0]; // an iPhone's installed app starts with nothing remembered
       const icon = n => ({ src: `/assets/groceries/icon-${n}.png`, sizes: `${n}x${n}`, type: 'image/png' });
-      const round = n => ({ ...icon(n), src: `/assets/groceries/icon-round-${n}.png`, purpose: 'maskable' }); // Android cuts this one to its circle; the square one it would put on a white disc
+      const round = n => ({ ...icon(n), src: `/assets/groceries/icon-round-${n}.png?v=2`, purpose: 'maskable' }); // Android cuts this one to its circle; the square one it would put on a white disc. A changed picture needs a new v
       return reply({
         name: 'Groceries', short_name: 'Groceries', id: '/groceries', scope: '/groceries', display: 'standalone',
         start_url: '/groceries?k=' + encodeURIComponent(key) + (who ? '&for=' + who : ''), background_color: wall, theme_color: wall, icons: [icon(192), icon(512), round(192), round(512)],
