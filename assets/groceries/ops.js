@@ -1,7 +1,7 @@
 // The grocery list's rules, shared by the page (so it reacts at once, even offline) and the server
 // (functions/api/groceries.js, which has the final say). An item is known by its name, ignoring case.
 // at: when it was added.
-// state: 'need' = to get, 'cart' = picked up, 'past' = bought before. star: don't forget. who: which face added it.
+// state: 'need' = to get, 'cart' = picked up, 'past' = bought before, 'out' = sold out on this trip. star: don't forget. who: which face added it.
 export const tidy = s => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, 80);
 export const norm = s => tidy(s).toLowerCase();
 
@@ -15,7 +15,11 @@ export function inOrder(items, store = items.store || '') {
 
 // Changes `items` (a Map of norm -> item) in place. The store this trip is for rides along as items.store, the learned orders as items.orders.
 export function apply(items, op) {
-  if (op.op === 'store') { items.store = tidy(op.name); return; }
+  if (op.op === 'store') {
+    const to = tidy(op.name);
+    if (to !== items.store) for (const [k, i] of items) if (i.state === 'out') items.set(k, { ...i, state: 'need' }); // another store may have it
+    items.store = to; return;
+  }
   const k = norm(op.name), it = items.get(k), t = Number(op.t) || 0;
   if (!k) return;
   const relearn = change => { for (const s of Object.keys(items.orders || {})) if (learned(items, s).includes(k)) items.orders = { ...items.orders, [s]: change(learned(items, s)) }; };
@@ -26,6 +30,9 @@ export function apply(items, op) {
       break;
     case 'cart':
       if (it && it.state !== 'cart') items.set(k, { ...it, state: 'cart' });
+      break;
+    case 'out': // the store didn't have it. Back on the list when the trip ends or the store changes
+      if (it && it.state === 'need') items.set(k, { ...it, state: 'out' });
       break;
     case 'bought':
       if (it && it.state === 'cart') items.set(k, { ...it, state: 'past', times: it.times + 1 });

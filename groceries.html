@@ -103,10 +103,14 @@ li { display: flex; border-top: 2px dotted var(--rule); }
 .empty { padding: calc(30 * var(--u)) calc(10 * var(--u)) calc(22 * var(--u)) 0; text-align: center; font-size: calc(21 * var(--u)); font-weight: 500; }
 .link { text-decoration: underline; text-underline-offset: .2em; min-height: 48px; }
 .grey { color: var(--grey); font-size: 1.0625rem; }
+.out .name { color: var(--grey); font-weight: 500; } .out .pic { filter: grayscale(1); opacity: .6; }
+.head .link { flex: none; font-size: calc(17 * var(--v)); } #out-num { font-size: calc(17 * var(--v)); color: var(--grey); }
+.second { display: block; width: 100%; min-height: 48px; margin-top: 10px; border: 2px solid var(--go); border-radius: 14px; color: var(--go); font-weight: 600; text-align: center; }
 .fly { position: fixed; z-index: 5; font-size: 2.25rem; line-height: 1; pointer-events: none; }
-#undo { position: fixed; z-index: 3; left: 14px; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); max-width: 36rem; margin: 0 auto; padding: 4px 18px; border-radius: 18px; background: var(--ink); color: var(--paper); box-shadow: 0 6px 24px rgb(0 0 0 / .3); }
-#undo div { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
-#undo button { font-weight: 600; }
+#undo, #tell { position: fixed; z-index: 3; left: 14px; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); max-width: 36rem; margin: 0 auto; padding: 4px 18px; border-radius: 18px; background: var(--ink); color: var(--paper); box-shadow: 0 6px 24px rgb(0 0 0 / .3); }
+#undo div, #tell div { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+#undo button, #tell button { font-weight: 600; flex: none; } #tell div { gap: 14px; } #tell-text { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.2; }
+#tell { padding: 9px 9px 9px 18px; } #tell .solid { display: flex; align-items: center; gap: 8px; padding: 0 16px 0 8px; background: var(--paper); color: var(--ink); }
 dialog { width: min(25rem, calc(100vw - 28px)); margin: 11vh auto auto; padding: 22px; border: 0; border-radius: 24px; background: var(--paper); color: var(--ink); }
 dialog::backdrop { background: rgb(0 0 0 / .55); }
 dialog label { display: block; font-size: 1.0625rem; color: var(--grey); margin-bottom: 14px; }
@@ -147,6 +151,11 @@ dialog .solid { width: 100%; margin-top: 4px; }
       <ul id="need" aria-label="To get"></ul>
       <p class="empty" id="none" hidden></p>
     </section>
+    <section class="paper" id="out-box" hidden>
+      <div class="head"><h2>Sold out here</h2><button class="link" id="out-text">Text again</button></div>
+      <ul id="out"></ul>
+      <button class="link" id="out-num">Change the number</button>
+    </section>
     <section class="paper" id="cart-box" hidden>
       <div class="head"><h2>In the cart</h2><button class="solid" id="finish">Done shopping</button></div>
       <ul id="cart"></ul>
@@ -159,6 +168,11 @@ dialog .solid { width: 100%; margin-top: 4px; }
   </main>
 </div>
 <div id="undo" hidden><div><span id="undo-text" role="status"></span><button class="link" id="undo-go">Undo</button></div></div>
+<div id="tell" hidden><div><span id="tell-text" role="status"></span><button class="link" id="tell-no">Not now</button><button class="solid" id="tell-go"></button></div></div>
+<dialog id="num" aria-labelledby="num-t">
+  <form method="dialog" id="num-form"><h2 id="num-t">Which number should it go to?</h2><p class="grey" style="margin:8px 0 14px">Just this once. It’s kept only on this phone.</p>
+    <label>Mobile number<input id="num-in" type="tel" inputmode="tel" autocomplete="off" maxlength="24"></label><button class="solid" id="num-ok"></button><button type="button" class="link" id="num-skip" style="width:100%;margin-top:8px;text-align:center">Pick in Messages each time</button></form>
+</dialog>
 <dialog id="who" aria-labelledby="who-t"><h2 id="who-t">Which one are you?</h2><div class="pick" id="pick"></div></dialog>
 <dialog id="ask" aria-labelledby="ask-t">
   <form method="dialog"><h2 id="ask-t"></h2><ul id="ask-list"></ul><p id="ask-p"></p><button class="solid" id="ask-no" value=""></button><button class="link" id="ask-yes" value="yes"></button></form>
@@ -168,11 +182,12 @@ dialog .solid { width: 100%; margin-top: 4px; }
     <label>Item<input id="e-name" autocapitalize="sentences" autocorrect="on" spellcheck="true" maxlength="80" autocomplete="off"></label>
     <label>Note, such as how many or which brand<input id="e-note" maxlength="80" autocomplete="off"></label>
     <button class="solid">Save</button>
+    <button type="button" class="second" id="e-out"></button>
     <div class="foot"><button type="button" class="link" id="e-off"></button><button type="button" class="link" id="e-close">Cancel</button></div>
   </form>
 </dialog>
 <script type="module">
-import { apply, inOrder, norm, tidy } from '/assets/groceries/ops.js?v=f1315e57';
+import { apply, inOrder, norm, tidy } from '/assets/groceries/ops.js?v=6ffc1d3d';
 import { drawing } from '/assets/groceries/art.js?v=29c7b5d6';
 import { capitals, suggestion, teach } from '/assets/groceries/spell.js?v=428ccf50';
 import { drawn, picture, words } from '/assets/groceries/emoji.js?v=9e61ea71';
@@ -219,7 +234,7 @@ function sticker(name, spare = '') {
 }
 const named = i => { const s = el('span', '', i.name + ' '); s.append(sticker(i.name)); return s; };
 function row(it) {
-  const li = el('li', it.state === 'cart' ? 'done' : ''); li.dataset.norm = it.norm;
+  const li = el('li', it.state === 'cart' ? 'done' : it.state === 'out' ? 'out' : ''); li.dataset.norm = it.norm;
   const lit = Date.now() - glow.get(it.norm);
   if (lit < 2200 && it.state === 'need') { li.classList.add('new'); li.style.animationDelay = -lit + 'ms'; } // keeps going through a redraw
   const tap = el('button', 'tap'), past = it.state === 'past';
@@ -233,7 +248,7 @@ function row(it) {
   tap.onclick = () => {
     if (li.dataset.going) return;
     if (past) glow.set(it.norm, Date.now());
-    if (it.state !== 'need') return act([{ op: 'need', name: it.name, keep: it.state === 'cart' }]);
+    if (it.state === 'past' || it.state === 'cart') return act([{ op: 'need', name: it.name, keep: it.state === 'cart' }]);
     // show the tick for a moment before the row moves down to the cart
     li.dataset.going = 1; li.classList.add('done');
     toss(shown || mark, it.name);
@@ -280,6 +295,7 @@ function draw() {
   if (drag) return; // a row is in hand; letting go draws
   const all = [...items.values()], by = s => all.filter(i => i.state === s);
   const need = inOrder(items), cart = by('cart').sort((a, b) => a.at - b.at);
+  const out = by('out').sort((a, b) => a.at - b.at);
   const past = by('past').sort((a, b) => b.times - a.times || b.at - a.at);
   $('count').textContent = need.length ? `${need.length} to get` : '';
   $('title').textContent = items.store ? items.store + ' list' : 'Grocery list'; $('store').value = items.store || '';
@@ -289,9 +305,10 @@ function draw() {
   $('pile').replaceChildren(...cart.slice(-4).map((i, n) => { // the last few things picked, heaped in the cart
     const p = el('i'); p.append(sticker(i.name, '🛍️')); p.style.cssText = `left:${[17, 41, 29, 51][n]}px;top:${[9, 8, 0, 13][n]}px;rotate:${[-14, 10, 4, 24][n]}deg`; return p;
   }));
-  $('none').textContent = cart.length ? 'That’s everything!' : 'All stocked up. What are we out of?';
+  $('none').textContent = out.length ? 'That’s everything they had!' : cart.length ? 'That’s everything!' : 'All stocked up. What are we out of?';
   $('trolley-n').hidden = !cart.length; $('trolley-n').textContent = cart.length;
   $('need').replaceChildren(...need.map(row)); $('none').hidden = !!need.length || rev < 0;
+  $('out').replaceChildren(...out.map(row)); $('out-box').hidden = !out.length; tell();
   $('cart').replaceChildren(...cart.map(row)); $('cart-box').hidden = !cart.length;
   $('past').replaceChildren(...past.slice(0, showAll ? undefined : FEW).map(row)); $('past-box').hidden = !past.length;
   $('all').hidden = past.length <= FEW; $('all').textContent = showAll ? 'Show fewer' : `Show all ${past.length}`;
@@ -330,7 +347,7 @@ function match() {
   const last = q.split(' ').at(-1), guess = !hits.length && q.length > 3 && !/[,\n]/.test(q) && !words.some(w => w.startsWith(last)) ? meant($('what').value.trim()) : '';
   box.hidden = !hits.length && !guess;
   box.replaceChildren(...hits.map(i => {
-    const b = el('button'); b.type = 'button'; b.append(named(i), el('span', 'grey', i.state === 'need' ? 'On the list' : i.state === 'cart' ? 'In the cart' : ''));
+    const b = el('button'); b.type = 'button'; b.append(named(i), el('span', 'grey', i.state === 'need' ? 'On the list' : i.state === 'cart' ? 'In the cart' : i.state === 'out' ? 'Sold out' : ''));
     b.onclick = () => add(i.name); return b;
   }), ...(guess ? [choice(named({ name: guess }), 'Did you mean this?', () => add(guess))] : []));
 }
@@ -340,8 +357,57 @@ function act(ops, undo, text) {
   const t = Date.now(); ops = ops.map((o, n) => ({ who: me, ...o, t: t + n }));
   queue.push(...ops); ops.forEach(o => apply(items, o)); save(); draw(); sync();
   clearTimeout(undoTimer); undoOps = undo || null; $('undo').hidden = !undo;
-  if (undo) { $('undo-text').textContent = text; undoTimer = setTimeout(() => { $('undo').hidden = true; }, 7000); }
+  if (undo) { $('undo-text').textContent = text; undoTimer = setTimeout(() => { $('undo').hidden = true; tell(); }, 7000); }
+  tell();
 }
+
+/* ---- sold out: marked items gather in a bar until you're ready to send one text about all of them ---- */
+let told = {}, number = ''; // told: what this phone marked, { norm: 1 once texted or waved off }. number: '' not asked yet, '-' pick in Messages
+try { told = JSON.parse(localStorage.getItem('groceries-told')) || {}; number = localStorage.getItem('groceries-number') || ''; } catch { /* storage off */ }
+const keepTold = () => { try { localStorage.setItem('groceries-told', JSON.stringify(told)); } catch { /* storage off */ } };
+const mine = () => [...items.values()].filter(i => i.state === 'out' && i.norm in told).sort((a, b) => a.at - b.at);
+const other = () => Object.keys(FACES).find(f => f !== me);
+const and = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1);
+function tell() {
+  const all = mine(), wait = all.filter(i => !told[i.norm]);
+  $('tell').hidden = !wait.length || !$('undo').hidden;
+  $('out-text').hidden = $('out-num').hidden = !all.length; if (!number) $('out-num').hidden = true;
+  $('out-text').textContent = wait.length ? 'Text' : 'Text again';
+  if ($('tell').hidden) return;
+  $('tell-text').textContent = wait.length > 1 ? `${wait.length} sold out` : `${wait[0].name} sold out`;
+  $('tell-go').replaceChildren(face(other()), 'Text');
+}
+function message() {
+  const all = mine(), wait = all.filter(i => !told[i.norm]), list = (wait.length ? wait : all).map(i => i.name + (i.note ? ` (${i.note})` : ''));
+  return `${items.store ? items.store + ' is' : 'They’re'} out of ${and(list)}. Want me to get something else instead?`;
+}
+function send() {
+  if (!number) return askNumber(true);
+  const go = `sms:${number === '-' ? '' : number}?&body=${encodeURIComponent(message())}`;
+  mine().forEach(i => { told[i.norm] = 1; }); keepTold(); tell(); location.href = go;
+}
+let sending = false;
+function askNumber(then) {
+  sending = then; $('num-in').value = number === '-' ? '' : number; $('num-ok').textContent = then ? 'Save and text' : 'Save'; $('num').showModal();
+}
+function setNumber(n) {
+  number = n; try { localStorage.setItem('groceries-number', n); } catch { /* storage off */ }
+  $('num').close(); if (sending) send(); else tell();
+}
+$('num-form').onsubmit = e => {
+  e.preventDefault(); const n = $('num-in').value.replace(/[^\d+]/g, '');
+  if (n.length < 7) $('num-in').focus(); else setNumber(n);
+};
+$('num-skip').onclick = () => setNumber('-');
+$('num').onclick = e => { if (e.target === $('num')) $('num').close(); };
+$('tell-go').onclick = $('out-text').onclick = send; $('out-num').onclick = () => askNumber(false);
+$('tell-no').onclick = () => { mine().forEach(i => { told[i.norm] = 1; }); keepTold(); tell(); };
+$('e-out').onclick = () => {
+  const { name, norm: k, state } = editing; $('edit').close();
+  if (state === 'out') { delete told[k]; keepTold(); return act([{ op: 'need', name, keep: true }]); }
+  for (const n of Object.keys(told)) if (items.get(n)?.state !== 'out') delete told[n]; // from earlier trips
+  told[k] = 0; keepTold(); act([{ op: 'out', name }]);
+};
 function add(text) {
   const names = text.split(/[,\n]/).map(s => tidy(s.replace(/^[\s\-*•☐☑✓]+/, '').replace(/^\[[ x]?\]/i, ''))).filter(Boolean).map(capitals);
   const slip = names.length === 1 ? meant(names[0]) : '';
@@ -383,7 +449,9 @@ $('finish').onclick = async () => {
   const list = inOrder(items).filter(i => i.star);
   if (list.length && !await ask('Don’t forget!', { list, no: 'Keep shopping', yes: 'Done shopping anyway' })) return;
   const names = [...items.values()].filter(i => i.state === 'cart').map(i => i.name);
-  act(names.map(name => ({ op: 'bought', name })), names.map(name => ({ op: 'unbought', name })), 'Cart cleared');
+  const back = [...items.values()].filter(i => i.state === 'out').map(i => i.name); // still needed, for next time
+  act([...names.map(name => ({ op: 'bought', name })), ...back.map(name => ({ op: 'need', name, keep: true }))],
+    [...names.map(name => ({ op: 'unbought', name })), ...back.map(name => ({ op: 'out', name }))], back.length ? 'Cart cleared. What was sold out is back on the list' : 'Cart cleared');
 };
 $('store').append(...Object.keys(STORES).map(s => new Option(s || 'Any store', s)));
 $('store').onchange = e => act([{ op: 'store', name: e.target.value }]);
@@ -392,7 +460,8 @@ $('text').href = 'sms:?&body=' + encodeURIComponent(`Our grocery list: ${locatio
 $('undo-go').onclick = () => { const u = undoOps; if (u) act(u); };
 function openEdit(it) {
   editing = it; $('e-name').value = it.name; $('e-note').value = it.note;
-  $('e-off').textContent = it.state === 'past' ? 'Forget this item' : 'Take off the list'; $('edit').showModal();
+  $('e-off').textContent = it.state === 'past' ? 'Forget this item' : 'Take off the list';
+  $('e-out').hidden = !['need', 'out'].includes(it.state); $('e-out').textContent = it.state === 'out' ? 'Back on the list' : 'Sold out here'; $('edit').showModal();
 }
 $('edit-form').onsubmit = () => {
   const to = capitals(tidy($('e-name').value)), note = tidy($('e-note').value);
@@ -405,7 +474,7 @@ $('e-off').onclick = async () => {
     if (await ask(`Forget ${name}?`, { text: 'It won’t be suggested again.', no: 'Keep it', yes: 'Forget it' })) act([{ op: 'forget', name }]);
     return;
   }
-  act([{ op: 'off', name }], [{ op: 'need', name, note, star, who }, ...(state === 'cart' ? [{ op: 'cart', name }] : [])], `Took off ${name}`);
+  act([{ op: 'off', name }], [{ op: 'need', name, note, star, who }, ...(state === 'cart' || state === 'out' ? [{ op: state, name }] : [])], `Took off ${name}`);
 };
 
 /* ---- pinch to resize the list, as in a messaging app; each phone keeps its own size ---- */
@@ -526,7 +595,7 @@ else {
   addEventListener('online', sync); addEventListener('pageshow', sync);
   // The same phone may have the list open twice; keep the other copy's unsent changes.
   addEventListener('storage', e => { if (e.key === STORE && !busy) { load(); work(); draw(); } });
-  navigator.serviceWorker?.register('/assets/groceries/sw.js', { scope: '/groceries' }).catch(() => {});
+  navigator.serviceWorker?.register('/assets/groceries/sw.js?v=89b90cc2', { scope: '/groceries' }).catch(() => {});
 }
 </script>
 </body>
