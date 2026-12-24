@@ -2,8 +2,9 @@
 // The list's secret code comes with each request. It is kept only in the database: never write it in this public repo.
 // Tables:
 //   lists (key TEXT PRIMARY KEY, rev INTEGER NOT NULL DEFAULT 0, store TEXT NOT NULL DEFAULT '',
-//          orders TEXT NOT NULL DEFAULT '{}', bell TEXT NOT NULL DEFAULT '', more TEXT NOT NULL DEFAULT '[]')
-//          orders: JSON, each store's learned order of items. bell: JSON, the last ring { at, since, who }. more: JSON, other stores open beside `store`
+//          orders TEXT NOT NULL DEFAULT '{}', bell TEXT NOT NULL DEFAULT '', more TEXT NOT NULL DEFAULT '[]',
+//          going TEXT NOT NULL DEFAULT '{}')
+//          orders: JSON, each store's learned order of items. bell: JSON, the last ring { at, since, who }. more: JSON, other stores open beside `store`. going: JSON, who's going to which store { face: { store, at } }
 //   alerts (endpoint TEXT PRIMARY KEY, list, who, made)  phones that want an alert when the bell rings
 //   sender (id = 1, pair)  the key pair that signs those alerts. Made here on first use; it never leaves the database.
 //   items (list TEXT, norm TEXT, name TEXT, note TEXT, state TEXT, times INTEGER, at INTEGER,
@@ -23,7 +24,7 @@ const forWidget = items => [...open(items).flatMap(s => inOrder(items, s)), ...[
 const gather = (results, list) => {
   const items = new Map(results.map(i => [i.norm, i])); items.store = list.store;
   try { items.orders = JSON.parse(list.orders) || {}; } catch { items.orders = {}; }
-  items.more = parsed(list.more) || [];
+  items.more = parsed(list.more) || []; items.going = parsed(list.going) || {};
   return items;
 };
 
@@ -63,9 +64,9 @@ export async function onRequest({ request, env }) {
   const url = new URL(request.url), db = env.GROCERIES, key = url.searchParams.get('k') || '';
   const answer = (results, list) => {
     const items = gather(results, list), base = { rev: list.rev, store: list.store };
-    return reply(url.searchParams.get('view') === 'widget' ? { ...base, store: items.more.length ? '' : list.store, items: forWidget(items) } : { ...base, more: items.more, orders: items.orders, bell: parsed(list.bell), items: results });
+    return reply(url.searchParams.get('view') === 'widget' ? { ...base, store: items.more.length ? '' : list.store, items: forWidget(items) } : { ...base, more: items.more, going: items.going, orders: items.orders, bell: parsed(list.bell), items: results });
   };
-  const list = key && await db.prepare('SELECT rev, store, orders, bell, more FROM lists WHERE key = ?').bind(key).first();
+  const list = key && await db.prepare('SELECT rev, store, orders, bell, more, going FROM lists WHERE key = ?').bind(key).first();
   if (!list) return reply({ error: 'no such list' }, 404);
 
   if (request.method === 'GET') {
@@ -107,7 +108,7 @@ export async function onRequest({ request, env }) {
   if (!Array.isArray(ops) || ops.length > 300) return reply({ error: 'bad request' }, 400);
 
   const { results } = await db.prepare(ITEMS).bind(key).all();
-  const before = new Map(results.map(i => [i.norm, i])), items = gather(results, list), orders = items.orders, more = items.more;
+  const before = new Map(results.map(i => [i.norm, i])), items = gather(results, list), orders = items.orders, more = items.more, going = items.going;
   for (const op of ops) if (op && typeof op === 'object') apply(items, op);
   if (items.size > 3000) return reply({ error: 'list is full' }, 400);
 
@@ -120,7 +121,8 @@ export async function onRequest({ request, env }) {
   const store = items.store === list.store ? null : items.store;
   const placed = items.orders === orders ? null : JSON.stringify(items.orders);
   const others = items.more === more ? null : JSON.stringify(items.more);
-  if (work.length || store !== null || placed || others) work.push(db.prepare('UPDATE lists SET rev = rev + 1, store = COALESCE(?, store), orders = COALESCE(?, orders), more = COALESCE(?, more) WHERE key = ?').bind(store, placed, others, key));
-  const out = await db.batch([...work, db.prepare('SELECT rev, store, orders, bell, more FROM lists WHERE key = ?').bind(key), db.prepare(ITEMS).bind(key)]);
+  const heads = items.going === going ? null : JSON.stringify(items.going);
+  if (work.length || store !== null || placed || others || heads) work.push(db.prepare('UPDATE lists SET rev = rev + 1, store = COALESCE(?, store), orders = COALESCE(?, orders), more = COALESCE(?, more), going = COALESCE(?, going) WHERE key = ?').bind(store, placed, others, heads, key));
+  const out = await db.batch([...work, db.prepare('SELECT rev, store, orders, bell, more, going FROM lists WHERE key = ?').bind(key), db.prepare(ITEMS).bind(key)]);
   return answer(out.at(-1).results, out.at(-2).results[0]);
 }
