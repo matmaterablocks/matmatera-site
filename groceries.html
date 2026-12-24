@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Groceries</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Groceries">
+<meta name="theme-color" content="#0f6b7c">
+<link rel="icon" href="/assets/groceries/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="/assets/groceries/icon-180.png">
+<script>
+// The list's code is in the link. Remember it, so the plain address works on this phone too.
+var KEY = new URLSearchParams(location.search).get('k') || '';
+try { KEY ? localStorage.setItem('groceries-key', KEY) : KEY = localStorage.getItem('groceries-key') || ''; } catch (e) {}
+if (KEY) {
+  if (!location.search) history.replaceState(null, '', '/groceries?k=' + encodeURIComponent(KEY));
+  document.head.insertAdjacentHTML('beforeend', '<link rel="manifest" href="/api/groceries?manifest=1&k=' + encodeURIComponent(KEY) + '">');
+}
+</script>
+<style>
+/* A little storefront: a striped awning in each store's colour, the list on a paper receipt, a cart that fills up.
+   --c, --f and --n (strong, pale, night) are set by the script from the store. */
+@font-face { font-family: Fredoka; src: url(/assets/groceries/fredoka.woff2) format("woff2"); font-weight: 300 700; font-display: swap; }
+:root { color-scheme: light dark; --c: #0f6b7c; --f: #bfe3ea; --n: #0c2a31; --ground: light-dark(var(--f), var(--n)); --paper: light-dark(#fff, #1b2429); --ink: light-dark(#1d2226, #f1efe9); --grey: light-dark(#5a6268, #aeb8bd); --rule: light-dark(#e3e5e6, #343f45); --go: light-dark(var(--c), var(--f)); --go-ink: light-dark(#fff, var(--n)); --gold: light-dark(#f0a800, #ffc93c); }
+*, ::before, ::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; min-height: 100dvh; background: var(--ground); color: var(--ink); font: 400 1.1875rem/1.3 Fredoka, "Helvetica Neue", Helvetica, Arial, sans-serif; -webkit-tap-highlight-color: transparent; overflow-x: clip; }
+button, input, select { font: inherit; color: inherit; margin: 0; }
+button { background: none; border: 0; padding: 0; cursor: pointer; text-align: left; touch-action: manipulation; }
+h1, h2, p, ul { margin: 0; padding: 0; } ul { list-style: none; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--go); outline-offset: 2px; }
+.awning { height: 54px; background: repeating-linear-gradient(90deg, var(--c) 0 26px, #fff 26px 52px); background-position: calc(50% + 13px) 0; -webkit-mask: linear-gradient(#000 0 0) top/100% calc(100% - 12px) no-repeat, radial-gradient(circle at 50% 0, #000 12.5px, #0000 13px) 50% 100%/26px 13px repeat-x; mask: linear-gradient(#000 0 0) top/100% calc(100% - 12px) no-repeat, radial-gradient(circle at 50% 0, #000 12.5px, #0000 13px) 50% 100%/26px 13px repeat-x; }
+@media (prefers-color-scheme: dark) { .awning { filter: brightness(.86); } }
+.wrap { max-width: 38rem; margin: 0 auto; padding: 0 max(14px, env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
+.top { position: sticky; top: 0; z-index: 2; background: var(--ground); padding: calc(8px + env(safe-area-inset-top)) 0 14px; }
+.bar { display: flex; align-items: center; gap: 10px; margin: 0 4px 8px; }
+.bar > div { flex: 1; min-width: 0; }
+h1 { position: relative; width: fit-content; font-size: min(1.75rem, 6.7vw); line-height: 1.1; font-weight: 600; }
+h1 svg { width: 17px; height: 17px; margin-left: 8px; }
+h1 select { position: absolute; inset: -8px 0 -2px; width: 100%; opacity: 0; font-size: 1rem; cursor: pointer; }
+h1:has(select:focus-visible) { outline: 3px solid var(--go); outline-offset: 2px; }
+.sub { display: flex; gap: 14px; align-items: center; font-size: 1.0625rem; }
+.sub .link { color: inherit; min-height: 42px; display: flex; align-items: center; }
+#trolley { position: relative; flex: none; width: 78px; height: 72px; }
+#trolley > span { position: absolute; inset: 0; transform-origin: 60% 90%; }
+#trolley svg { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--go); }
+#pile i { position: absolute; font-style: normal; font-size: 1.375rem; line-height: 1; }
+#trolley b { position: absolute; right: -4px; bottom: 6px; min-width: 25px; height: 25px; padding: 0 6px; border-radius: 13px; background: var(--ink); color: var(--paper); font-size: 1rem; font-weight: 600; line-height: 25px; text-align: center; }
+form.add { display: flex; height: 58px; background: var(--paper); border-radius: 18px; padding: 5px; }
+.add:focus-within { outline: 3px solid var(--go); }
+.add input { flex: 1; min-width: 0; padding: 0 10px; background: none; border: 0; outline: 0; -webkit-appearance: none; appearance: none; }
+::placeholder { color: var(--grey); opacity: 1; }
+.solid { background: var(--go); color: var(--go-ink); font-weight: 600; min-height: 48px; padding: 0 22px; border-radius: 14px; text-align: center; }
+.solid:active { transform: scale(.96); }
+#me { flex: none; width: 48px; height: 48px; display: grid; place-items: center; } #me .face { width: 44px; height: 44px; }
+#match { position: absolute; left: 0; right: 0; margin-top: 6px; padding: 6px; background: var(--paper); border-radius: 18px; box-shadow: 0 6px 24px rgb(0 0 0 / .25); }
+#match button { display: flex; justify-content: space-between; gap: 16px; align-items: center; width: 100%; min-height: 50px; padding: 6px 12px; border-radius: 12px; }
+#match button + button { border-top: 1px solid var(--rule); }
+#say { font-size: 1.0625rem; padding: 10px 6px 0; }
+.paper { background: var(--paper); border-radius: 14px 14px 0 0; padding: 4px 6px 22px 16px; margin-bottom: 18px; -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50%/18px 100%; mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50%/18px 100%; }
+.paper :focus-visible { outline-offset: -3px; border-radius: 8px; }
+h2 { font-size: 1.3125rem; font-weight: 600; }
+.head { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 60px; padding-right: 10px; }
+.head .solid { min-height: 44px; padding: 0 16px; }
+li { display: flex; border-top: 2px dotted var(--rule); }
+#need li:first-child { border-top: 0; }
+.tap { flex: 1; min-width: 0; display: flex; align-items: center; gap: 13px; min-height: 60px; padding: 8px 0; overflow-wrap: anywhere; }
+.tap > span { min-width: 0; }
+.note { display: block; color: var(--grey); font-size: 1.0625rem; }
+.name { font-weight: 500; }
+.box { flex: none; width: 30px; height: 30px; border: 2.5px solid var(--go); border-radius: 10px; display: grid; place-items: center; }
+.box svg { width: 20px; height: 20px; visibility: hidden; }
+.done .box { background: var(--go); color: var(--go-ink); } .done .box svg { visibility: visible; }
+.name { background: linear-gradient(currentColor 0 0) 0 55%/0 2px no-repeat; }
+.done .name { background-size: 100% 2px; color: var(--grey); transition: background-size .22s; }
+.plus { flex: none; width: 30px; height: 30px; border-radius: 10px; background: var(--ground); color: var(--go); display: grid; place-items: center; }
+.pic { margin-left: .05em; display: inline-block; font-size: 1.4em; line-height: 1; vertical-align: -.14em; }
+.pop { animation: pop .55s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes pop { from { transform: scale(0) rotate(-40deg); } }
+.face { display: block; width: 34px; height: 34px; flex: none; padding: 1px; border-radius: 50%; background: var(--f); }
+.tap .face { margin-left: auto; }
+.star { flex: none; width: 44px; display: grid; place-items: center; color: light-dark(#8a9196, #87939a); }
+.star svg { width: 27px; height: 27px; } .star[aria-pressed=true] { color: var(--gold); } .star[aria-pressed=true] path { fill: currentColor; }
+.starred .name { font-weight: 700; }
+.more { flex: none; width: 36px; display: grid; place-items: center; color: var(--grey); }
+.empty { padding: 30px 10px 22px 0; text-align: center; font-size: 1.3125rem; font-weight: 500; }
+.link { text-decoration: underline; text-underline-offset: .2em; min-height: 48px; }
+.grey { color: var(--grey); font-size: 1.0625rem; }
+.fly { position: fixed; z-index: 5; font-size: 2.25rem; line-height: 1; pointer-events: none; }
+#undo { position: fixed; z-index: 3; left: 14px; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); max-width: 36rem; margin: 0 auto; padding: 4px 18px; border-radius: 18px; background: var(--ink); color: var(--paper); box-shadow: 0 6px 24px rgb(0 0 0 / .3); }
+#undo div { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+#undo button { font-weight: 600; }
+dialog { width: min(25rem, calc(100vw - 28px)); margin: 11vh auto auto; padding: 22px; border: 0; border-radius: 24px; background: var(--paper); color: var(--ink); }
+dialog::backdrop { background: rgb(0 0 0 / .55); }
+dialog label { display: block; font-size: 1.0625rem; color: var(--grey); margin-bottom: 14px; }
+dialog input { display: block; width: 100%; height: 52px; margin-top: 4px; padding: 0 14px; font-size: 1.1875rem; color: var(--ink); background: none; border: 2px solid var(--rule); border-radius: 14px; }
+dialog .solid { width: 100%; margin-top: 4px; }
+.foot { display: flex; justify-content: space-between; margin-top: 8px; }
+.pick { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+.pick button { display: grid; place-items: center; padding: 14px; border-radius: 18px; background: var(--ground); } .pick .face { width: 112px; height: 112px; }
+</style>
+</head>
+<body>
+<div class="awning" aria-hidden="true"></div>
+<div class="wrap">
+  <div class="top">
+    <div class="bar">
+      <div>
+        <h1><span id="title">Grocery list</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M3 5.5l5 5 5-5"/></svg><select id="store" aria-label="Which store"></select></h1>
+        <p class="sub"><span id="count"></span><a class="link" id="text">Text the link</a></p>
+      </div>
+      <button id="trolley" aria-label="Go to the cart"><span aria-hidden="true"><span id="pile"></span><svg viewBox="0 0 78 72" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15h9l10 36h38"/><path d="M14 25h56l-7 19H20z" fill="currentColor" fill-opacity=".22"/><path d="M31 26l3 17M44 26v17M57 26l-3 17" stroke-width="2.5"/><circle cx="28" cy="61" r="5" fill="currentColor" stroke="none"/><circle cx="55" cy="61" r="5" fill="currentColor" stroke="none"/></svg></span><b id="trolley-n" hidden></b></button>
+    </div>
+    <div style="position:relative">
+      <form class="add" id="add" autocomplete="off">
+        <button type="button" id="me" aria-label="Change which face is yours" hidden></button>
+        <input id="what" aria-label="Add to the list" placeholder="Add something" enterkeyhint="done" autocapitalize="sentences" autocomplete="off" maxlength="2000">
+        <button class="solid">Add</button>
+      </form>
+      <div id="match" hidden></div>
+    </div>
+    <p id="say" role="status" hidden></p>
+  </div>
+  <main>
+    <section class="paper">
+      <ul id="need" aria-label="To get"></ul>
+      <p class="empty" id="none" hidden></p>
+    </section>
+    <section class="paper" id="cart-box" hidden>
+      <div class="head"><h2>In the cart</h2><button class="solid" id="finish">Done shopping</button></div>
+      <ul id="cart"></ul>
+    </section>
+    <section class="paper" id="past-box" hidden>
+      <div class="head"><h2>Bought before</h2></div>
+      <ul id="past"></ul>
+      <button class="link" id="all" hidden></button>
+    </section>
+  </main>
+</div>
+<div id="undo" hidden><div><span id="undo-text" role="status"></span><button class="link" id="undo-go">Undo</button></div></div>
+<dialog id="who" aria-labelledby="who-t"><h2 id="who-t">Which one are you?</h2><div class="pick" id="pick"></div></dialog>
+<dialog id="edit" aria-label="Edit item">
+  <form method="dialog" id="edit-form">
+    <label>Item<input id="e-name" maxlength="80" autocomplete="off"></label>
+    <label>Note, such as how many or which brand<input id="e-note" maxlength="80" autocomplete="off"></label>
+    <button class="solid">Save</button>
+    <div class="foot"><button type="button" class="link" id="e-off"></button><button type="button" class="link" id="e-close">Cancel</button></div>
+  </form>
+</dialog>
+<script type="module">
+import { apply, norm, tidy } from '/assets/groceries/ops.js?v=4c56c0fe';
+import { picture } from '/assets/groceries/emoji.js?v=21aa4c88';
+const $ = id => document.getElementById(id), API = '/api/groceries?k=' + encodeURIComponent(KEY), STORE = 'groceries-' + KEY;
+const FEW = 12, STORES = { // strong, pale and night colours; our own picks, not the stores' branding
+  'Lee’s': ['#0f6b7c', '#bfe3ea', '#0c2a31'], 'Market Basket': ['#c02f2b', '#fbcfc7', '#371513'], 'Trader Joe’s': ['#b04a08', '#ffd8ab', '#351a08'],
+  'Whole Foods': ['#2f6d2b', '#cfe6b8', '#15290f'], 'Stop & Shop': ['#6a3f98', '#dfd0f3', '#231533'], '': ['#8f5300', '#ffe28c', '#2f2006'],
+};
+let server = [], store = '', rev = -1, queue = [], items = new Map(), showAll = false, fresh = new Set(), editing = null, undoOps = null, undoTimer, bad = '';
+
+const load = () => {
+  try { const s = JSON.parse(localStorage.getItem(STORE)); if (s) ({ server, store, rev, queue } = s); } catch { /* start fresh */ }
+};
+const save = () => { try { localStorage.setItem(STORE, JSON.stringify({ server, store, rev, queue })); } catch { /* storage off */ } };
+const work = () => { items = new Map(server.map(i => [i.norm, i])); items.store = store; queue.forEach(op => apply(items, op)); };
+
+/* ---- drawing ---- */
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const CHECK = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M3 10.5 8 15.5 17 5"/></svg>';
+const PLUS = '<svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M11 2v18M2 11h18"/></svg>';
+const DOTS = '<svg width="22" height="22" viewBox="0 0 22 22" fill="currentColor" aria-hidden="true"><circle cx="4" cy="11" r="2"/><circle cx="11" cy="11" r="2"/><circle cx="18" cy="11" r="2"/></svg>';
+const STAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg>';
+// The two of us, as cartoons. Each phone remembers which one it is.
+const SKIN = '#f6cfae', LINE = '#3b2a22', BLUSH = '#ee9a86';
+const FACES = {
+  blonde: { label: 'Blonde hair', svg: `<path d="M9 34C5 12 17 5 32 5s27 7 23 29c-1 9 3 14 1 20-7 5-13 3-15-1H23c-2 4-8 6-15 1-2-6 2-11 1-20z" fill="#f4c64e"/><path d="M27 46h10v9H27z" fill="#eebf9b"/><circle cx="32" cy="34" r="17" fill="${SKIN}"/><path d="M14 33C14 18 23 12 33 12c11 0 17 8 17 21-6-2-10-6-12-12-5 7-14 11-24 12z" fill="#ffdb70"/><circle cx="25.5" cy="36" r="2.6" fill="${LINE}"/><circle cx="38.5" cy="36" r="2.6" fill="${LINE}"/><path d="M21.5 31.2q2.5-2.6 6-1.7M42.5 31.2q-2.5-2.6-6-1.7M22.6 35.2l-2.4.6M41.4 35.2l2.4.6" fill="none" stroke="#a8742a" stroke-width="1.7" stroke-linecap="round"/><circle cx="21" cy="41.5" r="3" fill="${BLUSH}"/><circle cx="43" cy="41.5" r="3" fill="${BLUSH}"/><path d="M27.5 42.5c2 4 7 4 9 0" fill="none" stroke="${LINE}" stroke-width="2" stroke-linecap="round"/>` },
+  scruffy: { label: 'Short dark hair', svg: `<circle cx="15" cy="36" r="4" fill="#eebf9b"/><circle cx="49" cy="36" r="4" fill="#eebf9b"/><circle cx="32" cy="34" r="17.5" fill="${SKIN}"/><path d="M14.5 35c0 12 7 20.5 17.5 20.5S49.5 47 49.5 35c-2 4-4 6-8 5.5-3-.5-6-1.5-9.5-1.5s-6.5 1-9.5 1.5c-4 .5-6-1.5-8-5.5z" fill="#6b5145"/><path d="M14 33c-3-9 0-15 5-18l-1-5 6 3 3-6 5 5 5-6 2 6 7-2-2 5c6 4 8 10 6 18-2-3-3-6-4-9-9 2-19 2-28 0-1 3-2 6-4 9z" fill="#33241e"/><path d="M21.5 30.2q3-2.4 6.5-1.2M42.5 30.2q-3-2.4-6.5-1.2" stroke="#33241e" stroke-width="2.4" stroke-linecap="round"/><circle cx="25.5" cy="34.5" r="2.4" fill="${LINE}"/><circle cx="38.5" cy="34.5" r="2.4" fill="${LINE}"/><path d="M26.5 45c3 3.5 8 3.5 11 0z" fill="#fff" stroke="${LINE}" stroke-width="1.6" stroke-linejoin="round"/>` },
+};
+const face = who => { const s = el('span', 'face'); s.innerHTML = `<svg viewBox="0 0 64 64" role="img" aria-label="${FACES[who].label}">${FACES[who].svg}</svg>`; return s; };
+let me = ''; try { me = localStorage.getItem('groceries-me') || ''; } catch { /* storage off */ }
+function setMe(who) {
+  me = who; try { localStorage.setItem('groceries-me', who); } catch { /* storage off */ }
+  $('me').replaceChildren(face(who)); $('me').hidden = false;
+}
+$('pick').append(...Object.keys(FACES).map(who => { const b = el('button'); b.append(face(who)); b.onclick = () => { setMe(who); $('who').close(); }; return b; }));
+$('me').onclick = () => $('who').showModal();
+function row(it) {
+  const li = el('li', it.state === 'cart' ? 'done' : ''), tap = el('button', 'tap'), past = it.state === 'past';
+  const mark = el('span', past ? 'plus' : 'box'); mark.innerHTML = past ? PLUS : CHECK;
+  const words = el('span'); words.append(el('span', 'name', it.name));
+  const pic = picture(it.name), shown = pic && el('span', 'pic' + (fresh.has(it.norm) ? ' pop' : ''), pic);
+  if (shown) { shown.setAttribute('aria-hidden', 'true'); words.append(' ', shown); }
+  if (it.note) words.append(el('span', 'note', it.note));
+  tap.append(mark, words); if (!past && FACES[it.who]) tap.append(face(it.who));
+  if (past) tap.setAttribute('aria-label', 'Add ' + it.name); else { tap.setAttribute('role', 'checkbox'); tap.setAttribute('aria-checked', it.state === 'cart'); }
+  tap.onclick = () => {
+    if (li.dataset.going) return;
+    if (it.state !== 'need') return act([{ op: 'need', name: it.name, keep: it.state === 'cart' }]);
+    // show the tick for a moment before the row moves down to the cart
+    li.dataset.going = 1; li.classList.add('done');
+    toss(shown || mark, pic || '🛍️');
+    setTimeout(() => {
+      act([{ op: 'cart', name: it.name }]);
+      if (![...items.values()].some(i => i.state === 'need')) setTimeout(party, 500);
+    }, 300);
+  };
+  const more = el('button', 'more'); more.innerHTML = DOTS; more.setAttribute('aria-label', 'Edit ' + it.name); more.onclick = () => openEdit(it);
+  li.append(tap);
+  if (it.star && !past) li.classList.add('starred');
+  if (it.state === 'need') {
+    const star = el('button', 'star'); star.innerHTML = STAR; star.setAttribute('aria-pressed', !!it.star); star.setAttribute('aria-label', 'Don’t forget ' + it.name);
+    star.onclick = () => act([{ op: 'star', name: it.name, on: !it.star }]); li.append(star);
+  }
+  li.append(more); return li;
+}
+// Checking something off throws it into the cart at the top.
+const STILL = matchMedia('(prefers-reduced-motion: reduce)');
+function toss(from, pic) {
+  if (STILL.matches || !document.body.animate) return;
+  const a = from.getBoundingClientRect(), b = $('trolley').firstChild.getBoundingClientRect(), f = el('span', 'fly', pic);
+  f.style.left = a.left + 'px'; f.style.top = a.top + 'px'; document.body.append(f);
+  const dx = b.left + b.width * .35 - a.left, dy = b.top - a.top, up = Math.min(-70, dy - 40 < -200 ? dy * .75 - 60 : dy - 40);
+  f.animate([
+    { transform: 'none', easing: 'cubic-bezier(.2,.7,.5,1)' },
+    { transform: `translate(${dx * .55}px, ${up}px) scale(1.35) rotate(140deg)`, offset: .55, easing: 'cubic-bezier(.5,0,.9,.5)' },
+    { transform: `translate(${dx}px, ${dy}px) scale(.45) rotate(330deg)` },
+  ], { duration: 720 }).finished.then(() => {
+    $('trolley').firstChild.animate([{ transform: 'none' }, { transform: 'rotate(-14deg) scale(1.15)' }, { transform: 'rotate(9deg)' }, { transform: 'none' }], 380);
+  }, () => {}).finally(() => f.remove());
+}
+// The last thing on the list went in: a shower of the groceries.
+function party() {
+  if (STILL.matches || !document.body.animate) return;
+  const pics = [...items.values()].filter(i => i.state === 'cart').map(i => picture(i.name) || '🛍️');
+  for (let n = 0; n < 18; n++) {
+    const f = el('span', 'fly', pics[n % pics.length]); f.style.left = 3 + Math.random() * 86 + '%'; f.style.top = '-50px'; document.body.append(f);
+    f.animate([{ transform: 'none' }, { transform: `translate(${Math.random() * 80 - 40}px, ${innerHeight + 110}px) rotate(${Math.random() * 720 - 360}deg)` }],
+      { duration: 1500 + Math.random() * 1100, delay: Math.random() * 500, easing: 'cubic-bezier(.35,.1,.8,.8)' }).finished.finally(() => f.remove());
+  }
+}
+function draw() {
+  const all = [...items.values()], by = s => all.filter(i => i.state === s);
+  const need = by('need').sort((a, b) => b.star - a.star || a.at - b.at), cart = by('cart').sort((a, b) => a.at - b.at);
+  const past = by('past').sort((a, b) => b.times - a.times || b.at - a.at);
+  $('count').textContent = need.length ? `${need.length} to get` : '';
+  $('title').textContent = items.store ? items.store + ' list' : 'Grocery list'; $('store').value = items.store || '';
+  const paint = STORES[items.store] || STORES[''];
+  ['--c', '--f', '--n'].forEach((v, n) => document.documentElement.style.setProperty(v, paint[n]));
+  document.querySelector('meta[name=theme-color]').content = paint[0];
+  $('pile').replaceChildren(...cart.slice(-4).map((i, n) => { // the last few things picked, heaped in the cart
+    const p = el('i', '', picture(i.name) || '🛍️'); p.style.cssText = `left:${[17, 41, 29, 51][n]}px;top:${[9, 8, 0, 13][n]}px;rotate:${[-14, 10, 4, 24][n]}deg`; return p;
+  }));
+  $('none').textContent = cart.length ? 'That’s everything!' : 'All stocked up. What are we out of?';
+  $('trolley-n').hidden = !cart.length; $('trolley-n').textContent = cart.length;
+  $('need').replaceChildren(...need.map(row)); $('none').hidden = !!need.length || rev < 0;
+  $('cart').replaceChildren(...cart.map(row)); $('cart-box').hidden = !cart.length;
+  $('past').replaceChildren(...past.slice(0, showAll ? undefined : FEW).map(row)); $('past-box').hidden = !past.length;
+  $('all').hidden = past.length <= FEW; $('all').textContent = showAll ? 'Show fewer' : `Show all ${past.length}`;
+  $('say').hidden = !bad; $('say').textContent = bad;
+  fresh.clear();
+  match();
+}
+function match() {
+  const q = norm($('what').value), box = $('match');
+  const hits = q && !/[,\n]/.test(q) ? [...items.values()].filter(i => i.norm.startsWith(q) || i.norm.includes(' ' + q)).sort((a, b) => b.times - a.times).slice(0, 5) : [];
+  box.hidden = !hits.length;
+  box.replaceChildren(...hits.map(i => {
+    const b = el('button'); b.type = 'button'; b.append(el('span', '', `${i.name} ${picture(i.name)}`), el('span', 'grey', i.state === 'need' ? 'On the list' : i.state === 'cart' ? 'In the cart' : ''));
+    b.onclick = () => add(i.name); return b;
+  }));
+}
+
+/* ---- doing things ---- */
+function act(ops, undo, text) {
+  const t = Date.now(); ops = ops.map((o, n) => ({ who: me, ...o, t: t + n }));
+  queue.push(...ops); ops.forEach(o => apply(items, o)); save(); draw(); sync();
+  clearTimeout(undoTimer); undoOps = undo || null; $('undo').hidden = !undo;
+  if (undo) { $('undo-text').textContent = text; undoTimer = setTimeout(() => { $('undo').hidden = true; }, 7000); }
+}
+function add(text) {
+  const names = text.split(/[,\n]/).map(s => tidy(s.replace(/^[\s\-*•☐☑✓]+/, '').replace(/^\[[ x]?\]/i, ''))).filter(Boolean);
+  $('what').value = ''; match();
+  if (names.length) { names.forEach(n => fresh.add(norm(n))); act(names.map(name => ({ op: 'need', name }))); $('what').focus(); }
+}
+$('add').onsubmit = e => { e.preventDefault(); add($('what').value); };
+$('what').oninput = match;
+$('what').onkeydown = e => { if (e.key === 'Escape') { $('what').value = ''; match(); } };
+$('what').addEventListener('paste', e => { // a list copied from somewhere else: one item per line
+  const s = e.clipboardData?.getData('text') || '';
+  if (/\n/.test(s.trim())) { e.preventDefault(); add($('what').value + s); }
+});
+$('all').onclick = () => { showAll = !showAll; draw(); };
+$('finish').onclick = () => {
+  const left = [...items.values()].filter(i => i.state === 'need' && i.star).map(i => i.name);
+  if (left.length && !confirm(`Don’t forget: ${left.join(', ')}.\n\nDone shopping anyway?`)) return;
+  const names = [...items.values()].filter(i => i.state === 'cart').map(i => i.name);
+  act(names.map(name => ({ op: 'bought', name })), names.map(name => ({ op: 'unbought', name })), 'Cart cleared');
+};
+$('store').append(...Object.keys(STORES).map(s => new Option(s || 'Any store', s)));
+$('store').onchange = e => act([{ op: 'store', name: e.target.value }]);
+$('trolley').onclick = () => ($('cart-box').hidden ? $('need') : $('cart-box')).scrollIntoView({ behavior: STILL.matches ? 'auto' : 'smooth', block: 'center' });
+$('text').href = 'sms:?&body=' + encodeURIComponent(`Our grocery list: ${location.origin}/groceries?k=${KEY}`);
+$('undo-go').onclick = () => { const u = undoOps; if (u) act(u); };
+function openEdit(it) {
+  editing = it; $('e-name').value = it.name; $('e-note').value = it.note;
+  $('e-off').textContent = it.state === 'past' ? 'Forget this item' : 'Take off the list'; $('edit').showModal();
+}
+$('edit-form').onsubmit = () => {
+  const to = tidy($('e-name').value), note = tidy($('e-note').value);
+  if (to && (to !== editing.name || note !== editing.note)) act([{ op: 'edit', name: editing.name, to, note }]);
+};
+$('e-close').onclick = () => $('edit').close();
+$('e-off').onclick = () => {
+  const { name, note, state, star, who } = editing; $('edit').close();
+  if (state === 'past') return confirm(`Forget "${name}"? It won't be suggested again.`) && act([{ op: 'forget', name }]);
+  act([{ op: 'off', name }], [{ op: 'need', name, note, star, who }, ...(state === 'cart' ? [{ op: 'cart', name }] : [])], `Took off ${name}`);
+};
+
+/* ---- keeping both phones the same ---- */
+let busy = false, again = false;
+async function sync() {
+  if (busy) { again = true; return; }
+  busy = true; again = false;
+  const sent = queue.slice(0, 300);
+  let ok = false;
+  try {
+    const signal = AbortSignal.timeout(12000);
+    const r = sent.length ? await fetch(API, { method: 'POST', body: JSON.stringify({ ops: sent }), signal }) : await fetch(`${API}&since=${rev}`, { signal });
+    if (r.status === 404) bad = 'This link isn’t right. Open the full link again.';
+    else {
+      if (!r.ok) throw new Error(r.status);
+      const d = await r.json(); ok = true;
+      const was = bad; bad = '';
+      if (d.items || was) {
+        if (d.items) { server = d.items; store = d.store; rev = d.rev; queue = queue.slice(sent.length); work(); save(); }
+        if (!document.querySelector('[data-going]')) draw();
+      }
+    }
+  } catch { bad = queue.length ? 'No connection. Your changes are saved here and will go through later.' : 'No connection. Showing the last list.'; }
+  busy = false;
+  if (!ok) { $('say').hidden = !bad; $('say').textContent = bad; }
+  else if (again || queue.length) sync();
+}
+if (!KEY) { bad = 'Open the full link to see the list.'; $('add').hidden = $('text').hidden = $('trolley').hidden = true; draw(); }
+else {
+  load(); work(); draw(); sync();
+  FACES[me] ? setMe(me) : $('who').showModal();
+  setInterval(() => { if (!document.hidden) sync(); }, 4000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
+  addEventListener('online', sync); addEventListener('pageshow', sync);
+  // The same phone may have the list open twice; keep the other copy's unsent changes.
+  addEventListener('storage', e => { if (e.key === STORE && !busy) { load(); work(); draw(); } });
+  navigator.serviceWorker?.register('/assets/groceries/sw.js', { scope: '/groceries' }).catch(() => {});
+}
+</script>
+</body>
+</html>

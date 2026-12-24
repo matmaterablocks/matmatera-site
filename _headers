@@ -12,3 +12,6 @@
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
+
+/assets/groceries/sw.js
+  Service-Worker-Allowed: /groceries

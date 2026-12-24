@@ -95,6 +95,15 @@ Mat is a painter and a principal interaction designer. He's not a developer, and
 - The brush panel starts minimized on narrow screens (the folded phone) so it doesn't cover the color picker.
 - The desktop version is a separate Windows app that Mat develops in Antigravity. Its source isn't in this repo.
 
+## Groceries (Mat and his wife's shared list, not part of the portfolio)
+
+- `groceries.html` plus `assets/groceries/` and `functions/api/groceries.js`, at matmatera.com/groceries since December 24, 2026. It replaced a Google Keep note, because signing in to Google was a hassle for her. She's on an iPhone, Mat's on the Pixel. **Don't link to it from the site**, and keep its `noindex`.
+- It opens with a private code in the link (`?k=`). **This repo is public: never write that code in a file, commit or screenshot here.** It's in the `lists` table of the Cloudflare D1 database `groceries`. If the link ever gets out, change the code in both tables.
+- `ops.js` holds the list's rules and runs both on the phones and on the server, so change behaviour there. `emoji.js` is the word list for the little pictures. After editing either, run `scripts/bust_cache.py`.
+- `wrangler.toml` is now the source of truth for the Cloudflare project's settings; the dashboard can't edit the same ones.
+- The look is a small storefront: an awning in a colour picked for each store (Lee's, Market Basket, Trader Joe's, Whole Foods, Stop & Shop), a paper receipt, a cart that fills up. The site's house rules (no rounded corners and so on) don't apply here: Mat asked for fun and whimsical, done professionally.
+- It has to keep working with no signal in the store: ticks are saved on the phone and sent later. Test that after any change.
+
 ## Parked work
 
 - The **Design page** is not linked anywhere on the site until Mat says it's ready. Keep it intact. The material that was taken off it (the Lexia ELD description and last two images, and the GSN Casino Unity story and its video link) is saved in the "Website rebuild takeover" artifact at `project/art-first/_source/src/parked/design-parked.html`.

@@ -1,0 +1,10 @@
+# Cloudflare Pages settings for the one part of the site that isn't static: the shared grocery list
+# (functions/api/groceries.js), which stores its items in the D1 database below.
+name = "matmatera-site"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "GROCERIES"
+database_name = "groceries"
+database_id = "c533f59e-95c5-4efb-b156-6a7e2c9d9f06"
