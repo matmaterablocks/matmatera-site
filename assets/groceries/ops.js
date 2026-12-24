@@ -1,5 +1,6 @@
 // The grocery list's rules, shared by the page (so it reacts at once, even offline) and the server
 // (functions/api/groceries.js, which has the final say). An item is known by its name, ignoring case.
+// at: its place in the list, at first the time it was added.
 // state: 'need' = to get, 'cart' = picked up, 'past' = bought before. star: don't forget. who: which face added it.
 export const tidy = s => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, 80);
 export const norm = s => tidy(s).toLowerCase();
@@ -7,6 +8,13 @@ export const norm = s => tidy(s).toLowerCase();
 // Changes `items` (a Map of norm -> item) in place. The store this trip is for rides along as items.store.
 export function apply(items, op) {
   if (op.op === 'store') { items.store = tidy(op.name); return; }
+  if (op.op === 'order') { // dragged into a new order: these items trade places among themselves, so anything added meanwhile stays put
+    const its = [...new Set((Array.isArray(op.names) ? op.names : []).map(norm))].map(n => items.get(n)).filter(i => i?.state === 'need');
+    const ats = its.map(i => i.at).sort((a, b) => a - b);
+    let last = -Infinity;
+    its.forEach((i, n) => { last = Math.max(ats[n], last + 1); if (i.at !== last) items.set(i.norm, { ...i, at: last }); });
+    return;
+  }
   const k = norm(op.name), it = items.get(k), t = Number(op.t) || 0;
   if (!k) return;
   switch (op.op) {

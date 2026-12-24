@@ -73,6 +73,10 @@ h2 { font-size: calc(21 * var(--u)); font-weight: 600; }
 .head h2 { font-size: calc(19 * var(--v)); white-space: nowrap; }
 li { display: flex; border-top: 2px dotted var(--rule); }
 #need li:first-child { border-top: 0; }
+#need li { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.sorting li { transition: transform .18s; }
+.sorting .held { position: relative; z-index: 1; border-color: #0000; border-radius: 10px; background: var(--ground); box-shadow: 0 0 0 5px var(--ground), 0 8px 18px 5px rgb(0 0 0 / .28); transition: none; }
+.sorting .held.drop { transition: transform .16s; }
 .tap { flex: 1; min-width: 0; display: flex; align-items: center; gap: calc(13 * var(--u)); min-height: calc(60 * var(--u)); padding: calc(8 * var(--u)) 0; overflow-wrap: anywhere; }
 .tap > span { min-width: 0; }
 .note { display: block; color: var(--grey); font-size: calc(17 * var(--u)); }
@@ -159,14 +163,14 @@ dialog .solid { width: 100%; margin-top: 4px; }
   </form>
 </dialog>
 <script type="module">
-import { apply, norm, tidy } from '/assets/groceries/ops.js?v=4c56c0fe';
+import { apply, norm, tidy } from '/assets/groceries/ops.js?v=6488a93f';
 import { picture } from '/assets/groceries/emoji.js?v=21aa4c88';
 const $ = id => document.getElementById(id), API = '/api/groceries?k=' + encodeURIComponent(KEY), STORE = 'groceries-' + KEY;
 const FEW = 12, STORES = { // strong, pale and night colours; our own picks, not the stores' branding
   'Lee’s': ['#0f6b7c', '#bfe3ea', '#0c2a31'], 'Market Basket': ['#c02f2b', '#fbcfc7', '#371513'], 'Trader Joe’s': ['#b04a08', '#ffd8ab', '#351a08'],
   'Whole Foods': ['#2f6d2b', '#cfe6b8', '#15290f'], 'Stop & Shop': ['#6a3f98', '#dfd0f3', '#231533'], '': ['#8f5300', '#ffe28c', '#2f2006'],
 };
-let server = [], store = '', rev = -1, queue = [], items = new Map(), showAll = false, fresh = new Set(), editing = null, undoOps = null, undoTimer, bad = '';
+let server = [], store = '', rev = -1, queue = [], items = new Map(), showAll = false, fresh = new Set(), editing = null, undoOps = null, undoTimer, bad = '', drag = null;
 
 const load = () => {
   try { const s = JSON.parse(localStorage.getItem(STORE)); if (s) ({ server, store, rev, queue } = s); } catch { /* start fresh */ }
@@ -195,7 +199,8 @@ function setMe(who) {
 $('pick').append(...Object.keys(FACES).map(who => { const b = el('button'); b.append(face(who)); b.onclick = () => { setMe(who); $('who').close(); }; return b; }));
 $('me').onclick = () => $('who').showModal();
 function row(it) {
-  const li = el('li', it.state === 'cart' ? 'done' : ''), tap = el('button', 'tap'), past = it.state === 'past';
+  const li = el('li', it.state === 'cart' ? 'done' : ''); li.dataset.norm = it.norm;
+  const tap = el('button', 'tap'), past = it.state === 'past';
   const mark = el('span', past ? 'plus' : 'box'); mark.innerHTML = past ? PLUS : CHECK;
   const words = el('span'); words.append(el('span', 'name', it.name));
   const pic = picture(it.name), shown = pic && el('span', 'pic' + (fresh.has(it.norm) ? ' pop' : ''), pic);
@@ -249,8 +254,9 @@ function party() {
   }
 }
 function draw() {
+  if (drag) return; // a row is in hand; letting go draws
   const all = [...items.values()], by = s => all.filter(i => i.state === s);
-  const need = by('need').sort((a, b) => b.star - a.star || a.at - b.at), cart = by('cart').sort((a, b) => a.at - b.at);
+  const need = by('need').sort((a, b) => a.at - b.at), cart = by('cart').sort((a, b) => a.at - b.at);
   const past = by('past').sort((a, b) => b.times - a.times || b.at - a.at);
   $('count').textContent = need.length ? `${need.length} to get` : '';
   $('title').textContent = items.store ? items.store + ' list' : 'Grocery list'; $('store').value = items.store || '';
@@ -335,7 +341,7 @@ function setSize(z) {
 }
 try { setSize(+localStorage.getItem('groceries-size') || 1); } catch { /* storage off */ }
 const spread = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
-document.addEventListener('touchstart', e => { if (e.touches.length === 2 && !document.querySelector('dialog[open]')) pinch = { from: spread(e.touches) || 1, size }; }, { passive: true });
+document.addEventListener('touchstart', e => { if (e.touches.length === 2 && !drag && !document.querySelector('dialog[open]')) pinch = { from: spread(e.touches) || 1, size }; }, { passive: true });
 document.addEventListener('touchmove', e => {
   if (!pinch || e.touches.length !== 2) return;
   if (e.cancelable) e.preventDefault();
@@ -347,6 +353,68 @@ document.addEventListener('touchmove', e => {
 const unpinch = e => { if (pinch && e.touches.length < 2) { pinch = null; try { localStorage.setItem('groceries-size', size); } catch { /* storage off */ } draw(); } };
 document.addEventListener('touchend', unpinch); document.addEventListener('touchcancel', unpinch);
 document.addEventListener('gesturestart', e => e.preventDefault()); // iPhone's own page zoom
+
+/* ---- press and hold an item, then drag it to a new place (with a mouse, just drag) ---- */
+const need = $('need'), y0 = e => e.getBoundingClientRect().top + scrollY;
+let hold = null; // a finger that is down but hasn't lifted anything yet
+function lift() {
+  const { norm: k, x, y } = hold; unhold();
+  const rows = [...need.children], li = rows.find(l => l.dataset.norm === k);
+  if (rows.length < 2 || !li || li.dataset.going) return;
+  drag = { li, rows, from: rows.indexOf(li), to: rows.indexOf(li), tops: rows.map(y0), high: rows.map(l => l.offsetHeight), x, y, start: y + scrollY };
+  need.classList.add('sorting'); li.classList.add('held'); navigator.vibrate?.(12); requestAnimationFrame(carry);
+}
+function unhold() { clearTimeout(hold?.timer); hold = null; }
+// Runs every frame while a row is in hand: it follows the finger, the others make room, and the page scrolls near its edges.
+function carry() {
+  if (!drag || drag.done) return;
+  const { li, rows, from, tops, high, y } = drag, last = rows.length - 1;
+  const roof = document.querySelector('.top').getBoundingClientRect().bottom + 30, floor = innerHeight - 70;
+  const by = y < roof ? Math.max(-12, (y - roof) / 5) : y > floor ? Math.min(12, (y - floor) / 5) : 0;
+  const end = tops[last] + high[last], over = by < 0 ? tops[0] < scrollY + roof : end > scrollY + floor;
+  if (by && over) scrollBy(0, by);
+  const top = Math.min(end - high[from], Math.max(tops[0], tops[from] + y + scrollY - drag.start)), low = top + high[from];
+  let to = from;
+  while (to < last && low > tops[to + 1] + high[to + 1] / 2) to++;
+  while (to > 0 && to <= from && top < tops[to - 1] + high[to - 1] / 2) to--;
+  drag.to = to;
+  rows.forEach((l, n) => { if (l !== li) l.style.transform = n > from && n <= to ? `translateY(${-high[from]}px)` : n < from && n >= to ? `translateY(${high[from]}px)` : ''; });
+  li.style.transform = `translateY(${top - tops[from]}px)`;
+  requestAnimationFrame(carry);
+}
+function letGo(keep) {
+  unhold(); if (!drag || drag.done) return;
+  drag.done = true;
+  const { li, rows, from, high } = drag, to = keep ? drag.to : from, names = rows.map(l => items.get(l.dataset.norm)?.name);
+  const gap = to > from ? high.slice(from + 1, to + 1).reduce((a, b) => a + b, 0) : -high.slice(to, from).reduce((a, b) => a + b, 0);
+  li.classList.add('drop'); li.style.transform = `translateY(${gap}px)`;
+  setTimeout(() => {
+    drag = null; need.classList.remove('sorting');
+    names.splice(to, 0, ...names.splice(from, 1));
+    to === from ? draw() : act([{ op: 'order', names: names.filter(Boolean) }]);
+  }, STILL.matches ? 30 : 170);
+}
+const grab = e => { const li = e.target.closest('#need li'); return li && !drag && !li.dataset.going ? li.dataset.norm : null; };
+document.addEventListener('touchstart', e => {
+  if (e.touches.length > 1) return letGo(false);
+  const k = grab(e), t = e.touches[0]; unhold();
+  if (k) hold = { norm: k, x: t.clientX, y: t.clientY, timer: setTimeout(lift, 350) };
+}, { passive: true });
+document.addEventListener('touchmove', e => {
+  const t = e.touches[0];
+  if (drag) { if (e.cancelable) e.preventDefault(); drag.y = t.clientY; } else if (hold && Math.hypot(t.clientX - hold.x, t.clientY - hold.y) > 9) unhold(); // scrolling, not holding
+}, { passive: false });
+document.addEventListener('touchend', e => { if (drag && e.cancelable) e.preventDefault(); letGo(true); }, { passive: false }); // letting go is not a tick
+document.addEventListener('touchcancel', () => letGo(false));
+document.addEventListener('contextmenu', e => { if (drag || hold?.timer) e.preventDefault(); });
+document.addEventListener('pointerdown', e => { const k = e.pointerType === 'mouse' && !e.button && grab(e); if (k) hold = { norm: k, x: e.clientX, y: e.clientY }; });
+document.addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse') return;
+  if (hold && Math.abs(e.clientY - hold.y) > 6) lift();
+  if (drag) drag.y = e.clientY;
+});
+document.addEventListener('pointerup', e => { if (e.pointerType === 'mouse') letGo(true); });
+document.addEventListener('click', e => { if (drag) { e.preventDefault(); e.stopPropagation(); } }, true);
 
 /* ---- keeping both phones the same ---- */
 let busy = false, again = false;

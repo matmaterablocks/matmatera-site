@@ -13,7 +13,7 @@ const ITEMS = 'SELECT norm, name, note, state, times, at, star, who FROM items W
 
 // Mat's Android widget asks with &view=widget: only what's on this trip's list, in the page's order, with the pictures.
 const forWidget = items => items.filter(i => i.state !== 'past')
-  .sort((a, b) => (a.state === 'cart') - (b.state === 'cart') || b.star - a.star || a.at - b.at)
+  .sort((a, b) => (a.state === 'cart') - (b.state === 'cart') || a.at - b.at)
   .slice(0, 90).map(i => ({ name: i.name, note: i.note, star: i.star, cart: i.state === 'cart' ? 1 : 0, pic: picture(i.name) }));
 
 export async function onRequest({ request, env }) {
