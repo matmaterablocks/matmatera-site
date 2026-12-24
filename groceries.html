@@ -104,7 +104,7 @@ li { display: flex; border-top: 2px dotted var(--rule); }
 .link { text-decoration: underline; text-underline-offset: .2em; min-height: 48px; }
 .grey { color: var(--grey); font-size: 1.0625rem; }
 .out .name { color: var(--grey); font-weight: 500; } .out .pic { filter: grayscale(1); opacity: .6; }
-.head .link { flex: none; font-size: calc(17 * var(--v)); } #out-num { font-size: calc(17 * var(--v)); color: var(--grey); }
+.head .link { flex: none; font-size: calc(17 * var(--v)); } #num { text-align: center; } #num label { text-align: left; } #num-face .face { width: 84px; height: 84px; margin: 0 auto 10px; }
 .second { display: block; width: 100%; min-height: 48px; margin-top: 10px; border: 2px solid var(--go); border-radius: 14px; color: var(--go); font-weight: 600; text-align: center; }
 .fly { position: fixed; z-index: 5; font-size: 2.25rem; line-height: 1; pointer-events: none; }
 #undo, #tell { position: fixed; z-index: 3; left: 14px; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); max-width: 36rem; margin: 0 auto; padding: 4px 18px; border-radius: 18px; background: var(--ink); color: var(--paper); box-shadow: 0 6px 24px rgb(0 0 0 / .3); }
@@ -154,7 +154,6 @@ dialog .solid { width: 100%; margin-top: 4px; }
     <section class="paper" id="out-box" hidden>
       <div class="head"><h2>Sold out here</h2><button class="link" id="out-text">Text again</button></div>
       <ul id="out"></ul>
-      <button class="link" id="out-num">Change the number</button>
     </section>
     <section class="paper" id="cart-box" hidden>
       <div class="head"><h2>In the cart</h2><button class="solid" id="finish">Done shopping</button></div>
@@ -170,8 +169,8 @@ dialog .solid { width: 100%; margin-top: 4px; }
 <div id="undo" hidden><div><span id="undo-text" role="status"></span><button class="link" id="undo-go">Undo</button></div></div>
 <div id="tell" hidden><div><span id="tell-text" role="status"></span><button class="link" id="tell-no">Not now</button><button class="solid" id="tell-go"></button></div></div>
 <dialog id="num" aria-labelledby="num-t">
-  <form method="dialog" id="num-form"><h2 id="num-t">Which number should it go to?</h2><p class="grey" style="margin:8px 0 14px">Just this once. It’s kept only on this phone.</p>
-    <label>Mobile number<input id="num-in" type="tel" inputmode="tel" autocomplete="off" maxlength="24"></label><button class="solid" id="num-ok"></button><button type="button" class="link" id="num-skip" style="width:100%;margin-top:8px;text-align:center">Pick in Messages each time</button></form>
+  <form method="dialog" id="num-form"><div id="num-face"></div><h2 id="num-t">What’s their number?</h2><p class="grey" style="margin:8px 0 14px">Asked just once, and kept only on this phone.</p>
+    <label>Mobile number<input id="num-in" type="tel" inputmode="tel" autocomplete="off" maxlength="24"></label><button class="solid" id="num-ok">Save and text</button><button type="button" class="link" id="num-skip" style="width:100%;margin-top:8px;text-align:center">Pick in Messages each time</button></form>
 </dialog>
 <dialog id="who" aria-labelledby="who-t"><h2 id="who-t">Which one are you?</h2><div class="pick" id="pick"></div></dialog>
 <dialog id="ask" aria-labelledby="ask-t">
@@ -224,7 +223,7 @@ function setMe(who) {
   me = who; try { localStorage.setItem('groceries-me', who); } catch { /* storage off */ }
   $('me').replaceChildren(face(who)); $('me').hidden = false;
 }
-$('pick').append(...Object.keys(FACES).map(who => { const b = el('button'); b.append(face(who)); b.onclick = () => { setMe(who); $('who').close(); }; return b; }));
+$('pick').append(...Object.keys(FACES).map(who => { const b = el('button'); b.append(face(who)); b.onclick = () => { setMe(who); $('who').close(); saveNumber(''); tell(); }; return b; }));
 $('me').onclick = () => $('who').showModal();
 // The picture for an item: our own drawing where there is one, else the phone's emoji, else `spare`.
 function sticker(name, spare = '') {
@@ -371,7 +370,7 @@ const and = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and '
 function tell() {
   const all = mine(), wait = all.filter(i => !told[i.norm]);
   $('tell').hidden = !wait.length || !$('undo').hidden;
-  $('out-text').hidden = $('out-num').hidden = !all.length; if (!number) $('out-num').hidden = true;
+  $('out-text').hidden = !all.length;
   $('out-text').textContent = wait.length ? 'Text' : 'Text again';
   if ($('tell').hidden) return;
   $('tell-text').textContent = wait.length > 1 ? `${wait.length} sold out` : `${wait[0].name} sold out`;
@@ -382,17 +381,15 @@ function message() {
   return `${items.store ? items.store + ' is' : 'They’re'} out of ${and(list)}. Want me to get something else instead?`;
 }
 function send() {
-  if (!number) return askNumber(true);
+  if (!number) return askNumber();
   const go = `sms:${number === '-' ? '' : number}?&body=${encodeURIComponent(message())}`;
   mine().forEach(i => { told[i.norm] = 1; }); keepTold(); tell(); location.href = go;
 }
-let sending = false;
-function askNumber(then) {
-  sending = then; $('num-in').value = number === '-' ? '' : number; $('num-ok').textContent = then ? 'Save and text' : 'Save'; $('num').showModal();
-}
+// Each phone asks for the other one's number and keeps it to itself. Picking a face again clears it, which is also how to correct a wrong one.
+function askNumber() { $('num-in').value = ''; $('num-face').replaceChildren(face(other())); $('num').showModal(); }
+function saveNumber(n) { number = n; try { localStorage.setItem('groceries-number', n); } catch { /* storage off */ } }
 function setNumber(n) {
-  number = n; try { localStorage.setItem('groceries-number', n); } catch { /* storage off */ }
-  $('num').close(); if (sending) send(); else tell();
+  saveNumber(n); $('num').close(); send();
 }
 $('num-form').onsubmit = e => {
   e.preventDefault(); const n = $('num-in').value.replace(/[^\d+]/g, '');
@@ -400,7 +397,7 @@ $('num-form').onsubmit = e => {
 };
 $('num-skip').onclick = () => setNumber('-');
 $('num').onclick = e => { if (e.target === $('num')) $('num').close(); };
-$('tell-go').onclick = $('out-text').onclick = send; $('out-num').onclick = () => askNumber(false);
+$('tell-go').onclick = $('out-text').onclick = send;
 $('tell-no').onclick = () => { mine().forEach(i => { told[i.norm] = 1; }); keepTold(); tell(); };
 $('e-out').onclick = () => {
   const { name, norm: k, state } = editing; $('edit').close();
