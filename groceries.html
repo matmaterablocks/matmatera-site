@@ -51,7 +51,7 @@ h1:has(select:focus-visible) { outline: 3px solid var(--go); outline-offset: 2px
 .sub .link { color: inherit; min-height: 42px; display: flex; align-items: center; }
 #trolley { position: relative; flex: none; width: 78px; height: 72px; }
 #trolley > span { position: absolute; inset: 0; transform-origin: 60% 90%; }
-#trolley svg { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--go); }
+#trolley > span > svg { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--go); }
 #pile i { position: absolute; font-style: normal; font-size: 1.375rem; line-height: 1; }
 #trolley b { position: absolute; right: -4px; bottom: 6px; min-width: 25px; height: 25px; padding: 0 6px; border-radius: 13px; background: var(--ink); color: var(--paper); font-size: 1rem; font-weight: 600; line-height: 25px; text-align: center; }
 form.add { display: flex; height: 58px; background: var(--paper); border-radius: 18px; padding: 5px; }
@@ -89,6 +89,7 @@ li { display: flex; border-top: 2px dotted var(--rule); }
 .done .name { background-size: 100% 2px; color: var(--grey); transition: background-size .22s; }
 .plus { flex: none; width: calc(30 * var(--u)); height: calc(30 * var(--u)); border-radius: calc(10 * var(--u)); background: var(--ground); color: var(--go); display: grid; place-items: center; }
 .pic { margin-left: .05em; display: inline-block; font-size: 1.4em; line-height: 1; vertical-align: -.14em; }
+.art { display: inline-block; } .art svg { display: block; width: 1.12em; height: 1.12em; } #match .art, #ask .art { vertical-align: -.2em; } .pic .art { vertical-align: -.09em; margin: -.1em 0; }
 .pop { animation: pop .55s cubic-bezier(.3, 1.6, .5, 1) both; }
 @keyframes pop { from { transform: scale(0) rotate(-40deg); } }
 .face { display: block; width: 34px; height: 34px; flex: none; padding: 1px; border-radius: 50%; background: var(--f); }
@@ -116,7 +117,7 @@ dialog .solid { width: 100%; margin-top: 4px; }
 .pick button { display: grid; place-items: center; padding: 14px; border-radius: 18px; background: var(--ground); } .pick .face { width: 112px; height: 112px; }
 #ask { margin: auto; text-align: center; } #ask h2 { font-size: 1.625rem; line-height: 1.2; }
 #ask ul { max-height: 38dvh; overflow-y: auto; margin: 14px 0 18px; } #ask li { justify-content: center; align-items: center; gap: 10px; padding: 12px 4px; font-size: 1.3125rem; font-weight: 600; overflow-wrap: anywhere; } #ask li:first-child { border-top: 0; }
-#ask li svg { flex: none; width: 27px; height: 27px; color: var(--gold); } #ask li path { fill: currentColor; } #ask p { margin: 10px 0 18px; }
+#ask li > svg { flex: none; width: 27px; height: 27px; color: var(--gold); } #ask li > svg path { fill: currentColor; } #ask p { margin: 10px 0 18px; }
 #ask .link { width: 100%; margin-top: 8px; text-align: center; }
 </style>
 </head>
@@ -172,7 +173,8 @@ dialog .solid { width: 100%; margin-top: 4px; }
 </dialog>
 <script type="module">
 import { apply, inOrder, norm, tidy } from '/assets/groceries/ops.js?v=f1315e57';
-import { picture } from '/assets/groceries/emoji.js?v=21aa4c88';
+import { drawing } from '/assets/groceries/art.js?v=580d62d5';
+import { drawn, picture } from '/assets/groceries/emoji.js?v=ad39ab44';
 const $ = id => document.getElementById(id), API = '/api/groceries?k=' + encodeURIComponent(KEY), STORE = 'groceries-' + KEY;
 const FEW = 12, STORES = { // strong, pale and night colours; our own picks, not the stores' branding
   'Lee’s': ['#0f6b7c', '#bfe3ea', '#0c2a31'], 'Market Basket': ['#c02f2b', '#fbcfc7', '#371513'], 'Trader Joe’s': ['#b04a08', '#ffd8ab', '#351a08'],
@@ -207,6 +209,13 @@ function setMe(who) {
 }
 $('pick').append(...Object.keys(FACES).map(who => { const b = el('button'); b.append(face(who)); b.onclick = () => { setMe(who); $('who').close(); }; return b; }));
 $('me').onclick = () => $('who').showModal();
+// The picture for an item: our own drawing where there is one, else the phone's emoji, else `spare`.
+function sticker(name, spare = '') {
+  const s = el('span'), art = drawing(drawn(name));
+  if (art) { s.className = 'art'; s.innerHTML = art; } else s.textContent = picture(name) || spare;
+  s.setAttribute('aria-hidden', 'true'); return s;
+}
+const named = i => { const s = el('span', '', i.name + ' '); s.append(sticker(i.name)); return s; };
 function row(it) {
   const li = el('li', it.state === 'cart' ? 'done' : ''); li.dataset.norm = it.norm;
   const lit = Date.now() - glow.get(it.norm);
@@ -214,8 +223,8 @@ function row(it) {
   const tap = el('button', 'tap'), past = it.state === 'past';
   const mark = el('span', past ? 'plus' : 'box'); mark.innerHTML = past ? PLUS : CHECK;
   const words = el('span'); words.append(el('span', 'name', it.name));
-  const pic = picture(it.name), shown = pic && el('span', 'pic' + (fresh.has(it.norm) ? ' pop' : ''), pic);
-  if (shown) { shown.setAttribute('aria-hidden', 'true'); words.append(' ', shown); }
+  const shown = picture(it.name) && el('span', 'pic' + (fresh.has(it.norm) ? ' pop' : ''));
+  if (shown) { shown.append(sticker(it.name)); words.append(' ', shown); }
   if (it.note) words.append(el('span', 'note', it.note));
   tap.append(mark, words); if (!past && FACES[it.who]) tap.append(face(it.who));
   if (past) tap.setAttribute('aria-label', 'Add ' + it.name); else { tap.setAttribute('role', 'checkbox'); tap.setAttribute('aria-checked', it.state === 'cart'); }
@@ -225,7 +234,7 @@ function row(it) {
     if (it.state !== 'need') return act([{ op: 'need', name: it.name, keep: it.state === 'cart' }]);
     // show the tick for a moment before the row moves down to the cart
     li.dataset.going = 1; li.classList.add('done');
-    toss(shown || mark, pic || '🛍️');
+    toss(shown || mark, it.name);
     setTimeout(() => {
       act([{ op: 'cart', name: it.name }]);
       if (![...items.values()].some(i => i.state === 'need')) setTimeout(party, 500);
@@ -242,9 +251,9 @@ function row(it) {
 }
 // Checking something off throws it into the cart at the top.
 const STILL = matchMedia('(prefers-reduced-motion: reduce)');
-function toss(from, pic) {
+function toss(from, name) {
   if (STILL.matches || !document.body.animate) return;
-  const a = from.getBoundingClientRect(), b = $('trolley').firstChild.getBoundingClientRect(), f = el('span', 'fly', pic);
+  const a = from.getBoundingClientRect(), b = $('trolley').firstChild.getBoundingClientRect(), f = el('span', 'fly'); f.append(sticker(name, '🛍️'));
   f.style.left = a.left + 'px'; f.style.top = a.top + 'px'; document.body.append(f);
   const dx = b.left + b.width * .35 - a.left, dy = b.top - a.top, up = Math.min(-70, dy - 40 < -200 ? dy * .75 - 60 : dy - 40);
   f.animate([
@@ -258,9 +267,9 @@ function toss(from, pic) {
 // The last thing on the list went in: a shower of the groceries.
 function party() {
   if (STILL.matches || !document.body.animate) return;
-  const pics = [...items.values()].filter(i => i.state === 'cart').map(i => picture(i.name) || '🛍️');
+  const pics = [...items.values()].filter(i => i.state === 'cart').map(i => i.name);
   for (let n = 0; n < 18; n++) {
-    const f = el('span', 'fly', pics[n % pics.length]); f.style.left = 3 + Math.random() * 86 + '%'; f.style.top = '-50px'; document.body.append(f);
+    const f = el('span', 'fly'); f.append(sticker(pics[n % pics.length], '🛍️')); f.style.left = 3 + Math.random() * 86 + '%'; f.style.top = '-50px'; document.body.append(f);
     f.animate([{ transform: 'none' }, { transform: `translate(${Math.random() * 80 - 40}px, ${innerHeight + 110}px) rotate(${Math.random() * 720 - 360}deg)` }],
       { duration: 1500 + Math.random() * 1100, delay: Math.random() * 500, easing: 'cubic-bezier(.35,.1,.8,.8)' }).finished.finally(() => f.remove());
   }
@@ -276,7 +285,7 @@ function draw() {
   ['--c', '--f', '--n'].forEach((v, n) => document.documentElement.style.setProperty(v, paint[n]));
   document.querySelector('meta[name=theme-color]').content = paint[0];
   $('pile').replaceChildren(...cart.slice(-4).map((i, n) => { // the last few things picked, heaped in the cart
-    const p = el('i', '', picture(i.name) || '🛍️'); p.style.cssText = `left:${[17, 41, 29, 51][n]}px;top:${[9, 8, 0, 13][n]}px;rotate:${[-14, 10, 4, 24][n]}deg`; return p;
+    const p = el('i'); p.append(sticker(i.name, '🛍️')); p.style.cssText = `left:${[17, 41, 29, 51][n]}px;top:${[9, 8, 0, 13][n]}px;rotate:${[-14, 10, 4, 24][n]}deg`; return p;
   }));
   $('none').textContent = cart.length ? 'That’s everything!' : 'All stocked up. What are we out of?';
   $('trolley-n').hidden = !cart.length; $('trolley-n').textContent = cart.length;
@@ -293,7 +302,7 @@ function match() {
   const hits = q && !/[,\n]/.test(q) ? [...items.values()].filter(i => i.norm.startsWith(q) || i.norm.includes(' ' + q)).sort((a, b) => b.times - a.times).slice(0, 5) : [];
   box.hidden = !hits.length;
   box.replaceChildren(...hits.map(i => {
-    const b = el('button'); b.type = 'button'; b.append(el('span', '', `${i.name} ${picture(i.name)}`), el('span', 'grey', i.state === 'need' ? 'On the list' : i.state === 'cart' ? 'In the cart' : ''));
+    const b = el('button'); b.type = 'button'; b.append(named(i), el('span', 'grey', i.state === 'need' ? 'On the list' : i.state === 'cart' ? 'In the cart' : ''));
     b.onclick = () => add(i.name); return b;
   }));
 }
@@ -336,7 +345,7 @@ function ask(title, { list = [], text = '', no, yes }) {
   const box = $('ask');
   $('ask-t').textContent = title; $('ask-p').textContent = text; $('ask-p').hidden = !text; $('ask-no').textContent = no; $('ask-yes').textContent = yes;
   $('ask-list').hidden = !list.length;
-  $('ask-list').replaceChildren(...list.map(i => { const li = el('li'); li.innerHTML = STAR; li.append(el('span', '', `${i.name} ${picture(i.name)}`)); return li; }));
+  $('ask-list').replaceChildren(...list.map(i => { const li = el('li'); li.innerHTML = STAR; li.append(named(i)); return li; }));
   box.returnValue = ''; box.showModal();
   return new Promise(done => { box.onclose = () => done(box.returnValue === 'yes'); });
 }

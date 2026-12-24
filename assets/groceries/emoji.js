@@ -1,6 +1,7 @@
 // The little picture beside each item. One line per picture, then the words that bring it up.
 // Longer phrases win ("peanut butter" beats "butter"), then the word nearest the end ("tomato soup" is soup).
 // Plurals are handled. Add words freely.
+// A line that starts with a name, such as chips/🍟, uses our own drawing from art.js; the emoji after the slash is for the widget.
 const PICTURES = `
 🥕 carrot
 🍎 apple, applesauce, apple sauce
@@ -14,7 +15,9 @@ const PICTURES = `
 🍇 grape, raisin
 🍓 strawberry
 🫐 blueberry, blackberry, berry, cranberry
-🍒 cherry, raspberry
+🍒 cherry
+raspberry/🍓 raspberry
+fruitcup/🍓 fruit, fruit combo, fruit cup, fruit salad, fruit tray, mixed fruit, cut fruit
 🍑 peach, nectarine, apricot, plum
 🥭 mango, papaya
 🍍 pineapple
@@ -22,20 +25,26 @@ const PICTURES = `
 🍈 melon, cantaloupe, honeydew
 🥥 coconut, coconut milk
 🥑 avocado, guacamole
-🍅 tomato, ketchup, salsa, tomato sauce, tomato paste
+🍅 tomato, salsa, tomato sauce, tomato paste
 🍆 eggplant
 🥔 potato
 🍠 sweet potato, yam
 🌽 corn, polenta, cornmeal
 🌶️ hot pepper, jalapeno, jalapeño, chili, hot sauce, sriracha
 🫑 pepper, bell pepper
-🥒 cucumber, zucchini, squash
-🥬 lettuce, spinach, kale, cabbage, chard, arugula, bok choy, greens, celery, romaine, leek
-🥦 broccoli, cauliflower
+🥒 cucumber
+zucchini/🥒 zucchini, squash, courgette
+🥬 lettuce, spinach, kale, cabbage, chard, arugula, bok choy, greens, romaine, leek, brussels sprout
+celery/🥬 celery
+radish/🥬 radish, turnip
+beet/🍠 beet
+🥦 broccoli, frozen vegetable, vegetable, veggie
+cauliflower/🥦 cauliflower
 🧄 garlic
 🧅 onion, shallot, scallion
 🫚 ginger
-🫛 pea, green bean, snap pea, edamame, asparagus
+🫛 pea, green bean, snap pea, edamame
+asparagus/🌿 asparagus
 🍄 mushroom
 🎃 pumpkin
 🌿 basil, parsley, cilantro, mint, thyme, rosemary, dill, sage, oregano, herb
@@ -43,9 +52,9 @@ const PICTURES = `
 🫘 bean, lentil, chickpea, hummus
 🥜 peanut, nut, peanut butter, almond, cashew, walnut, pecan, almond butter, trail mix
 🌰 chestnut
-🍞 bread, toast, breadcrumb
+🍞 bread, toast, breadcrumb, crouton, roll
 🥖 baguette, french bread
-🥐 croissant
+🥐 croissant, cinnamon roll, crescent roll
 🥯 bagel
 🫓 pita, naan, flatbread
 🥨 pretzel
@@ -54,15 +63,17 @@ const PICTURES = `
 🌮 taco, taco shell
 🌯 tortilla, burrito, wrap
 🍕 pizza
-🥪 sandwich, cold cut, deli meat, mayo, mayonnaise
+🥪 sandwich, cold cut, deli meat
+mayo/🥪 mayo, mayonnaise
 🧀 cheese, cheddar, mozzarella, parmesan, feta, cream cheese, brie, ricotta, string cheese
 🧈 butter, margarine
 🥛 milk, half and half, cream, oat milk, almond milk, soy milk, creamer, heavy cream, buttermilk
-🥣 yogurt, yoghurt, cereal, oatmeal, oat, granola, sour cream
+yogurt/🥣 yogurt, yoghurt
+🥣 cereal, oatmeal, oat, granola, sour cream
 🥚 egg
 🥓 bacon
 🥩 steak, beef, pork, lamb, ground beef, roast
-🍖 rib, meat, meatball
+🍖 rib, meat, meatball, ham
 🍗 chicken, drumstick, wing
 🦃 turkey
 🍤 shrimp, prawn
@@ -70,43 +81,57 @@ const PICTURES = `
 🦞 lobster
 🦀 crab
 🦪 oyster, clam, mussel, scallop
-🍣 sushi, seaweed
-🧊 tofu, ice
-🍝 pasta, spaghetti, linguine, penne, macaroni, lasagna, pasta sauce, marinara
+🍣 sushi, sushi roll, seaweed
+🧊 ice, ice cube
+tofu/🧊 tofu
+🍝 pasta, spaghetti, linguine, penne, macaroni, lasagna, pasta sauce, marinara, gnocchi
 🍜 noodle, ramen
 🍚 rice, quinoa, couscous
 🍲 soup, stew, broth, stock, bouillon
-🥟 dumpling, ravioli, pierogi
+🥟 dumpling, ravioli, pierogi, egg roll, spring roll
 🍟 fries, french fry, tater tot
 🥫 can, canned, canned bean, canned tomato
 🧂 salt, black pepper, spice, seasoning, cinnamon, cumin, paprika, baking soda, baking powder, ground pepper
-🫒 olive
-🫙 olive oil, oil, vinegar, soy sauce, mustard, pickle, vanilla, relish
+🫒 olive, caper
+oil/🫙 olive oil, oil, vinegar, balsamic, soy sauce, vanilla
+mustard/🫙 mustard
+ketchup/🍅 ketchup
+pickles/🫙 pickle, relish
 🍯 honey, syrup, maple syrup
-🍓 jam, jelly
+jam/🍓 jam, jelly, preserve, marmalade
 🥞 pancake, pancake mix, waffle
 🌾 flour, wheat, yeast
-🍬 sugar, candy, gum
+🍬 sugar, candy, gum, fruit snack
 🍫 chocolate, brownie, cocoa, hot chocolate, chocolate chip
-🍪 cookie, cracker, graham cracker
+🍪 cookie
+crackers/🍪 cracker, graham cracker, saltine
+🍘 rice cake, rice cracker
 🍿 popcorn
-🍟 chip, potato chip, tortilla chip
+chips/🍟 chip, potato chip
+tortillachips/🌮 tortilla chip, corn chip, nacho
 🍩 donut, doughnut
+🍰 dessert, cheesecake, pastry, tiramisu, shortcake
+🍮 pudding, jello, flan, custard
 🎂 cake, frosting, cake mix, birthday cake
 🧁 cupcake, muffin
 🥧 pie, pie crust
 🍦 ice cream, popsicle, gelato, sorbet
+🍹 ghia, aperitif, cocktail, mocktail, mixer
 ☕ coffee, espresso, decaf, coffee filter
-🍵 tea, matcha
+🍵 tea, matcha, kombucha
 🧃 juice, juice box, cider, apple juice, apple cider
-🥤 soda, cola, coke, ginger ale, seltzer, sparkling water, soft drink
+🥤 soda, cola, coke, ginger ale, soft drink
+seltzer/🥤 seltzer, sparkling water, club soda, tonic
 💧 water, bottled water
 🍺 beer
 🍷 wine, red wine, white wine
-🧻 toilet paper, paper towel, tissue, napkin, tp
-🧼 soap, dish soap, detergent, hand soap, laundry detergent, dishwasher tab
+🧻 toilet paper, toilet roll, tissue, napkin, tp
+papertowels/🧻 paper towel
+🍽️ paper plate, plate
+🧼 soap, dish soap, hand soap, dishwasher tab
+detergent/🧼 detergent, laundry detergent
 🧽 sponge, scrubber
-🧴 shampoo, conditioner, lotion, sunscreen, body wash
+🧴 shampoo, conditioner, lotion, sunscreen, body wash, deodorant
 🪥 toothbrush, toothpaste, floss, mouthwash
 🪒 razor, shaving cream
 🩹 bandaid, band-aid, bandage
@@ -132,9 +157,11 @@ for (const line of PICTURES.trim().split('\n')) {
   const cut = line.indexOf(' ');
   for (const words of line.slice(cut + 1).split(',')) LOOK.set(plain(words).join(' '), line.slice(0, cut));
 }
-export function picture(name) {
+function look(name) {
   const w = plain(name);
   for (let n = Math.min(LONGEST, w.length); n; n--)
     for (let i = w.length - n; i >= 0; i--) { const hit = LOOK.get(w.slice(i, i + n).join(' ')); if (hit) return hit; }
   return '';
 }
+export const picture = name => look(name).split('/').at(-1); // always an emoji, or nothing
+export const drawn = name => { const [a, b] = look(name).split('/'); return b ? a : ''; }; // the name of our own drawing, if there is one
