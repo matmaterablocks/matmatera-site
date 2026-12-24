@@ -135,7 +135,7 @@ dialog .solid { width: 100%; margin-top: 4px; }
     <div style="position:relative">
       <form class="add" id="add" autocomplete="off">
         <button type="button" id="me" aria-label="Change which face is yours" hidden></button>
-        <input id="what" aria-label="Add to the list" placeholder="Add something" enterkeyhint="done" autocapitalize="sentences" autocomplete="off" maxlength="2000">
+        <input id="what" aria-label="Add to the list" placeholder="Add something" enterkeyhint="done" autocapitalize="sentences" autocorrect="on" spellcheck="true" autocomplete="off" maxlength="2000">
         <button class="solid">Add</button>
       </form>
       <div id="match" hidden></div>
@@ -165,7 +165,7 @@ dialog .solid { width: 100%; margin-top: 4px; }
 </dialog>
 <dialog id="edit" aria-label="Edit item">
   <form method="dialog" id="edit-form">
-    <label>Item<input id="e-name" maxlength="80" autocomplete="off"></label>
+    <label>Item<input id="e-name" autocapitalize="sentences" autocorrect="on" spellcheck="true" maxlength="80" autocomplete="off"></label>
     <label>Note, such as how many or which brand<input id="e-note" maxlength="80" autocomplete="off"></label>
     <button class="solid">Save</button>
     <div class="foot"><button type="button" class="link" id="e-off"></button><button type="button" class="link" id="e-close">Cancel</button></div>
@@ -173,14 +173,16 @@ dialog .solid { width: 100%; margin-top: 4px; }
 </dialog>
 <script type="module">
 import { apply, inOrder, norm, tidy } from '/assets/groceries/ops.js?v=f1315e57';
-import { drawing } from '/assets/groceries/art.js?v=580d62d5';
-import { drawn, picture } from '/assets/groceries/emoji.js?v=ad39ab44';
+import { drawing } from '/assets/groceries/art.js?v=a08a8fb7';
+import { capitals, suggestion, teach } from '/assets/groceries/spell.js?v=428ccf50';
+import { drawn, picture, words } from '/assets/groceries/emoji.js?v=9e61ea71';
 const $ = id => document.getElementById(id), API = '/api/groceries?k=' + encodeURIComponent(KEY), STORE = 'groceries-' + KEY;
 const FEW = 12, STORES = { // strong, pale and night colours; our own picks, not the stores' branding
   'Lee’s': ['#0f6b7c', '#bfe3ea', '#0c2a31'], 'Market Basket': ['#c02f2b', '#fbcfc7', '#371513'], 'Trader Joe’s': ['#b04a08', '#ffd8ab', '#351a08'],
   'Whole Foods': ['#2f6d2b', '#cfe6b8', '#15290f'], 'Stop & Shop': ['#6a3f98', '#dfd0f3', '#231533'], '': ['#8f5300', '#ffe28c', '#2f2006'],
 };
 let server = [], store = '', orders = {}, rev = -1, queue = [], items = new Map(), showAll = false, fresh = new Set(), editing = null, undoOps = null, undoTimer, bad = '', drag = null;
+let doubt = null; // { from, to }: a spelling to ask about, shown under the Add box
 const glow = new Map(); // just added, lit up for a moment so you see where it went
 
 const load = () => {
@@ -297,14 +299,40 @@ function draw() {
   fresh.clear();
   match();
 }
+teach(words);
+// Spelled oddly? Never for something we've added before and kept.
+const meant = name => {
+  if (items.has(norm(name))) return '';
+  return suggestion(name, new Set([...items.keys()].flatMap(k => k.replace(/’/g, "'").split(/[^\p{L}'-]+/u))));
+};
+function wonder(from, to) {
+  doubt = to && { from, to }; match();
+  if (doubt) { const d = doubt; setTimeout(() => { if (doubt === d) { doubt = null; match(); } }, 12000); }
+}
+function choice(label, note, go) {
+  const b = el('button'); b.type = 'button'; b.append(label, el('span', 'grey', note)); b.onclick = go;
+  b.onmousedown = e => e.preventDefault(); return b; // the keyboard stays as it was
+}
 function match() {
   const q = norm($('what').value), box = $('match');
+  if (q) doubt = null;
+  else if (doubt) {
+    const { from, to } = doubt, ask = el('span', '', 'Did you mean '), b = el('b', '', to); ask.append(b, '? ', sticker(to));
+    box.hidden = false;
+    box.replaceChildren(choice(ask, 'Fix it', () => {
+      const it = items.get(norm(from)); doubt = null;
+      if (it) { glow.set(norm(to), Date.now()); act([{ op: 'edit', name: from, to, note: it.note }]); show(norm(to)); } else match();
+    }), choice(el('span', '', `Keep “${from}”`), '', () => wonder('', '')));
+    return;
+  }
   const hits = q && !/[,\n]/.test(q) ? [...items.values()].filter(i => i.norm.startsWith(q) || i.norm.includes(' ' + q)).sort((a, b) => b.times - a.times).slice(0, 5) : [];
-  box.hidden = !hits.length;
+  // no match and it looks like a slip: offer the usual spelling while typing, unless the last word is just unfinished
+  const last = q.split(' ').at(-1), guess = !hits.length && q.length > 3 && !/[,\n]/.test(q) && !words.some(w => w.startsWith(last)) ? meant($('what').value.trim()) : '';
+  box.hidden = !hits.length && !guess;
   box.replaceChildren(...hits.map(i => {
     const b = el('button'); b.type = 'button'; b.append(named(i), el('span', 'grey', i.state === 'need' ? 'On the list' : i.state === 'cart' ? 'In the cart' : ''));
     b.onclick = () => add(i.name); return b;
-  }));
+  }), ...(guess ? [choice(named({ name: guess }), 'Did you mean this?', () => add(guess))] : []));
 }
 
 /* ---- doing things ---- */
@@ -315,9 +343,10 @@ function act(ops, undo, text) {
   if (undo) { $('undo-text').textContent = text; undoTimer = setTimeout(() => { $('undo').hidden = true; }, 7000); }
 }
 function add(text) {
-  const names = text.split(/[,\n]/).map(s => tidy(s.replace(/^[\s\-*•☐☑✓]+/, '').replace(/^\[[ x]?\]/i, ''))).filter(Boolean);
+  const names = text.split(/[,\n]/).map(s => tidy(s.replace(/^[\s\-*•☐☑✓]+/, '').replace(/^\[[ x]?\]/i, ''))).filter(Boolean).map(capitals);
+  const slip = names.length === 1 ? meant(names[0]) : '';
   $('what').value = ''; match();
-  if (names.length) { names.forEach(n => fresh.add(norm(n))); names.forEach(n => glow.set(norm(n), Date.now())); act(names.map(name => ({ op: 'need', name }))); $('what').focus(); show(norm(names.at(-1))); }
+  if (names.length) { names.forEach(n => fresh.add(norm(n))); names.forEach(n => glow.set(norm(n), Date.now())); act(names.map(name => ({ op: 'need', name }))); $('what').focus(); show(norm(names.at(-1))); wonder(names[0], slip); }
 }
 // Scrolls to an item just added if it landed out of sight, in what the keyboard leaves free.
 function show(k) {
@@ -366,7 +395,7 @@ function openEdit(it) {
   $('e-off').textContent = it.state === 'past' ? 'Forget this item' : 'Take off the list'; $('edit').showModal();
 }
 $('edit-form').onsubmit = () => {
-  const to = tidy($('e-name').value), note = tidy($('e-note').value);
+  const to = capitals(tidy($('e-name').value)), note = tidy($('e-note').value);
   if (to && (to !== editing.name || note !== editing.note)) act([{ op: 'edit', name: editing.name, to, note }]);
 };
 $('e-close').onclick = () => $('edit').close();
