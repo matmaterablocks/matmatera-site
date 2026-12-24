@@ -121,6 +121,7 @@ li { display: flex; border-top: 2px dotted var(--rule); }
 .link { text-decoration: underline; text-underline-offset: .2em; min-height: 48px; }
 .grey { color: var(--grey); font-size: 1.0625rem; }
 .out .name { color: var(--grey); font-weight: 500; } .out .pic { filter: grayscale(1); opacity: .6; }
+.letter { padding: calc(12 * var(--u)) 0 calc(4 * var(--u)); color: var(--go); font-size: calc(17 * var(--u)); font-weight: 600; } .letter + li { border-top: 0; }
 .back { flex: none; margin-left: auto; font-size: calc(17 * var(--v)); text-decoration: underline; text-underline-offset: .2em; white-space: nowrap; }
 .head .link { flex: none; font-size: calc(17 * var(--v)); } #num { text-align: center; } #num label { text-align: left; } #num-face .face { width: 84px; height: 84px; margin: 0 auto 10px; }
 .second { display: block; width: 100%; min-height: 48px; margin-top: 10px; border: 2px solid var(--go); border-radius: 14px; color: var(--go); font-weight: 600; text-align: center; }
@@ -180,7 +181,6 @@ dialog .solid { width: 100%; margin-top: 4px; }
     <section class="paper" id="past-box" hidden>
       <h2><button class="head fold" id="past-fold" aria-expanded="false" aria-controls="past"><span>Bought before <span class="grey" id="past-n"></span></span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M3 5.5l5 5 5-5"/></svg></button></h2>
       <ul id="past" hidden></ul>
-      <button class="link" id="all" hidden></button>
     </section>
   </main>
 </div>
@@ -210,11 +210,11 @@ import { drawing } from '/assets/groceries/art.js?v=29c7b5d6';
 import { capitals, suggestion, teach } from '/assets/groceries/spell.js?v=a6b28429';
 import { drawn, picture, words } from '/assets/groceries/emoji.js?v=9e61ea71';
 const $ = id => document.getElementById(id), API = '/api/groceries?k=' + encodeURIComponent(KEY), STORE = 'groceries-' + KEY;
-const FEW = 12, STORES = { // strong, pale and night colours; our own picks, not the stores' branding
+const STORES = { // strong, pale and night colours; our own picks, not the stores' branding
   'Lee’s': ['#0f6b7c', '#bfe3ea', '#0c2a31'], 'Market Basket': ['#c02f2b', '#fbcfc7', '#371513'], 'Trader Joe’s': ['#b04a08', '#ffd8ab', '#351a08'],
   'Whole Foods': ['#2f6d2b', '#cfe6b8', '#15290f'], 'Stop & Shop': ['#6a3f98', '#dfd0f3', '#231533'], '': ['#8f5300', '#ffe28c', '#2f2006'],
 };
-let server = [], store = '', orders = {}, bell = null, rev = -1, queue = [], items = new Map(), showAll = false, pastOpen = false, fresh = new Set(), editing = null, undoOps = null, undoTimer, bad = '', drag = null;
+let server = [], store = '', orders = {}, bell = null, rev = -1, queue = [], items = new Map(), pastOpen = false, fresh = new Set(), editing = null, undoOps = null, undoTimer, bad = '', drag = null;
 let doubt = null; // { from, to }: a spelling to ask about, shown under the Add box
 const glow = new Map(); // just added, lit up for a moment so you see where it went
 
@@ -310,6 +310,7 @@ function party() {
       { duration: 1500 + Math.random() * 1100, delay: Math.random() * 500, easing: 'cubic-bezier(.35,.1,.8,.8)' }).finished.finally(() => f.remove());
   }
 }
+const abc = name => name.toLowerCase().replace(/^[^\p{L}]+/u, '') || name; // "2% yogurt" goes under Y
 // A long store name shrinks a little to leave room for the bell.
 function fitTitle() {
   const h = document.querySelector('h1'); h.style.fontSize = '';
@@ -322,7 +323,7 @@ function draw() {
   const all = [...items.values()], by = s => all.filter(i => i.state === s);
   const need = inOrder(items), cart = by('cart').sort((a, b) => a.at - b.at);
   const out = by('out').sort((a, b) => a.at - b.at);
-  const past = by('past').sort((a, b) => b.times - a.times || b.at - a.at);
+  const past = by('past').map(i => [abc(i.name), i]).sort((a, b) => a[0].localeCompare(b[0])).map(([, i]) => i);
   $('count').textContent = need.length ? `${need.length} to get` : '';
   $('title').textContent = items.store ? items.store + ' list' : 'Grocery list'; $('store').value = items.store || ''; fitTitle();
   const paint = STORES[items.store] || STORES[''];
@@ -336,9 +337,12 @@ function draw() {
   $('need').replaceChildren(...need.map(row)); $('none').hidden = !!need.length || rev < 0;
   $('out').replaceChildren(...out.map(row)); $('out-box').hidden = !out.length; tell();
   $('cart').replaceChildren(...cart.map(row)); $('cart-box').hidden = !cart.length;
-  $('past').replaceChildren(...past.slice(0, showAll ? undefined : FEW).map(row)); $('past-box').hidden = !past.length;
+  let letter = ''; // A to Z, each letter with its own small heading
+  $('past').replaceChildren(...(pastOpen ? past : []).flatMap(i => {
+    const l = abc(i.name).charAt(0).normalize('NFD').charAt(0).toUpperCase(); if (l === letter) return [row(i)];
+    letter = l; return [el('li', 'letter', l), row(i)];
+  })); $('past-box').hidden = !past.length;
   $('past').hidden = !pastOpen; $('past-n').textContent = past.length; $('past-fold').setAttribute('aria-expanded', pastOpen);
-  $('all').hidden = !pastOpen || past.length <= FEW; $('all').textContent = showAll ? 'Show fewer' : `Show all ${past.length}`;
   $('say').hidden = !bad; $('say').textContent = bad;
   fresh.clear();
   match();
@@ -547,7 +551,6 @@ $('what').addEventListener('paste', e => { // a list copied from somewhere else:
   if (/\n/.test(s.trim())) { e.preventDefault(); add($('what').value + s); }
 });
 $('past-fold').onclick = () => { pastOpen = !pastOpen; draw(); }; // starts folded every time the list is opened
-$('all').onclick = () => { showAll = !showAll; draw(); };
 // Our own question box. The big button is the safe answer; so is tapping outside it. Resolves true only for the other one.
 function ask(title, { list = [], text = '', no, yes }) {
   const box = $('ask');
