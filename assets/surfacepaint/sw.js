@@ -1,8 +1,8 @@
 // SurfacePaint offline cache: serves the exact installed release from cache so stale CDN
 // edge copies can never downgrade the phone app between launches, while still working offline.
-const CACHE = 'surfacepaint-v6';
-const VER = '6';
-const FILES = ['./', './js/engine.js?v=6', './js/pickers.js?v=6', './js/app.js?v=6', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
+const CACHE = 'surfacepaint-v7';
+const VER = '7';
+const FILES = ['./', './js/engine.js?v=7', './js/pickers.js?v=7', './js/app.js?v=7', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 
 // Chrome rejects a Response with redirected === true when returned to a navigation request.
 // Re-wrapping strips the redirected flag if Cloudflare Pages ever redirects (e.g. index.html -> /).

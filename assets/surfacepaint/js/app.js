@@ -189,6 +189,7 @@
     const br = vp.getBoundingClientRect(); vr = { left: br.left, top: br.top, width: br.width, height: br.height };
     const d = devicePixelRatio || 1;
     ov.width = Math.round(vw * d); ov.height = Math.round(vh * d);
+    ov.style.width = vw + 'px'; ov.style.height = vh + 'px';
     ovCtx = ov.getContext('2d'); ovCtx.setTransform(d, 0, 0, d, 0, 0);
     if (!paint.w || !vw || !vh) return;
     const rot = paint.w !== paint.h && (vh > vw) !== (paint.h > paint.w);
@@ -635,7 +636,7 @@
 
   // Hosted on its own site: work offline, auto-update the installed phone app when a new
   // version is published, and go full screen after the first touch.
-  const APP_CACHE = 'surfacepaint-v6';
+  const APP_CACHE = 'surfacepaint-v7';
   if (!framed) {
     if ('serviceWorker' in navigator) {
       let pendingReload = false;

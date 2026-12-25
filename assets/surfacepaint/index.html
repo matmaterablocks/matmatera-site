@@ -24,7 +24,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 select,input[type=text]{background:#1f1f1f;border:1px solid #707070;border-radius:4px;padding:8px;min-height:40px;font-size:16px}
 #viewport{position:fixed;inset:0;overflow:hidden}
 #paint{position:absolute;transform-origin:50% 50%;image-rendering:auto}
-#overlay{position:fixed;inset:0;pointer-events:none;z-index:5}
+#overlay{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
 /* circular translucent corner buttons matching the color picker wheel */
 .circle-btn{position:fixed;top:16px;z-index:10;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;
   background:rgba(170,170,170,.133);border:1px solid rgba(235,235,235,.30);display:grid;place-items:center}
@@ -223,8 +223,8 @@ hr{border:0;border-top:1px solid #555;margin:4px 0 12px}
 <div id="floating"></div>
 <input type="file" id="fileIn" accept="image/png" hidden>
 
-<script src="js/engine.js?v=6"></script>
-<script src="js/pickers.js?v=6"></script>
-<script src="js/app.js?v=6"></script>
+<script src="js/engine.js?v=7"></script>
+<script src="js/pickers.js?v=7"></script>
+<script src="js/app.js?v=7"></script>
 </body>
 </html>
