@@ -1,20 +1,31 @@
 // SurfacePaint offline cache: serves the exact installed release from cache so stale CDN
 // edge copies can never downgrade the phone app between launches, while still working offline.
-const CACHE = 'surfacepaint-v3';
-const VER = '3';
-const FILES = ['./index.html', './js/engine.js?v=3', './js/pickers.js?v=3', './js/app.js?v=3', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
+const CACHE = 'surfacepaint-v4';
+const VER = '4';
+const FILES = ['./', './js/engine.js?v=4', './js/pickers.js?v=4', './js/app.js?v=4', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
+
+// Chrome rejects a Response with redirected === true when returned to a navigation request.
+// Re-wrapping strips the redirected flag if Cloudflare Pages ever redirects (e.g. index.html -> /).
+async function cleanResponse(res) {
+  if (!res || !res.redirected) return res;
+  const body = await res.arrayBuffer();
+  return new Response(body, { status: res.status, statusText: res.statusText, headers: res.headers });
+}
 
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
     const c = await caches.open(CACHE);
-    // Fetch index.html with ?v=VER so Cloudflare's 24h /assets/* cache can never hand back an older page,
-    // then store it under both './' and './index.html' for instant, consistent launches.
-    const htmlRes = await fetch('./index.html?v=' + VER, { cache: 'reload' });
-    if (!htmlRes.ok) throw new Error('index.html fetch failed');
+    // Fetch canonical './?v=VER' (avoids Cloudflare Pretty URLs index.html -> / redirect) and ensure non-redirected Response.
+    const htmlRes = await cleanResponse(await fetch('./?v=' + VER, { cache: 'reload' }));
+    if (!htmlRes.ok) throw new Error('page fetch failed');
     await c.put('./', htmlRes.clone());
     await c.put('./index.html', htmlRes);
-    const rest = FILES.filter((f) => f !== './index.html');
-    await c.addAll(rest.map((f) => new Request(f, { cache: 'reload' })));
+    const rest = FILES.filter((f) => f !== './');
+    await Promise.all(rest.map(async (f) => {
+      const r = await cleanResponse(await fetch(f, { cache: 'reload' }));
+      if (!r.ok) throw new Error('fetch failed: ' + f);
+      await c.put(f, r);
+    }));
     await self.skipWaiting();
   })());
 });
@@ -37,9 +48,9 @@ self.addEventListener('fetch', (e) => {
   if (e.request.mode === 'navigate') {
     e.respondWith((async () => {
       const c = await caches.open(CACHE);
-      const hit = await c.match('./index.html') || await c.match('./');
-      if (hit) return hit;
-      return fetch('./index.html?v=' + VER, { cache: 'reload' });
+      const hit = await c.match('./') || await c.match('./index.html');
+      if (hit) return cleanResponse(hit);
+      return cleanResponse(await fetch('./?v=' + VER, { cache: 'reload' }));
     })());
     return;
   }

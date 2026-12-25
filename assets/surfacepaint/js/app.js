@@ -518,7 +518,7 @@
 
   // Hosted on its own site: work offline, auto-update the installed phone app when a new
   // version is published, and go full screen after the first touch.
-  const APP_CACHE = 'surfacepaint-v3';
+  const APP_CACHE = 'surfacepaint-v4';
   if (!framed) {
     if ('serviceWorker' in navigator) {
       let pendingReload = false;
