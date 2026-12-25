@@ -344,7 +344,7 @@ function pickedObjects(P, things) {
 function unpack(s, n) { const m = new Float32Array(n); let i = 0; for (const [, c, k] of s.matchAll(/([a-u])(\d*)/g)) { const e = Math.min(n, i + (+k || 1)); m.fill((c.charCodeAt(0) - 107) / 2, i, e); i = e; } return m; }
 
 /* ---- Part 3: reading the light. ---- */
-const KINDS = 6, MAIN = 0, SIDE = 1, AWAY = 2, CAST = 3, GROUND = 4, KEEP = 5; // the surfaces, in the order the page keeps them
+const KINDS = 7, MAIN = 0, SIDE = 1, AWAY = 2, CAST = 3, GROUND = 4, KEEP = 5, BACK = 6; // the surfaces, in the order the page keeps them
 const TINT = 2.4, SMALL = 560, SIZES = [70, 190, 520]; // how many pieces the picture is cut into: big, medium, small
 
 function open(px, w, h) {
@@ -482,9 +482,39 @@ function feather(P, kind, mask) {
   }
   return settle(W, n);
 }
+/* the wall, sky or room behind everything, told apart from the table: one line across the picture. Above it the color stops looking like the table the object stands on, and the line prefers a real edge.
+   Moves that part of the ground's weight over to BACK. */
+function splitBack(P, W) {
+  const { sw, sh, w, h, mask } = P, n = sw * sh, on = new Uint8Array(n), cast = new Uint8Array(n); if (!mask) return W;
+  let t = sh, b = -1, foot = 0; for (let y = 0, i = 0; y < sh; y++) for (let x = 0; x < sw; x++, i++) { const j = Math.min(h - 1, (y + .5) * h / sh | 0) * w + Math.min(w - 1, (x + .5) * w / sw | 0); cast[i] = W[CAST][j] > .5 ? 1 : 0; if (mask[j] > .4) { on[i] = 1; t = Math.min(t, y); b = Math.max(b, y); if (y > sh - 4) foot++; } }
+  if (b < 0) return W;
+  let up; if (foot > 3 * .3 * sw) up = new Float32Array(n).fill(1); // cut off by the bottom of the picture, like a portrait: all of it is behind
+  else {
+    const seeds = []; for (let y = Math.min(sh - 6, Math.round(b - (b - t) * .04)); y < sh; y++) for (let x = 0; x < sw; x++) { const i = y * sw + x; if (!on[i]) seeds.push(i); }
+    if (seeds.length < 60) return W;
+    const F = palette(P.soft, seeds), C = P.soft, near = (s, i) => { let v = 9; for (const j of s) v = Math.min(v, Math.hypot(.8 * (C[0][i] - C[0][j]), 2 * (C[1][i] - C[1][j]), 2 * (C[2][i] - C[2][j]))); return v; };
+    const few = seeds.filter((_, k) => k % Math.ceil(seeds.length / 160) === 0), un = new Float32Array(n); // above 0: not like the table
+    for (let i = 0; i < n; i++) un[i] = on[i] ? 0 : cast[i] || i >= b * sw ? -1 : clamp(near(few, i) / .035 - 1.6, -1, 1);
+    // cheapest line, column by column. S is the y where the table starts
+    const cost = new Float64Array(sw * (sh + 1)), from = new Int16Array(sw * (sh + 1)), run = new Float64Array(sh + 1);
+    for (let x = 0; x < sw; x++) {
+      let below = 0; for (let y = 0; y < sh; y++) below += un[y * sw + x]; let above = 0;
+      for (let y = 0; y <= sh; y++) { const i = y * sw + x, e = y && y < sh ? (on[i] ? .05 : smooth(.02, .12, P.edge[i])) : .3; run[y] = below - above - 14 * e; if (y < sh) { below -= un[i]; above += un[i]; } }
+      if (!x) { for (let y = 0; y <= sh; y++) cost[y] = run[y]; continue; }
+      const p = (x - 1) * (sh + 1), q = x * (sh + 1), step = 7; let best = 0; // the line may climb, at a price for every row
+      for (let y = 0; y <= sh; y++) { if (y && cost[p + y] > cost[p + best] + step * (y - best)) from[q + y] = best; else { best = y; from[q + y] = y; } cost[q + y] = cost[p + best] + step * (y - best); }
+      best = sh; for (let y = sh; y >= 0; y--) { if (cost[p + y] <= cost[p + best] + step * (best - y)) best = y; const v = cost[p + best] + step * (best - y); if (v < cost[q + y]) { cost[q + y] = v; from[q + y] = best; } cost[q + y] += run[y]; }
+    }
+    up = new Float32Array(n); let y = 0, all = 0; const last = (sw - 1) * (sh + 1); for (let k = 0; k <= sh; k++) if (cost[last + k] < cost[last + y]) y = k;
+    for (let x = sw - 1; x >= 0; x--) { for (let k = 0; k < y; k++) { up[k * sw + x] = 1; all += on[k * sw + x] ? 0 : 1; } y = from[x * (sh + 1) + y]; }
+    if (all < n * .01) return W; // one plain ground all the way up
+  }
+  const m = onEdge(P, up, 0, 0, w, h, sw, sh, sw / w), back = foot > 3 * .3 * sw ? null : m; for (let i = 0; i < w * h; i++) { const v = back ? back[i] : 1; W[BACK][i] = W[GROUND][i] * v; W[GROUND][i] *= 1 - v; }
+  return W;
+}
 function settle(W, n) { for (let i = 0; i < n; i++) { let s = 0; for (const c of W) s += c[i]; if (s > 1e-4) for (const c of W) c[i] /= s; else W[GROUND][i] = 1; } return W; }
 /* ---- Part 4: corrections. A click names a rough spot, and the shape of light around it comes along. ---- */
-const OBJECT = 6; // a correction to the object itself, not to one of its sides
+const OBJECT = 7; // a correction to the object itself, not to one of its sides
 /* every small piece, split where the object's edge crosses it: size, color, middle, neighbors, and the surface it is on now */
 function nodes(P) {
   const { sw, sh, w, h } = P, G = graph(P), N = G.count * 2, at = new Int32Array(sw * sh), T = { at, N, n: new Float64Array(N), x: new Float64Array(N), y: new Float64Array(N), c: Array.from({ length: N }, () => [0, 0, 0]), near: Array.from({ length: N }, () => new Map()), kind: new Uint8Array(N).fill(GROUND) };
@@ -527,7 +557,7 @@ function apply(P, e, pretend) {
     for (let k = 0; k < T.N; k++) if (tot[k] && hit[k] > .5 * tot[k] && (e.k === KEEP || (e.l ? P.on[k] === (e.k < 3 ? 1 : 0) : P.on[k] === side))) got.set(k, e.k);
   } else for (const [x, y] of e.p) {
     const g = grab(P, x, y, e.g ?? .5, e.k), mine = e.k === OBJECT ? g.obj === 1 : g.kind === e.k; if (out === null) out = mine; if (mine !== out) continue;
-    for (const k of g.list) got.set(k, e.k === OBJECT ? (out ? best(k, [GROUND, CAST]) : best(k, [MAIN, SIDE, AWAY])) : !out ? e.k : T.base[k] !== e.k ? T.base[k] : best(k, (P.on[k] ? [MAIN, SIDE, AWAY] : [CAST, GROUND]).filter(c => c !== e.k)));
+    for (const k of g.list) got.set(k, e.k === OBJECT ? (out ? best(k, [GROUND, CAST, BACK]) : best(k, [MAIN, SIDE, AWAY])) : !out ? e.k : T.base[k] !== e.k ? T.base[k] : best(k, (P.on[k] ? [MAIN, SIDE, AWAY] : [CAST, GROUND, BACK]).filter(c => c !== e.k)));
   }
   if (!pretend) for (const [k, c] of got) { T.kind[k] = c; if (e.k === OBJECT) P.on[k] = out ? 0 : 1; else if (c < 3) P.on[k] = 1; }
   return { got, out: !!out };
@@ -569,7 +599,7 @@ function colors(P, W) {
     const s = [0, 0, 0], a = L.length * .15 | 0, z = L.length * .85 | 0; for (let j = a; j < z; j++) for (let q = 0; q < 3; q++) s[q] += LIN[px[L[j] * 4 + q]]; return s.map(q => q / (z - a));
   });
 }
-const pack = (W, o, n) => { const b = new Uint8Array(n * 3); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) b[i * 3 + k] = W[k + o][i] * 255 + .5; return b; };
+const pack = (W, o, c, n) => { const b = new Uint8Array(n * c); for (let i = 0; i < n; i++) for (let k = 0; k < c; k++) b[i * c + k] = W[k + o][i] * 255 + .5; return b; }; // main, half, away, then shadow, ground, left alone, back
 
 /* j: {things, made, ready, edits}. things: what was tapped or looped, [{s, w, h, l}]: s is the recognized map, l a loop, either may be missing. With none the object is guessed. made: use ready, shapes made ahead of time and sent once, three pictures side by side (left/top/right, shadow/ground/keep, object). */
 function build(P, j) {
@@ -579,7 +609,7 @@ function build(P, j) {
     P.key = key; P.mask = null; P.read = null; P.W = Array.from({ length: KINDS }, () => new Float32Array(n));
     if (j.made) { P.mask = new Float32Array(n); for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) for (let q = 0; q < 3; q++) { const o = (y * w * 3 + x + q * w) * 4; if (q === 2) P.mask[i] = P.ready[o] / 255; else for (let c = 0; c < 3; c++) P.W[q * 3 + c][i] = P.ready[o + c] / 255; } settle(P.W, n); }
     else { P.mask = j.things ? pickedObjects(P, j.things) : findObject(P); P.read = null; if (P.mask) P.read = readLight(P, P.mask); if (P.read) P.W = feather(P, P.read.kind, P.mask); else P.mask = null; }
-    if (!P.mask) P.W[KEEP].fill(1);
+    if (!P.mask) P.W[KEEP].fill(1); else splitBack(P, P.W);
     nodes(P);
   }
   const W = correct(P, j.edits || []);
@@ -591,7 +621,7 @@ if (typeof WorkerGlobalScope !== "undefined" && self instanceof WorkerGlobalScop
   onmessage = ({ data: m }) => {
     try {
       if (m.type === "photo") { P = open(m.px, m.w, m.h); P.photo = m.photo; }
-      else if (m.type === "build") { const r = build(P, m), n = P.w * P.h, a = pack(r.W, 0, n), b = pack(r.W, 3, n);  postMessage({ type: "built", photo: P.photo, job: m.job, w: P.w, h: P.h, a, b, colors: r.colors, above: r.above, found: !!P.mask }, [a.buffer, b.buffer]); }
+      else if (m.type === "build") { const r = build(P, m), n = P.w * P.h, a = pack(r.W, 0, 3, n), b = pack(r.W, 3, 4, n);  postMessage({ type: "built", photo: P.photo, job: m.job, w: P.w, h: P.h, a, b, colors: r.colors, above: r.above, found: !!P.mask }, [a.buffer, b.buffer]); }
       else if (m.type === "flat") { const f = flatten(P, m.px); postMessage({ type: "flat", photo: P.photo, w: P.w, h: P.h, px: f }, [f.buffer]); }
       else if (m.type === "peek") { const s = P && P.nodes ? peek(P, m.e) : null; postMessage({ type: "peek", photo: P && P.photo, turn: m.turn, w: P && P.sw, h: P && P.sh, m: s }, s ? [s.buffer] : []); }
     } catch (e) { postMessage({ type: "error", photo: P && P.photo, job: m.job, message: String(e && e.message || e) }); }

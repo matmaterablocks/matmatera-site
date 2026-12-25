@@ -15,7 +15,7 @@ body{margin:0;background:var(--panel);color:var(--ink);font:16px/1.5 "Schibsted 
 button,input{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .wrap{max-width:1240px;margin:auto;padding-inline:max(16px,4vw)}
-#stage{background:var(--bg);overflow:hidden;padding-top:22px}
+#stage.wall{background:var(--wall)}.wall :is(#kick,#head,#tabs){--ink:var(--on);--soft:var(--on);--panel:var(--off);color:var(--ink)}#stage{background:var(--bg);overflow:hidden;padding-top:22px}
 h1{font-size:clamp(26px,3.6vw,40px);line-height:1.05;margin:4px 0 8px;font-weight:700;letter-spacing:-.02em;max-width:36ch;text-wrap:balance;min-height:2.1em}
 h2{font-size:22px;line-height:1.2;margin:0 0 14px}h3{font-size:16px;margin:0}
 p{margin:0}.soft{color:var(--soft)}
@@ -54,7 +54,7 @@ section{padding-block:30px}section+section{border-top:1px solid var(--line)}
 .btn.file{display:inline-flex;align-items:center;cursor:pointer}.btn.file:focus-within{outline:3px solid var(--ink)}.file input{position:absolute;opacity:0;width:1px;height:1px}
 #ph{align-self:start;margin-bottom:24px}#phw{position:relative;margin:0 auto 12px;touch-action:manipulation}#pg{display:block;width:100%;height:100%;border-radius:10px}#ph .row{margin-top:8px}
 #lay{position:absolute;inset:0;width:100%;height:100%;border-radius:10px;pointer-events:none}#ph.mark #lay{pointer-events:auto;touch-action:pan-y;cursor:crosshair}#ph.mark.loop #lay{touch-action:none}#ph.mark #psave{display:none}#phw{transition:opacity .2s}#ph.busy #phw{opacity:.75;transition-delay:.5s}
-#secs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin:12px 0 14px}#secs button{padding:0;border:0;background:none;cursor:pointer;font-size:14px;line-height:1.2;display:flex;flex-direction:column;gap:6px;text-align:center;align-items:center}
+#secs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;margin:12px 0 14px}#secs button{padding:0;border:0;background:none;cursor:pointer;font-size:14px;line-height:1.2;display:flex;flex-direction:column;gap:6px;text-align:center;align-items:center}
 #secs canvas{display:block;width:100%;height:auto;border-radius:6px;background:#1b1b1b}#secs [aria-pressed=true]{font-weight:700}#secs [aria-pressed=true] canvas{outline:3px solid var(--ink);outline-offset:2px}
 #reachl{max-width:420px}#taps{margin-bottom:4px}#want{margin-bottom:14px}#give{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:18px;align-items:start;margin:20px 0 0}#give canvas{display:block;width:100%;height:auto;border-radius:10px}#give p{margin:0 0 12px;max-width:52ch}#stylel{display:block;margin:0 0 16px;max-width:75ch}#style{display:block;width:100%;min-height:44px;margin-top:6px;border:1px solid var(--line);border-radius:8px;background:none;padding:0 12px}
 #drop{border:2px dashed var(--soft);border-radius:14px;padding:clamp(28px,8vw,72px) 20px;text-align:center}#drop p{max-width:44ch;margin:0 auto 16px}
@@ -68,7 +68,7 @@ section{padding-block:30px}section+section{border-top:1px solid var(--line)}
 #lights{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
 .lamp svg{display:block;width:100%;aspect-ratio:16/10;border-radius:10px;background:#000;margin-bottom:14px}.lamp i{display:inline-block;width:20px;height:20px;border-radius:50%;border:1px solid var(--line);vertical-align:-3px;margin-right:8px}
 #text{font-size:18px;line-height:1.55;max-width:75ch;margin:0 0 16px;user-select:all;white-space:pre-line}
-.lamp b{display:block;font-size:26px;line-height:1.15;margin:2px 0 6px}
+#behind{display:grid;grid-template-columns:minmax(0,120px) minmax(0,1fr);gap:18px;align-items:center;margin-top:28px;max-width:75ch}#behind i{display:block;height:76px;border-radius:10px;border:1px solid var(--line)}.lamp b{display:block;font-size:26px;line-height:1.15;margin:2px 0 6px}
 .lamp p+p{margin-top:6px}
 #move{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:24px 28px}.pair{display:grid;grid-template-columns:1fr 2fr;height:64px;border-radius:10px;overflow:hidden;margin-bottom:10px}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px}
@@ -96,7 +96,7 @@ section{padding-block:30px}section+section{border-top:1px solid var(--line)}
 <div class="row seg" id="taps" role="group" aria-label="What a tap picks"><button class="btn" data-t="thing">Tap whole things</button><button class="btn" data-t="piece">Tap small pieces</button></div>
 <label class="sl" id="reachl">A click grabs <input id="reach" type="range" min="0" max="1" step="0.05" aria-label="How much one click grabs"><span id="reacht"></span></label></div>
 <div class="row"><button class="btn" id="again" hidden>Guess again</button><button class="btn" id="ring" hidden>Draw around the object</button><button class="btn" id="orig">Hold to see original</button><button class="btn" id="match">Back to the photo's light</button><button class="btn" id="psave" hidden>Save picture</button><label class="btn file">Open another<input type="file" id="file2" accept="image/*"></label></div></div></div>
-<svg id="scene" viewBox="0 0 800 500" role="group" aria-label="Cube on a ground plane. Click any part to color it."></svg>
+<svg id="scene" viewBox="0 0 800 500" role="group" aria-label="Cube on a ground plane with a background behind it. Click any part to color it."></svg>
 <div id="panel">
 <button id="own"><i></i><span><b id="ownn">Its own color</b><span id="ownt"></span></span></button>
 <div class="row seg" id="keep" role="group" aria-label="When the own color changes"><button class="btn" data-m="colors">Reread the light</button><button class="btn" data-m="light">Recolor the cube</button></div>
@@ -118,7 +118,7 @@ section{padding-block:30px}section+section{border-top:1px solid var(--line)}
 <section class="two"><div><h2>Hue and saturation</h2><p class="soft" style="margin:-6px 0 10px">Each line starts at the surface's own color. Farther from the center is more saturated.</p><div id="wheel"></div></div>
 <div><h2>Value</h2><p class="soft" style="margin:-6px 0 10px">The same moves from black, 0, to white, 10.</p><div id="ladder"></div></div></section>
 <section><h2>The same light on other colors</h2><p class="soft" style="margin:-6px 0 14px;max-width:68ch">This is what the prompt asks for on things that are not your cube.</p><div class="grid" id="grid"></div></section></div>
-<section id="v-rig"><h2>Three kinds of light, one at a time</h2><p class="soft" style="margin:-6px 0 18px;max-width:68ch">Each picture shows what one kind of light adds by itself. Added together, they make the lit scene.</p><div id="lights"></div></section>
+<section id="v-rig"><h2>Three kinds of light, one at a time</h2><p class="soft" style="margin:-6px 0 18px;max-width:68ch">Each picture shows what one kind of light adds by itself. Added together, they make the lit scene.</p><div id="lights"></div><div id="behind"><i></i><div><h3>Background</h3><p id="behindt"></p></div></div></section>
 <section class="two">
 <div><h2 id="fit"></h2><p class="soft" id="fits"></p><ul id="why"></ul><div id="cmp"></div><p class="soft" style="margin-bottom:14px">Upper half is your color. Lower half is what natural light would give.</p><button class="btn" id="fix">Switch to the natural colors</button></div>
 <div><h2>Swing the light around</h2><p class="soft">The colors set how high the light is, but not how far it swings behind the cube. Set that yourself, and the shadow and height follow.</p>
@@ -138,7 +138,7 @@ function lab([r,g,b]){ // OKLab
  const l=Math.cbrt(.4122214708*r+.5363325363*g+.0514459929*b),m=Math.cbrt(.2119034982*r+.6806995451*g+.1073969566*b),s=Math.cbrt(.0883024619*r+.2817188376*g+.6299787005*b);
  return[.2104542553*l+.793617785*m-.0040720468*s,1.9779984951*l-2.428592205*m+.4505937099*s,.0259040371*l+.7827717662*m-.808675766*s]}
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])*100;
-const KEYS=['left','top','right','shadow','ground'];
+const KEYS=['left','top','right','shadow','ground'],SURF=[...KEYS,'back']; // the light is worked out from KEYS. The back is a color of its own, set against them
 /* Light model. A = local color (the left side, unless a separate one is set), G = ground's own color,
    S = sky fill on anything facing up, c = key light landing on the left side, q = key on top / key on left,
    X = extra fill on the right side, o = how open the right side is to its surroundings (0 to 1). */
@@ -210,7 +210,15 @@ function split(A,s){
   ambient:{left:add(m(A,s.S,.5),s.S,.5),top:add(m(A,s.S),s.S,1),right:add(m(A,s.S,.5*s.o),s.S,.5),shadow:m(s.G,s.S),ground:m(s.G,s.S)},
   reflected:{left:add(m(A,gl,.5),gl,.5),top:z,right:add(add(m(A,map((g,d,x)=>s.o*.5*(.6*d+.4*g)+x,gl,sh,s.X)),sh,.5),s.X,1),shadow:z,ground:z}}}
 const nice=t=>t[0].toUpperCase()+t.slice(1);
-const WHO={left:'surfaces facing the light',top:'upward-facing surfaces',right:'surfaces turned away from the light',shadow:'cast shadows',ground:'the ground'};
+const WHO={left:'surfaces facing the light',top:'upward-facing surfaces',right:'surfaces turned away from the light',shadow:'cast shadows',ground:'the ground',back:'the background'};
+const valueOf=c=>{const y=lum(c.map(v=>clamp(v)));return(y>.00886?116*Math.cbrt(y)-16:903.3*y)/10};
+/* what the background does for the object: which edges stand out against it and which get lost, and whether it could be where the ambient light comes from */
+function backdrop(col,r){
+ const b=valueOf(col.back),lit=Math.max(valueOf(col.left),valueOf(col.top)),sh=valueOf(col.right),d=.6,v=`value ${b.toFixed(1)}`;
+ const how=b>lit+d?'lighter than every side of the subject, so the subject reads as a dark shape against light':b<Math.min(sh,lit)-d?'darker than every side of the subject, so the subject reads as a light shape against dark':lit>b+d&&sh<b-d?'between the lit and shaded sides in value, so lit edges stand out light against it and shaded edges stand out dark':Math.abs(b-lit)<=Math.abs(b-sh)?'close in value to the lit side, so lit edges get lost in it and shaded edges stand out dark':'close in value to the shaded side, so shaded edges get lost in it and lit edges stand out light';
+ const p=c=>{const m=Math.max(...c,1e-4),[,x,y]=lab(c.map(q=>q/m));return[Math.hypot(x,y),Math.atan2(y,x)]},[c1,h1]=p(col.back),[c2,h2]=p(r.sky.rgb||lin(r.sky.hex)),off=Math.abs(Math.atan2(Math.sin(h1-h2),Math.cos(h1-h2)))*180/Math.PI;
+ const tie=c1<.03||c2<.02?'':off<40?'It shares its color with the ambient light, so it can read as where that light comes from.':off>75?'Its color is not in the ambient light, so it stays a backdrop and does not tint the shadows.':'';
+ return{v,how,tie,say:`Background: ${colorName(col.back)} (${hex(col.back)}), ${v}. It is ${how}.${tie?' '+tie:''}`}}
 function rules(col,s){ // colors the light alone can't explain become the scene's own rules
  return KEYS.filter(k=>s.err[k]>=4).sort((a,b)=>s.err[b]-s.err[a]).map(k=>{const d=lab(col[k])[0]-lab(s.out[k].map(v=>clamp(v)))[0],one=k==='ground';
   const v=d>.05?'glow':d<-.05?'sink to':'turn';return WHO[k]+' '+(one?{glow:'glows','sink to':'sinks to',turn:'turns'}[v]:v)+' '+colorName(col[k])})}
@@ -252,17 +260,19 @@ function promptMoves(r,col,s,same){
  return`Relight the scene with these color rules. They apply to every subject and material. Start from each object's own color, then shift it by the direction its surface faces.
 ${same?'Surfaces facing the light, from the '+(r.el>75?'top':r.el<12?'left':'upper left')+': keep their own color.\n':''}${m.map(x=>`${nice(N[x.k])}: ${x.ui[0].toLowerCase()+x.ui.slice(1)}${s.err[x.k]>=4?`, pushed to ${colorName(col[x.k])}`:''}.`).join('\n')}
 Lightest to darkest: ${order.join(', then ')}. Cast shadows are one clear shape falling to the right, ${r.el<32?'long':r.el<55?'medium in length':'short'}.
-Examples: ${ex(0)}; ${ex(1)}; ${ex(3)}.`}
+Examples: ${ex(0)}; ${ex(1)}; ${ex(3)}.
+${backdrop(col,r).say}`}
 function promptTry(r,col,s){
  return`Use the attached picture only as a lighting reference. Ignore its objects, layout and style. Light my scene the same way: same light direction from the ${r.el>75?'top':r.el<12?'left':'upper left'}, same shadow color, same contrast.
-The light: ${r.head[0].toLowerCase()+r.head.slice(1)}. Shaded sides lean ${tone(r.near?r.side:r.sky)} and cast shadows are ${colorName(col.shadow)}.${r.own.length?`\nOn purpose, not a mistake: ${r.own.join('; ')}.`:''}`}
+The light: ${r.head[0].toLowerCase()+r.head.slice(1)}. Shaded sides lean ${tone(r.near?r.side:r.sky)} and cast shadows are ${colorName(col.shadow)}. ${backdrop(col,r).say}${r.own.length?`\nOn purpose, not a mistake: ${r.own.join('; ')}.`:''}`}
 function promptPaint(col,names,s,r,style){ // for an image tool that paints a new picture from the photo: the light plan decides every color
- const val=c=>{const y=lum(c);return((y>.00886?116*Math.cbrt(y)-16:903.3*y)/10).toFixed(1)},N={...WHO,...names,ground:'the ground and background'},order=[...KEYS].sort((a,b)=>lum(col[b])-lum(col[a])),list=k=>`- ${nice(N[k])}: ${colorName(col[k])}, ${hex(col[k])}, value ${val(col[k])}`;
+ const val=c=>{const y=lum(c);return((y>.00886?116*Math.cbrt(y)-16:903.3*y)/10).toFixed(1)},N={...WHO,...names},order=[...SURF].sort((a,b)=>lum(col[b])-lum(col[a])),list=k=>`- ${nice(N[k])}: ${colorName(col[k])}, ${hex(col[k])}, value ${val(col[k])}`;
  const ex=([n,h])=>{const o=carry(lin(h),col,s);return`- ${n}: ${colorName(o.left)} ${hex(o.left)} in the main light, ${colorName(o.right)} ${hex(o.right)} turned away, ${colorName(o.shadow)} ${hex(o.shadow)} in cast shadow`},m=moves(col,dist(lab(col.local),lab(col.left))<1);
  return`Make a painting from the attached photo. Reinvent it, don't copy it. Keep the subject, the arrangement and the direction the light comes from. Choose every color again from the light plan below.
 ${style?`Painting style: ${style.replace(/[.\s]+$/,'')}.\n`:''}
 Light plan, from lightest to darkest. Values run from 0, black, to 10, white. For each surface, first decide how it meets the light, then mix its color from here:
 ${order.map(list).join('\n')}
+The background is ${backdrop(col,r).how}.
 These colors are for an object that is ${colorName(col.local)} (${hex(col.local)}) in plain white light.
 
 For anything of another color, start from its own color and move it the same way:
@@ -276,11 +286,11 @@ Where the photo and the plan disagree, follow the plan. Turn form with these col
 If a second picture of flat color pieces is attached, take color and value from it, and take the drawing from the photo.`}
 function promptPhoto(col,from,names){ // says only what changed, for an image tool that edits the photo itself
  if(!from)return'Open a photo above. Once you change its colors, the edit prompt appears here.';
- const N={...WHO,...names,ground:'the ground or table and the background'},ch=KEYS.filter(k=>dist(lab(col[k]),lab(from[k]))>1.5);
+ const N={...WHO,...names},ch=SURF.filter(k=>dist(lab(col[k]),lab(from[k]))>1.5);
  if(!ch.length)return'The colors still match the photo. Change one and the edit prompt appears here.';
  return`Edit this photo. Change only the lighting. Keep the subject, shapes, textures, framing and focus exactly as they are.
 ${ch.map(k=>{const s=shift(from[k],col[k]);return`${nice(N[k])}: ${s.ui[0].toLowerCase()+s.ui.slice(1)}. A spot that was ${colorName(from[k])} (${hex(from[k])}) becomes ${colorName(col[k])} (${hex(col[k])}).`}).join('\n')}
-${ch.length<5?`Leave ${KEYS.filter(k=>!ch.includes(k)).map(k=>N[k]).join(', ')} as they are.\n`:''}Blend smoothly where surfaces curve from one direction to another, and tint highlights and mirrored reflections to match.`}
+${ch.length<6?`Leave ${SURF.filter(k=>!ch.includes(k)).map(k=>N[k]).join(', ')} as they are.\n`:''}Blend smoothly where surfaces curve from one direction to another, and tint highlights and mirrored reflections to match.`}
 function prompt(r,col,s){ // worded for any subject: no cube, no cube colors
  const x=r.ratio>50?'extreme':r.ratio>8?'high':r.ratio>3?'medium-high':r.ratio>1.4?'gentle':'very low',amt=v=>v<8?'very faint':v<20?'low-level':v<50?'moderate':'strong';
  const t=['Apply this lighting to the whole scene. Keep the subject and its own colors, and change only how light falls on them.',r.flat?'Almost no direct light, so forms are shaped by ambient light alone.':`Direct light: ${r.key.natural&&r.key.K<=2e4?`${tone(r.key)} (about ${r.key.K} K)`:tone(r.key)}, from the ${r.el>75?'top':r.el<12?'left at eye level':'upper left'}, ${high(r.el)} at ${Math.round(r.el)} degrees, casting ${r.el<32?'long':r.el<55?'medium-length':'short'} shadows to the right.`,
@@ -291,32 +301,32 @@ function prompt(r,col,s){ // worded for any subject: no cube, no cube colors
  t.push(`How the light changes any color: ${moves(col,dist(lab(col.local),lab(col.left))<1).map(m=>WHO[m.k]+' '+m.say).join('; ')}.`);
  // what plain white would look like: true of this light whatever the subject is
  const w=(c,own)=>colorName(map((a,b)=>clamp(.85*a/Math.max(b,.03)),c,own));
- t.push(`On a plain white object this light reads as ${w(col.left,col.local)} where it is lit, ${w(col.right,col.local)} where it turns away, and ${w(col.shadow,s.G)} in cast shadow.`);
+ t.push(`On a plain white object this light reads as ${w(col.left,col.local)} where it is lit, ${w(col.right,col.local)} where it turns away, and ${w(col.shadow,s.G)} in cast shadow.`,backdrop(col,r).say);
  return t.join(' ')}
-function make(P){ if(P.col)return{...P.col}; // colors for a preset. With no P.c, the direct light is whatever keeps the left side at its local color
+function make(P){ if(P.col)return{back:P.b,...P.col}; // colors for a preset. With no P.c, the direct light is whatever keeps the left side at its local color
  const A=lin(P.a),G=lin(P.g);let c=P.c||[.6,.6,.6];
  if(!P.c)for(let i=0;i<60;i++)c=map((s,g,k)=>clamp(1-.5*s-.5*g*(s+k*P.q),.005,1),P.S,G,c);
  const f=forward(A,{G,S:P.S,c,q:P.q,X:P.X||[0,0,0],o:P.o||1}),r=Object.fromEntries(KEYS.map(n=>[n,hex(f[n])]));
- r.local=P.c?P.a:r.left;return{...r,...P.own}}
+ r.local=P.c?P.a:r.left;r.back=P.b;return{...r,...P.own}}
 const PRE=[
- {n:'Glazed donut',id:'glazed-donut',col:{local:'#ac732a',left:'#b27337',top:'#8b624c',right:'#7b5e65',shadow:'#65648b',ground:'#a3a4b0'},gloss:.3,az:15}, // colors sampled from a photo
- {n:'Daylight',a:'#b8553a',g:'#a39a8c',S:[.17,.22,.36],q:1.15,az:35},
- {n:'Golden hour',a:'#a8806c',g:'#8f8a80',c:[1,.62,.3],S:[.12,.17,.3],q:.5,az:35},
- {n:'Overcast',a:'#9c5a6e',g:'#85877f',S:[1.18,1.2,1.24],q:1.3,az:35},
- {n:'Moonlight',a:'#a89a88',g:'#8a8a88',c:[.16,.24,.4],S:[.02,.025,.045],q:1.6,az:40},
- {n:'Dark room spotlight',a:'#b03a3a',g:'#77726c',S:[.05,.05,.055],q:1.3,az:40},
- {n:'Red object nearby',a:'#c9b48a',g:'#8d8a84',S:[.18,.22,.3],q:1.1,X:[.4,.07,.04],az:30},
- {n:'Glowing violet shadows',a:'#d98b4a',g:'#8f8578',S:[.2,.16,.4],q:1.1,az:35,own:{shadow:'#b24dff'}},
- {n:'Acid tops',a:'#4a5fae',g:'#8a7f92',S:[.3,.12,.34],q:1,az:35,own:{top:'#c8f53c'}}];
+ {n:'Glazed donut',id:'glazed-donut',col:{local:'#ac732a',left:'#b27337',top:'#8b624c',right:'#7b5e65',shadow:'#65648b',ground:'#a3a4b0',back:'#d1d5de'},gloss:.3,az:15}, // colors sampled from a photo
+ {n:'Daylight',b:'#a9c3da',a:'#b8553a',g:'#a39a8c',S:[.17,.22,.36],q:1.15,az:35},
+ {n:'Golden hour',b:'#8fa3b8',a:'#a8806c',g:'#8f8a80',c:[1,.62,.3],S:[.12,.17,.3],q:.5,az:35},
+ {n:'Overcast',b:'#cdd1d5',a:'#9c5a6e',g:'#85877f',S:[1.18,1.2,1.24],q:1.3,az:35},
+ {n:'Moonlight',b:'#1a2238',a:'#a89a88',g:'#8a8a88',c:[.16,.24,.4],S:[.02,.025,.045],q:1.6,az:40},
+ {n:'Dark room spotlight',b:'#19191b',a:'#b03a3a',g:'#77726c',S:[.05,.05,.055],q:1.3,az:40},
+ {n:'Red object nearby',b:'#8f9296',a:'#c9b48a',g:'#8d8a84',S:[.18,.22,.3],q:1.1,X:[.4,.07,.04],az:30},
+ {n:'Glowing violet shadows',b:'#3d3560',a:'#d98b4a',g:'#8f8578',S:[.2,.16,.4],q:1.1,az:35,own:{shadow:'#b24dff'}},
+ {n:'Acid tops',b:'#5b2f63',a:'#4a5fae',g:'#8a7f92',S:[.3,.12,.34],q:1,az:35,own:{top:'#c8f53c'}}];
 </script>
 <script>{
-const $=i=>document.getElementById(i),NAME={local:'Local',left:'Left',top:'Top',right:'Right',shadow:'Shadow',ground:'Ground'},ALL=['local',...KEYS];
+const $=i=>document.getElementById(i),NAME={local:'Local',left:'Left',top:'Top',right:'Right',shadow:'Shadow',ground:'Ground',back:'Back'},ALL=['local',...SURF];
 let st={col:make(PRE[1]),az:35,sel:'top',gloss:0,lock:false,keep:'colors',show:true,view:'rig',subj:0,clay:false,ph:null,slots:{}},hsv=[0,0,0],undo=[],res,rd,queued=false;
 const ok=s=>s&&s.col&&ALL.every(k=>/^#[0-9a-f]{6}$/i.test(s.col[k]))&&s.az>=5&&s.az<=75&&ALL.includes(s.sel);
 const toHsv=h=>{const[r,g,b]=hex2(h),M=Math.max(r,g,b),d=M-Math.min(r,g,b);let H=d?M===r?((g-b)/d+6)%6:M===g?(b-r)/d+2:(r-g)/d+4:hsv[0]/60;return[H*60,M?d/M:hsv[1],M]};
 const fromHsv=([h,s,v])=>'#'+[5,3,1].map(n=>{const k=(n+h/60)%6;return Math.round((v-v*s*Math.max(0,Math.min(k,4-k,1)))*255).toString(16).padStart(2,'0')}).join('');
 const mark=()=>{undo.push(JSON.stringify({col:st.col,az:st.az,gloss:st.gloss,sol:st.sol,...(st.ph?{ph:st.ph}:{})}));if(undo.length>100)undo.shift()};
-$('sw').innerHTML=KEYS.map(k=>`<button data-k="${k}"><i></i>${NAME[k]}</button>`).join('');
+$('sw').innerHTML=SURF.map(k=>`<button data-k="${k}"><i></i>${NAME[k]}</button>`).join('');
 $('pre').innerHTML=PRE.map((p,i)=>`<button class="btn" data-p="${i}">${p.n}</button>`).join('');
 $('cmp').innerHTML=KEYS.map(k=>`<div><i></i><i></i>${NAME[k]}</div>`).join('');
 function hull(p){p.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const f=q=>{const h=[];for(const c of q){while(h.length>1){const[a,b]=h.slice(-2);if((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])<=0)h.pop();else break}h.push(c)}h.pop();return h};return[...f(p),...f([...p].reverse())]}
@@ -332,14 +342,14 @@ function scene(){
  const ux=top[0]-lx,uy=top[1]-ly,n=Math.hypot(ux,uy)||1,g=d=>`${(lx+ux/n*d).toFixed(1)} ${(ly+uy/n*d).toFixed(1)}`;
  const w=v=>(4+14*Math.min(1,Math.sqrt(v/100))).toFixed(1),lab=(x,y,t)=>`<text x="${x}" y="${y}">${t}</text>`;
  const card=[[664,232],[744,196],[744,352],[664,388]];
- $('scene').innerHTML=`<rect x="-3000" y="262" width="7000" height="900" fill="${C.ground}" data-k="ground"/>
+ $('scene').innerHTML=`<rect x="-3000" y="0" width="7000" height="262" fill="#0000" pointer-events="all" data-k="back"/><rect x="-3000" y="262" width="7000" height="4000" fill="${C.ground}" data-k="ground"/>
  ${(st.show&&st.view==='rig')?`<g pointer-events="none"><path d="M20 262A390 236 0 0 1 780 262" fill="none" stroke="${rd.sky.hex}" stroke-width="${w(rd.skyPct)}"/>${lab(596,66,'Ambient')}</g>`:''}
  ${st.show&&st.view==='rig'&&rd.near?`<polygon points="${str(card)}" fill="${rd.side.hex}" stroke="#0005" pointer-events="none"/>`:''}
  ${cube(P,C,k=>`data-k="${k}" ${st.sel===k?'class="sel"':''}`)}
  ${(st.show&&st.view==='rig')?`<g pointer-events="none">${rd.flat?'':`<path d="M${g(44)}L${g(Math.max(60,Math.min(110,n-60)))}" stroke="${rd.key.hex}" stroke-width="9" stroke-linecap="round"/><circle cx="${lx}" cy="${ly}" r="31" fill="${rd.key.hex}" stroke="#0005"/>${lab(lx,ly+52,'Direct')}`}
  <path d="${rd.near?'M652 312L530 318M548 303L530 318L549 331':'M560 430Q520 400 478 352M480 370L478 352L495 358'}" fill="none" stroke="#0006" stroke-width="${+w(rd.sidePct)+2}" stroke-linecap="round" stroke-linejoin="round"/><path d="${rd.near?'M652 312L530 318M548 303L530 318L549 331':'M560 430Q520 400 478 352M480 370L478 352L495 358'}" fill="none" stroke="${rd.side.hex}" stroke-width="${w(rd.sidePct)}" stroke-linecap="round" stroke-linejoin="round"/>${rd.near?lab(704,414,'Reflected'):lab(610,452,'Reflected')}</g>`:''}
  <g data-k="local"><circle cx="60" cy="440" r="30" fill="${C.local}" ${st.sel==='local'?'stroke="#fff" stroke-width="4"':'stroke="#0005"'}/><text x="60" y="492">Own color</text></g>
- ${st.sel==='ground'?'<path d="M-3000 262H4000" stroke="#fff" stroke-width="3" pointer-events="none"/>':''}`}
+ ${st.sel==='ground'||st.sel==='back'?'<path d="M-3000 262H4000" stroke="#fff" stroke-width="3" pointer-events="none"/>':''}`}
 const pct=v=>v<1?'under 1%':v>400?'over 400%':Math.round(v)+'%';
 const kel=l=>l.natural?(l.K>24e3?'25,000 K or bluer':l.name)+', '+l.like[0].toLowerCase()+l.like.slice(1):'A tint no plain bulb or sky gives';
 function lamps(){
@@ -373,7 +383,7 @@ function movesView(col){
 let G3=null;
 function gl3(){
  const g=$('gl').getContext('webgl',{preserveDrawingBuffer:true,antialias:false});if(!g)return null;
- const fs=`precision highp float;uniform vec2 R;uniform vec3 D,I,S,X,Ga,Bl,Bs;uniform float O,gs;uniform vec4 rl,rt,rr,rs;uniform int sc,aa;uniform bool clay;
+ const fs=`precision highp float;uniform vec2 R;uniform vec3 D,I,S,X,Ga,Bl,Bs,Bk;uniform float O,gs;uniform vec4 rl,rt,rr,rs;uniform int sc,aa;uniform bool clay;
  // q.x runs to the right of the picture, q.y toward the viewer, z up
  vec2 u(vec2 a,vec2 b){return a.x<b.x?a:b;}
  float box(vec3 p,vec3 b,float r){vec3 d=abs(p)-b+r;return length(max(d,0.))+min(max(d.x,max(d.y,d.z)),0.)-r;}
@@ -410,8 +420,8 @@ function gl3(){
  float shad(vec3 p){float t=.02,r=1.;for(int i=0;i<56;i++){float d=m(p+D*t).x;r=min(r,28.*d/t);if(r<.004||t>6.)break;t+=clamp(d,.012,.3);}return clamp(r,0.,1.);}
  float occ(vec3 p,vec3 n){float o=0.,s=1.;for(int i=1;i<5;i++){float h=.07*float(i);o+=(h-m(p+n*h).x)*s;s*=.7;}return clamp(1.-1.3*o,.25,1.);}
  vec3 shade(vec3 ro,vec3 rd){float t=2.,id=-1.;for(int i=0;i<130;i++){vec2 h=m(ro+rd*t);if(h.x<.0008*t){id=h.y;break;}t+=h.x*.92;if(t>26.)break;}
-  float up=clamp(rd.z*3.2+.45,0.,1.);vec3 bg=sc==2?mix(S*1.5+I*.22,S*1.25,up):vec3(.4)*(S*.8+I*mix(.2,.42,up));
-  if(id<0.)return bg;vec3 p=ro+rd*t,n=id<.5?vec3(0,0,1):N(p),a=alb(id);float nl=dot(n,D),sh=nl>0.?shad(p+n*.012):0.,ao=occ(p,n);
+  vec3 bg=Bk;
+  if(id<0.)return bg;vec3 p=ro+rd*t;if(id<.5&&sc<2&&(p.x+p.y)*.7071<(sc==1?-1.5:-1.75))return bg;vec3 n=id<.5?vec3(0,0,1):N(p),a=alb(id);float nl=dot(n,D),sh=nl>0.?shad(p+n*.012):0.,ao=occ(p,n);
   float away=clamp(-dot(n.xy,normalize(D.xy))*.75+max(n.y,0.)*.5,0.,1.),open=mix(1.,O,away);
   vec3 c=a*(I*max(nl,0.)*sh+ao*open*(S*(.5+.5*n.z)+mix(Bl,Bs,away)*(.5-.5*n.z))+X*max(n.y,0.)*ao);
   if(id>.5){float g=clay?gs:max(gs,(id>1.5&&id<3.5)?.35:0.);vec3 rf=reflect(rd,n),hv=normalize(D-rd);float fr=.06+.94*pow(1.-max(dot(n,-rd),0.),5.);vec3 env=mix(mix(Bl,Bs,away),S*1.3+I*.12,smoothstep(-.15,.25,rf.z))+X*max(rf.y,0.);c+=g*ao*(fr*.8+.1)*env+I*sh*g*1.6*pow(max(dot(n,hv),0.),mix(18.,220.,g))*step(0.,nl);}
@@ -420,7 +430,7 @@ function gl3(){
   c=mix(c,rl.rgb,.65*rl.a*flatg*smoothstep(.25,.85,nl)*(1.-smoothstep(.45,.9,n.z))*(1.-inSh));
   c=mix(c,rr.rgb,.65*rr.a*flatg*smoothstep(.25,-.25,nl)*(1.-smoothstep(.5,.9,n.z)));
   c=mix(c,rs.rgb,(id<.5?1.:.65)*rs.a*inSh);
-  return id<.5?mix(c,bg,smoothstep(7.,24.,t)*.8):c;}
+  return id<.5?mix(c,bg,(sc<2?0.:smoothstep(9.,20.,t))):c;}
  void main(){vec3 tg=sc==1?vec3(0,0,1.12):sc==0?vec3(-.02,.02,.6):vec3(-.1,.1,.62),f=normalize(-vec3(.7071,.7071,sc==1?.12:sc==0?.42:.3)),ro=tg-f*(sc==1?5.2:sc==0?6.2:7.4),r=normalize(cross(f,vec3(0,0,1))),v=cross(r,f);vec3 s=vec3(0);
   for(int i=0;i<4;i++){if(i>=aa*aa)break;vec2 o=aa==1?vec2(0):vec2(mod(float(i),2.),floor(float(i)/2.))*.5-.25;vec2 q=(gl_FragCoord.xy+o-.5*R)/R.y;vec3 c=clamp(shade(ro,normalize(f*2.45+r*q.x+v*q.y)),0.,1.);s+=mix(12.92*c,1.055*pow(max(c,1e-5),vec3(1./2.4))-.055,step(.0031308,c));}
   gl_FragColor=vec4(s/float(aa*aa),1);}`;
@@ -432,7 +442,7 @@ function tryView(col,aa=1){
  if(G3===null)G3=gl3()||false;$('gl').hidden=!G3;$('nogl').hidden=!!G3;if(!G3)return;
  const{g,u}=G3,cv=$('gl'),k=Math.min(devicePixelRatio||1,1.6),w=Math.min(1100,Math.round(cv.clientWidth*k))||600,h=Math.round(w*.7);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
  g.viewport(0,0,w,h);const ta=Math.tan(st.az*Math.PI/180),n=Math.hypot(1,ta,res.q),v=(k,a)=>g.uniform3f(u(k),...a),o=res.out;
- g.uniform2f(u('R'),w,h);v('D',[1/n,-ta/n,res.q/n]);v('I',res.c.map(x=>x*n));v('S',res.S);v('X',res.X);v('Ga',res.G);v('Bl',o.ground);v('Bs',map((a,b)=>.6*a+.4*b,o.shadow,o.ground));g.uniform1f(u('O'),res.o);g.uniform1f(u('gs'),st.gloss);
+ g.uniform2f(u('R'),w,h);v('D',[1/n,-ta/n,res.q/n]);v('I',res.c.map(x=>x*n));v('S',res.S);v('X',res.X);v('Ga',res.G);v('Bk',col.back);v('Bl',o.ground);v('Bs',map((a,b)=>.6*a+.4*b,o.shadow,o.ground));g.uniform1f(u('O'),res.o);g.uniform1f(u('gs'),st.gloss);
  for(const[a,b]of[['rl','left'],['rt','top'],['rr','right'],['rs','shadow']])g.uniform4f(u(a),...col[b],res.err[b]>=4?1:0);
  g.uniform1i(u('sc'),st.subj);g.uniform1i(u('clay'),st.clay?1:0);g.uniform1i(u('aa'),aa);g.drawArrays(g.TRIANGLES,0,3);
  clearTimeout(fine);if(aa===1)fine=setTimeout(()=>st.view==='try'&&tryView(col,2),180)}
@@ -440,29 +450,29 @@ function tryView(col,aa=1){
 // Each pixel is then multiplied by how much its surface's color changed since the photo was matched.
 const SEEN=[[620,700,'#f3d374'],[740,560,'#836c6d'],[800,740,'#80656d'],[860,910,'#696b93'],[990,700,'#8a93b0'],[940,160,'#dbecfc']]; // a few spots that identify the donut photo
 // surfaces are named by what the main light does to them, since it can come from anywhere. The side it hits is the cube's left, or its top when it falls from above.
-const KIND=()=>st.ph.main==='top'?['top','left','right','shadow','ground']:KEYS,role=k=>k==='local'?'local':['main','skim','away','shadow','ground'][KIND().indexOf(k)];
-const ROLE={main:['Main light','the side facing the main light','what the strongest light hits head on'],skim:['Half light','the surfaces the light only skims','what the strongest light only skims'],away:['Turned away','the surfaces turned away from the light','what faces away from the strongest light'],shadow:['Shadow','the cast shadow','the shadow the object casts'],ground:['Ground','the ground','the ground and everything behind the object']};
-let P=null;const photoFrom=()=>P&&st.ph?Object.fromEntries(KEYS.map(k=>[k,lin(st.ph.from[k])])):null;
+const KIND=()=>st.ph.main==='top'?['top','left','right','shadow','ground']:KEYS,kindOf=k=>k==='back'?6:KIND().indexOf(k),role=k=>k==='local'||k==='back'?k:['main','skim','away','shadow','ground'][KIND().indexOf(k)];
+const ROLE={main:['Main light','the side facing the main light','what the strongest light hits head on'],skim:['Half light','the surfaces the light only skims','what the strongest light only skims'],away:['Turned away','the surfaces turned away from the light','what faces away from the strongest light'],shadow:['Shadow','the cast shadow','the shadow the object casts'],ground:['Ground','the ground or table','the ground or table the object stands on'],back:['Back','the background','the wall, sky or room behind everything']};
+let P=null;const photoFrom=()=>P&&st.ph?Object.fromEntries(SURF.map(k=>[k,lin(st.ph.from[k])])):null;
 function pgl(cv){
  const g=cv.getContext('webgl',{preserveDrawingBuffer:true,antialias:false,premultipliedAlpha:false});if(!g)return null;
  const p=g.createProgram(),add=(t,s)=>{const o=g.createShader(t);g.shaderSource(o,s);g.compileShader(o);if(!g.getShaderParameter(o,g.COMPILE_STATUS))console.error(g.getShaderInfoLog(o));g.attachShader(p,o)};
  add(g.VERTEX_SHADER,'attribute vec2 p;varying vec2 t;void main(){t=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0,1);}');
- add(g.FRAGMENT_SHADER,`precision highp float;varying vec2 t;uniform sampler2D im,wa,wb;uniform vec3 k[5],sa,sb;uniform vec2 px;uniform float on;
- float pick(vec2 p){return dot(texture2D(wa,p).rgb,sa)+dot(texture2D(wb,p).rgb,sb);}
+ add(g.FRAGMENT_SHADER,`precision highp float;varying vec2 t;uniform sampler2D im,wa,wb;uniform vec3 k[6],sa;uniform vec4 sb;uniform vec2 px;uniform float on;
+ float pick(vec2 p){return dot(texture2D(wa,p).rgb,sa)+dot(texture2D(wb,p),sb);}
  vec3 L(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c));}vec3 S(vec3 c){return mix(12.92*c,1.055*pow(max(c,1e-6),vec3(1./2.4))-.055,step(.0031308,c));}
- void main(){vec3 s=texture2D(im,t).rgb,c=L(s);vec3 a=texture2D(wa,t).rgb,b=texture2D(wb,t).rgb;float n=max(a.r+a.g+a.b+b.r+b.g+b.b,.001);
+ void main(){vec3 s=texture2D(im,t).rgb,c=L(s);vec3 a=texture2D(wa,t).rgb;vec4 b=texture2D(wb,t);float n=max(a.r+a.g+a.b+b.r+b.g+b.b+b.a,.001);
  // blend in stops, so a half-and-half pixel lands halfway to the eye
- vec3 m=exp((a.r*k[0]+a.g*k[1]+a.b*k[2]+b.r*k[3]+b.g*k[4])/n*on),o=c*m,h=max(c,vec3(.8)),r=max(1.-h,1e-3);
+ vec3 m=exp((a.r*k[0]+a.g*k[1]+a.b*k[2]+b.r*k[3]+b.g*k[4]+b.a*k[5])/n*on),o=c*m,h=max(c,vec3(.8)),r=max(1.-h,1e-3);
  o=mix(o,h+r*(1.-exp(-max(o-h,0.)/r)),step(h,o)*step(1.0001,m));s=on<.5?s:S(clamp(o,0.,1.));
- if(sa.r+sa.g+sa.b+sb.r+sb.g+sb.b>.5){ // seeing the shapes: the chosen section stays bright and the rest steps back, with a line where the edge is hard
+ if(sa.r+sa.g+sa.b+sb.r+sb.g+sb.b+sb.a>.5){ // seeing the shapes: the chosen section stays bright and the rest steps back, with a line where the edge is hard
   float w=pick(t),x0=pick(t-vec2(px.x,0.)),x1=pick(t+vec2(px.x,0.)),y0=pick(t-vec2(0.,px.y)),y1=pick(t+vec2(0.,px.y)),g=dot(s,vec3(.3,.59,.11));
   float e=smoothstep(.4,.75,max(max(x0,x1),max(y0,y1))-min(min(x0,x1),min(y0,y1)));s=mix(mix(mix(vec3(g),s,.72)*.6,s,smoothstep(.02,.98,w)),vec3(1.),e*.85);}
  gl_FragColor=vec4(s,1);}`);
  g.bindAttribLocation(p,0,'p');g.linkProgram(p);if(!g.getProgramParameter(p,g.LINK_STATUS))return null;g.useProgram(p);g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),g.STATIC_DRAW);g.enableVertexAttribArray(0);g.vertexAttribPointer(0,2,g.FLOAT,false,0,0);
- const T=(i,n,src)=>{const x=g.createTexture();const put=s=>{g.activeTexture(g.TEXTURE0+i);g.bindTexture(g.TEXTURE_2D,x);g.pixelStorei(g.UNPACK_ALIGNMENT,1);s.data&&!(s instanceof ImageData)?g.texImage2D(g.TEXTURE_2D,0,g.RGB,s.w,s.h,0,g.RGB,g.UNSIGNED_BYTE,s.data):g.texImage2D(g.TEXTURE_2D,0,g.RGB,g.RGB,g.UNSIGNED_BYTE,s);for(const q of[g.TEXTURE_WRAP_S,g.TEXTURE_WRAP_T])g.texParameteri(g.TEXTURE_2D,q,g.CLAMP_TO_EDGE);for(const q of[g.TEXTURE_MIN_FILTER,g.TEXTURE_MAG_FILTER])g.texParameteri(g.TEXTURE_2D,q,g.LINEAR)};g.uniform1i(g.getUniformLocation(p,n),i);return put};
+ const T=(i,n,src)=>{const x=g.createTexture();const put=s=>{g.activeTexture(g.TEXTURE0+i);g.bindTexture(g.TEXTURE_2D,x);g.pixelStorei(g.UNPACK_ALIGNMENT,1);s.data&&!(s instanceof ImageData)?g.texImage2D(g.TEXTURE_2D,0,n==='wb'?g.RGBA:g.RGB,s.w,s.h,0,n==='wb'?g.RGBA:g.RGB,g.UNSIGNED_BYTE,s.data):g.texImage2D(g.TEXTURE_2D,0,g.RGB,g.RGB,g.UNSIGNED_BYTE,s);for(const q of[g.TEXTURE_WRAP_S,g.TEXTURE_WRAP_T])g.texParameteri(g.TEXTURE_2D,q,g.CLAMP_TO_EDGE);for(const q of[g.TEXTURE_MIN_FILTER,g.TEXTURE_MAG_FILTER])g.texParameteri(g.TEXTURE_2D,q,g.LINEAR)};g.uniform1i(g.getUniformLocation(p,n),i);return put};
  return{g,im:T(0,'im'),wa:T(1,'wa'),wb:T(2,'wb'),k:g.getUniformLocation(p,'k'),on:g.getUniformLocation(p,'on'),sa:g.getUniformLocation(p,'sa'),sb:g.getUniformLocation(p,'sb'),px:g.getUniformLocation(p,'px')}}
 // the shape finder works on its own, off to the side, so the page never stalls
-const FILES='assets/light-maker/',V='?v=d6b6fe64';
+const FILES='assets/light-maker/',V='?v=a8b480e0';
 let shaper=null,job=0,photoId=0;
 const shapeKey=()=>JSON.stringify([st.ph.src,st.ph.things,st.ph.edits]);
 // the object finder: a small recognition model that studies the photo once, then says what is at a tap or in a loop. It runs here, on this device.
@@ -480,7 +490,7 @@ const eye={w:null,stage:'',got:0,photo:0,id:0,ask:new Map(),
 const packMap=m=>{let s='',c='',n=0;const out=()=>{if(n)s+=c+(n>1?n:'')};for(const v of m){const q=String.fromCharCode(107+(v>0?Math.max(1,Math.round(clamp(v,-5,5)*2)):Math.round(clamp(v,-5,5)*2)));if(q===c)n++;else{out();c=q;n=1}}out();return s};
 function covers(t,[x,y]){if(t.s){let i=(Math.min(t.h-1,y*t.h|0))*t.w+Math.min(t.w-1,x*t.w|0);for(const[,c,k]of t.s.matchAll(/([a-u])(\d*)/g)){i-=+k||1;if(i<0){if(c<='k')return false;break}}if(!t.l)return true}
  let on=false;for(let i=0,j=t.l.length-1;i<t.l.length;j=i++){const[a,b]=t.l[i],[c,d]=t.l[j];if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)on=!on}return on}
-const untouched=()=>KEYS.every(k=>st.col[k]===st.ph.from[k]);
+const untouched=()=>SURF.every(k=>st.col[k]===st.ph.from[k]);
 function setThings(list){mark();if(untouched())st.ph.fresh=true;if(!st.ph.things||!list.length)st.ph.edits=[];st.ph.things=list.length?list:null;P.trouble='';hint.clear();go()}
 function found(q,seen){if(st.lock)return;let n=0;if(seen)for(const v of seen.m)if(v>0)n++;const share=seen?n/seen.m.length:0;
  if(q.p&&(share<.0004||share>.8)){P.trouble=share>.8?'That is the background. Tap the object itself, or draw around it.':'Nothing clear at that spot. Try another, or draw around the object.';return say()}
@@ -493,10 +503,10 @@ function finder(){if(shaper)return shaper;shaper=new Worker(FILES+'shapes.js'+V)
   if(m.job!==job)return;$('ph').classList.remove('busy');
   hint.clear();if(m.type==='error'){P.trouble='That did not work. Undo it, or try a different spot.';P.key=P.want;return go()}
   P.G.wa({w:m.w,h:m.h,data:m.a});P.G.wb({w:m.w,h:m.h,data:m.b});P.key=P.want;P.wt=m;P.found=m.found;P.things=JSON.stringify(st.ph.things);P.ring=false;P.trouble=st.ph.things&&!m.found?'Nothing clear there. Try again, or draw a loop closer to the object.':'';thumbs();
-  if(st.ph.src==='own'||st.ph.things)colorsFrom(m);else if(KEYS.some(k=>st.ph.from[k]!==PRE[0].col[k])){if(untouched())st.col.local=PRE[0].col.local;st.ph.main='left';delete st.ph.fresh;colorsFrom({colors:KEYS.map(k=>lin(PRE[0].col[k]))})}pick(st.sel)};return shaper}
+  if(st.ph.src==='own'||st.ph.things)colorsFrom(m);else if(SURF.some(k=>st.ph.from[k]!==PRE[0].col[k])){if(untouched())st.col.local=PRE[0].col.local;st.ph.main='left';delete st.ph.fresh;colorsFrom({colors:[...KEYS,'ground','back'].map(k=>lin(PRE[0].col[k]))})}pick(st.sel)};return shaper}
 // your own photo: each surface takes its color from its shape, until you change it yourself
 function colorsFrom(m){const first=st.ph.fresh;if(first&&m.found){st.ph.main=m.above?'top':'left';delete st.ph.fresh}
- KIND().forEach((k,i)=>{const c=m.colors[i];if(!c)return;const h=hex(c),old=st.ph.from[k];st.ph.from[k]=h;if((first&&m.found)||st.col[k]===old)st.col[k]=h});if(first&&m.found)st.col.local=st.col[KIND()[0]]}
+ [...KIND(),'back'].forEach(k=>{const c=m.colors[kindOf(k)]||(k==='back'&&first&&m.found?m.colors[4]:null);if(!c)return;const h=hex(c),old=st.ph.from[k];st.ph.from[k]=h;if((first&&m.found)||st.col[k]===old)st.col[k]=h});if(first&&m.found)st.col.local=st.col[KIND()[0]]}
 function build(){const key=shapeKey(),made=st.ph.src==='donut'&&!st.ph.things;if(P.want===key||(made&&!P.ready))return;P.want=key;$('ph').classList.add('busy');
  finder().postMessage({type:'build',job:++job,things:st.ph.things,made,ready:made&&!P.sent?P.ready:null,edits:st.ph.edits});P.sent=P.sent||made}
 // with Whole object chosen, a tap picks a whole thing. If the tool found nothing by itself, any tap does.
@@ -512,8 +522,8 @@ function status(){
  if(!P.key)return'Finding the sections…';
  return st.ph.leave?'Leave alone: click anything your colors should not touch, such as a lamp in the picture.':!what?(eye.stage==='failed'?'Tapping whole things did not load. Reload the page to try again. You can still draw around the object, or click small parts of it.':'Whole object: click a part to add it. Click it again to take it out.'):`${what[0]}: ${what[2]}. Click an area to add it. Click it again to take it out.`}
 // what a click would take, shown before you click. The shape finder answers one question at a time, and only the newest matters.
-const SEC=[['Whole object','local'],[0],[1],[2],[3],[4],['Leave alone','leave']];
-const code=()=>st.ph.leave?5:st.sel==='local'?6:KIND().indexOf(st.sel);
+const SEC=[['Whole object','local'],[0],[1],[2],[3],[4],[6],['Leave alone','leave']];
+const code=()=>st.ph.leave?5:st.sel==='local'?7:kindOf(st.sel);
 const hint={turn:0,m:null,w:0,h:0,sum:false,ask:null,held:false,clear(){this.turn++;this.m=null;this.sum=false;this.ask=null;this.held=false;lay()},
  at(p,add){if(!add){this.m=add===0?null:this.m;this.sum=false}else this.sum=true;this.ask={k:code(),p:[p],g:st.ph.reach};this.next()},
  next(){if(!this.ask||!P||P.asking||!P.key)return;P.asking=true;finder().postMessage({type:'peek',turn:this.turn,e:this.ask});this.ask=null},
@@ -527,16 +537,16 @@ function lay(){const cv=$('lay'),r=devicePixelRatio||1,w=Math.round(cv.clientWid
  for(const q of eye.ask.values()){const l=q.p?[q.p]:[];for(const[a,b]of l)for(const[c,z]of[['#000',5],['#fff',2.5]]){x.lineWidth=z*r;x.strokeStyle=c;x.beginPath();x.arc(a*w,b*h,15*r,0,7);x.stroke()}}
  if(draft&&draft.ring&&draft.l.length>1)for(const[q,c]of[[5,'#000'],[2.5,'#fff']]){x.lineWidth=q*r;x.strokeStyle=c;x.lineJoin=x.lineCap='round';x.beginPath();draft.l.forEach(([a,b],i)=>x[i?'lineTo':'moveTo'](a*w,b*h));x.stroke()}}
 $('secs').innerHTML=SEC.map((q,i)=>`<button data-i="${i}"><canvas></canvas><span></span></button>`).join('');
-const secKey=i=>i===0?'local':i===6?'leave':KIND()[i-1];
+const secKey=i=>i===0?'local':i===7?'leave':i===6?'back':KIND()[i-1];
 function secs(){[...$('secs').children].forEach((b,i)=>{const k=secKey(i),nm=SEC[i].length>1?SEC[i][0]:ROLE[role(k)][0];if(b.lastChild.textContent!==nm)b.lastChild.textContent=nm;b.setAttribute('aria-pressed',k==='leave'?!!st.ph.leave:!st.ph.leave&&st.sel===k)})}
 // a small picture of each section: its own pixels in color, everything else nearly gone
-function thumbs(){const m=P.wt,{w,h,px}=P;if(!m)return;[...$('secs').children].forEach((b,i)=>{const c=b.firstChild,W=Math.min(w,220),H=Math.round(W*h/w),d=new ImageData(W,H),A=[0,0,0,0,0,0].map((_,j)=>i===0?j<3:i===6?j===5:j===i-1);c.width=W;c.height=H;
- for(let y=0,o=0;y<H;y++)for(let x=0;x<W;x++,o+=4){const q=(Math.min(m.h-1,(y+.5)*m.h/H|0)*m.w+Math.min(m.w-1,(x+.5)*m.w/W|0))*3,p=(Math.min(h-1,(y+.5)*h/H|0)*w+Math.min(w-1,(x+.5)*w/W|0))*4;let v=0;for(let j=0;j<3;j++){if(A[j])v+=m.a[q+j];if(A[j+3])v+=m.b[q+j]}v/=255;const g=(px[p]*.3+px[p+1]*.59+px[p+2]*.11)*.16+18;for(let j=0;j<3;j++)d.data[o+j]=g+(px[p+j]-g)*v;d.data[o+3]=255}
+function thumbs(){const m=P.wt,{w,h,px}=P;if(!m)return;[...$('secs').children].forEach((b,i)=>{const c=b.firstChild,W=Math.min(w,220),H=Math.round(W*h/w),d=new ImageData(W,H),A=[0,0,0,0,0,0,0].map((_,j)=>i===0?j<3:i===7?j===5:i===6?j===6:j===i-1);c.width=W;c.height=H;
+ for(let y=0,o=0;y<H;y++)for(let x=0;x<W;x++,o+=4){const q=(Math.min(m.h-1,(y+.5)*m.h/H|0)*m.w+Math.min(m.w-1,(x+.5)*m.w/W|0)),p=(Math.min(h-1,(y+.5)*h/H|0)*w+Math.min(w-1,(x+.5)*w/W|0))*4;let v=0;for(let j=0;j<4;j++){if(j<3&&A[j])v+=m.a[q*3+j];if(A[j+3])v+=m.b[q*4+j]}v/=255;const g=(px[p]*.3+px[p+1]*.59+px[p+2]*.11)*.16+18;for(let j=0;j<3;j++)d.data[o+j]=g+(px[p+j]-g)*v;d.data[o+3]=255}
  c.getContext('2d').putImageData(d,0,0)})}
 // the relit picture as flat pieces, for a tool that paints
 const wantsPaint=()=>st.view==='photo'&&P&&st.want!=='edit';
 function blockIn(){if(!wantsPaint()||!P.key||P.key!==P.want)return;if(P.flat){P.again=true;return}P.flat=true;const m=P.wt,c=document.createElement('canvas');c.width=m.w;c.height=m.h;const x=c.getContext('2d',{willReadFrequently:true}),g=P.G.g,old=st.ph.mode;
- paintGL(Object.fromEntries(KEYS.map(k=>[k,lin(st.col[k])])),true,false);x.imageSmoothingQuality='high';x.drawImage($('pg'),0,0,m.w,m.h);if(old==='mark')photoView(Object.fromEntries(ALL.map(k=>[k,lin(st.col[k])])));
+ paintGL(Object.fromEntries(SURF.map(k=>[k,lin(st.col[k])])),true,false);x.imageSmoothingQuality='high';x.drawImage($('pg'),0,0,m.w,m.h);if(old==='mark')photoView(Object.fromEntries(ALL.map(k=>[k,lin(st.col[k])])));
  const d=x.getImageData(0,0,m.w,m.h).data;finder().postMessage({type:'flat',px:d},[d.buffer])}
 const sampleAt=(x,y)=>{const{w,h,px}=P,X=Math.round(x*w),Y=Math.round(y*h),s=[0,0,0];let n=0;for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++){const a=X+i,b=Y+j;if(a<0||b<0||a>=w||b>=h)continue;const o=(b*w+a)*4;for(let c=0;c<3;c++)s[c]+=toL(px[o+c]/255);n++}return s.map(v=>v/n)};
 function photoView(col,on=1){
@@ -549,9 +559,9 @@ function photoView(col,on=1){
  say();
  $('ph').classList.toggle('loop',need);$('fixes').hidden=!mark||!P.key;$('fixes').inert=st.lock;$('again').disabled=!st.ph.edits.length&&!st.ph.things;$('ring').hidden=!mark;$('again').hidden=!mark||!P.key;$('ring').inert=$('again').inert=st.lock;$('ring').setAttribute('aria-pressed',!!P.ring);$('ring').classList.toggle('main',!!P.ring);$('reachl').hidden=tap;$('taps').hidden=st.sel!=='local'||!!st.ph.leave||eye.stage==='failed';[...$('taps').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===st.ph.tap));$('reach').value=st.ph.reach;$('reacht').textContent=st.ph.reach<.3?'A little':st.ph.reach<.7?'A shape':'A lot';secs();
  paintGL(col,on&&!mark&&P.key,mark&&P.key&&!need);lay()}
-function paintGL(col,on,see){const cv=$('pg'),{g}=P.G,f=photoFrom(),lg=(a,b)=>clamp(Math.log((a+.012)/(b+.012)),-4,2.6),K=KIND(),i=st.ph.leave?5:K.indexOf(st.sel),pic=[0,1,2,3,4,5].map(j=>see&&(i<0?j<3:j===i)?1:0),z=1.3*cv.width/(cv.clientWidth||cv.width);g.viewport(0,0,cv.width,cv.height);
- g.uniform3fv(P.G.sa,pic.slice(0,3));g.uniform3fv(P.G.sb,pic.slice(3));g.uniform2f(P.G.px,z/cv.width,z/cv.height);
- g.uniform3fv(P.G.k,K.flatMap(k=>map(lg,col[k],f[k])));g.uniform1f(P.G.on,on?1:0);g.drawArrays(g.TRIANGLES,0,3)}
+function paintGL(col,on,see){const cv=$('pg'),{g}=P.G,f=photoFrom(),lg=(a,b)=>clamp(Math.log((a+.012)/(b+.012)),-4,2.6),K=KIND(),i=st.ph.leave?5:kindOf(st.sel),pic=[0,1,2,3,4,5,6].map(j=>see&&(i<0?j<3:j===i)?1:0),z=1.3*cv.width/(cv.clientWidth||cv.width);g.viewport(0,0,cv.width,cv.height);
+ g.uniform3fv(P.G.sa,pic.slice(0,3));g.uniform4fv(P.G.sb,pic.slice(3));g.uniform2f(P.G.px,z/cv.width,z/cv.height);
+ g.uniform3fv(P.G.k,[...K,'back'].flatMap(k=>map(lg,col[k],f[k])));g.uniform1f(P.G.on,on?1:0);g.drawArrays(g.TRIANGLES,0,3)}
 const store=(m,v)=>new Promise((ok,no)=>{const r=indexedDB.open('cube-light',1);r.onupgradeneeded=()=>r.result.createObjectStore('p');r.onerror=no;r.onsuccess=()=>{const t=r.result.transaction('p',m),q=m==='readonly'?t.objectStore('p').get('photo'):t.objectStore('p').put(v,'photo');q.onsuccess=()=>ok(q.result);q.onerror=no}});
 // the donut and your own photo each keep their shapes and colors, so switching between them loses nothing
 const setAside=()=>{if(st.ph)st.slots[st.ph.src]=JSON.parse(JSON.stringify({ph:st.ph,col:st.col,gloss:st.gloss,az:st.az,sol:st.sol,lock:st.lock}))};
@@ -583,7 +593,7 @@ function picker(){
  $('show').checked=st.show;
  [...$('sw').children].forEach(b=>{b.firstChild.style.background=st.col[b.dataset.k];const nm=st.view==='photo'&&P&&st.ph?ROLE[role(b.dataset.k)][0]:NAME[b.dataset.k];if(b.lastChild.data!==nm)b.lastChild.data=nm;b.setAttribute('aria-pressed',b.dataset.k===st.sel)});$('undo').disabled=!undo.length;
  // the surface's own color stays marked in the picker, so you always see how far you have moved from it
- const own=st.sel==='local'||st.sel==='ground'?null:st.sel==='shadow'?hex(res.G):st.col.local;$('ghost').hidden=$('hg').hidden=!own;
+ const own=st.sel==='local'||st.sel==='ground'||st.sel==='back'?null:st.sel==='shadow'?hex(res.G):st.col.local;$('ghost').hidden=$('hg').hidden=!own;
  if(own){const o=toHsv(own);$('ghost').style.cssText=`left:${o[1]*100}%;top:${(1-o[2])*100}%;background:${own}`;$('hg').style.left=`calc(12px + (100% - 24px)*${o[0]/360})`}
  for(const i of['sv','hw','hex','undo','shine','keep','az','pre','fix','mean'])$(i).inert=st.lock;
  $('lock').textContent=st.lock?'Change colors':'Set colors';$('lock').classList.toggle('main',st.lock);$('lockt').hidden=!st.lock;
@@ -591,8 +601,8 @@ function picker(){
 // Words, charts and prompts wait until a drag is over. Only the picture, the lights and the picker move with your hand.
 function words(col){
  const V=st.view,same=dist(lab(col.local),lab(col.left))<1;if($('head').textContent!==rd.head)$('head').textContent=rd.head;$('ownt').textContent=nice(colorName(col.local))+', in plain white light';$('kick').textContent=`If the object itself is ${colorName(col.local)}, the light is`;meanings(col);
- $('text').textContent=V==='rig'?prompt(rd,col,res):V==='moves'?promptMoves(rd,col,res,same):V==='photo'?(P&&st.want!=='edit'?promptPaint(col,Object.fromEntries(KEYS.map(k=>[k,ROLE[role(k)][1]])),res,rd,st.style??STYLE):promptPhoto(col,photoFrom(),st.ph&&Object.fromEntries(KEYS.map(k=>[k,ROLE[role(k)][1]])))):promptTry(rd,col,res);$('how').textContent=HOW[wantsPaint()?'paint':V];$('want').hidden=V!=='photo'||!P;[...$('want').children].forEach(b=>b.setAttribute('aria-pressed',(b.dataset.w==='edit')===(st.want==='edit')));$('give').hidden=$('stylel').hidden=!wantsPaint();if(document.activeElement!==$('style'))$('style').value=st.style??STYLE;if(wantsPaint())blockIn();
- if(V==='rig')lamps();if(V==='moves')movesView(col);verdict()}
+ $('text').textContent=V==='rig'?prompt(rd,col,res):V==='moves'?promptMoves(rd,col,res,same):V==='photo'?(P&&st.want!=='edit'?promptPaint(col,Object.fromEntries(SURF.map(k=>[k,ROLE[role(k)][1]])),res,rd,st.style??STYLE):promptPhoto(col,photoFrom(),st.ph&&Object.fromEntries(SURF.map(k=>[k,ROLE[role(k)][1]])))):promptTry(rd,col,res);$('how').textContent=HOW[wantsPaint()?'paint':V];$('want').hidden=V!=='photo'||!P;[...$('want').children].forEach(b=>b.setAttribute('aria-pressed',(b.dataset.w==='edit')===(st.want==='edit')));$('give').hidden=$('stylel').hidden=!wantsPaint();if(document.activeElement!==$('style'))$('style').value=st.style??STYLE;if(wantsPaint())blockIn();
+ if(V==='rig'){lamps();const b=backdrop(col,rd);$('behind').firstChild.style.background=st.col.back;$('behindt').textContent=`${nice(colorName(col.back))}, ${b.v}. It is ${b.how}.${b.tie?' '+b.tie:''}`.replaceAll('the subject','the cube')}if(V==='moves')movesView(col);verdict()}
 // the same picks, read again as if the object were made of something else. One at a time, so the page never stalls
 const OTHER=[['White','#ece9e2'],['Gray','#8c8b88'],['Red','#b8392e'],['Yellow','#d6a92e'],['Blue','#3b62a8']];let turn=0,MEAN=[];
 function meanings(col){
@@ -606,6 +616,7 @@ const hold=()=>{busy=true;clearTimeout(rest);rest=setTimeout(free,900)},free=()=
 function draw(){
  queued=false;const live=busy;
  const col=Object.fromEntries(ALL.map(k=>[k,lin(st.col[k])]));res=st.sol&&st.sol.k===solKey()?sameLight(col,st.sol.s):solve(col,st.gloss,live);rd=read(res,st.az,col);
+ const wall=st.view==='rig'||st.view==='moves',dark=lum(col.back)<.179;$('stage').classList.toggle('wall',wall);for(const[k,v]of[['--wall',st.col.back],['--on',dark?'#fff':'#111'],['--off',dark?'#111':'#fff']])$('stage').style.setProperty(k,v);
  $('az').value=st.az;$('azt').textContent=`${st.az}° behind the cube, which puts the light ${Math.round(rd.el)}° up.`;
  const V=st.view;$('scene').style.display=V==='try'||V==='photo'?'none':'';$('pic').hidden=V!=='try';$('ph').hidden=V!=='photo';document.querySelector('.work').style.alignItems=V==='photo'||V==='try'?'start':'';$('v-rig').hidden=V!=='rig';$('v-moves').hidden=V!=='moves';$('showl').hidden=V!=='rig';
  [...$('tabs').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===V));[...$('subj').children].forEach(b=>b.dataset.s&&b.setAttribute('aria-pressed',+b.dataset.s===st.subj));$('clay').checked=st.clay;
@@ -615,7 +626,7 @@ function draw(){
 function go(){if(!queued){queued=true;requestAnimationFrame(draw)}}
 const pick=k=>{st.sel=k;hsv=toHsv(st.col[k]);go()},setHsv=()=>{hold();put(fromHsv(hsv))};
 // a new own color either gives the same picked colors a new meaning, or keeps the light and recolors the cube
-const solKey=()=>JSON.stringify([ALL.map(k=>st.col[k]),st.gloss]);
+const solKey=()=>JSON.stringify([['local',...KEYS].map(k=>st.col[k]),st.gloss]);
 function put(v){if(st.sel==='local'&&st.keep==='light'){base=base||{s:st.sol&&st.sol.k===solKey()?st.sol.s:solve(Object.fromEntries(ALL.map(k=>[k,lin(st.col[k])])),st.gloss),col:Object.fromEntries(ALL.map(k=>[k,lin(st.col[k])])),same:st.col.left===st.col.local};
   const o=carry(lin(v),base.col,base.s);for(const k of['left','top','right'])st.col[k]=hex(o[k]);if(base.same)st.col.left=v;
   st.col.local=v;const{G,S,c,q,X,o:open,gloss,err}=base.s;st.sol={k:solKey(),s:{G,S,c,q,X,o:open,gloss,err}}}
@@ -639,7 +650,7 @@ function load(p){if(!PRE.some(q=>asScene(q)===now()))st.mine={col:{...st.col},gl
  mark();st.col=!p.id&&st.view==='photo'&&P&&st.ph?.mode==='light'?onto(p):make(p);st.az=p.az;st.gloss=p.gloss||0;st.sol=null;st.lock=false;pick(st.sel)}
 // with a photo open, a scene lends its light and the photo keeps its own colors
 function onto(p){const L=c=>Object.fromEntries(ALL.map(k=>[k,lin(c[k])])),own={...L(st.ph.from),local:lin(st.col.local)},a=solve(own,st.gloss),c=L(make(p)),s=solve(c,p.gloss||0),o=carry(own.local,c,s),t=carry(a.G,c,s),g=forward(own.local,{...s,G:a.G});
- return{local:st.col.local,left:hex(o.left),top:hex(o.top),right:hex(o.right),shadow:hex(t.shadow),ground:hex(g.ground)}}
+ return{local:st.col.local,left:hex(o.left),top:hex(o.top),right:hex(o.right),shadow:hex(t.shadow),ground:hex(g.ground),back:hex(map((b,s1,c1,s0,c0)=>b*(s1+.5*c1*s.q)/(s0+.5*c0*a.q+.002),own.back,s.S,s.c,a.S,a.c))}}
 const top0=()=>scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
 $('pre').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b){load(PRE[b.dataset.p]);top0()}});
 $('mine').addEventListener('click',()=>{const m=st.mine;if(!m)return;mark();Object.assign(st,{col:{...m.col},gloss:m.gloss,az:m.az,sol:m.sol,lock:m.lock,mine:null});pick(st.sel);top0()});
@@ -678,7 +689,7 @@ $('again').addEventListener('click',()=>{if(!P||st.lock)return;mark();st.ph.edit
 $('want').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(b){st.want=b.dataset.w;go()}});
 $('style').addEventListener('input',()=>{st.style=$('style').value;clearTimeout(rest);rest=setTimeout(free,500)});
 $('mode').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b||!P)return;st.ph.mode=b.dataset.q;delete st.ph.leave;hint.clear();pick(st.sel)});
-$('match').addEventListener('click',()=>{mark();for(const k of KEYS)st.col[k]=st.ph.from[k];pick(st.sel)});
+$('match').addEventListener('click',()=>{mark();for(const k of SURF)st.col[k]=st.ph.from[k];pick(st.sel)});
 const peek=o=>()=>{if(P&&st.view==='photo')photoView(Object.fromEntries(ALL.map(k=>[k,lin(st.col[k])])),o)};
 $('orig').addEventListener('pointerdown',peek(0));for(const x of['pointerup','pointerleave','pointercancel','blur','keyup'])$('orig').addEventListener(x,peek(1));$('orig').addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter')peek(0)()});$('orig').addEventListener('contextmenu',e=>e.preventDefault());
 $('clay').addEventListener('change',()=>{st.clay=$('clay').checked;go()});
@@ -688,7 +699,10 @@ Promise.resolve({save({filename,data}){const a=document.createElement('a');a.hre
 $('show').addEventListener('change',()=>{st.show=$('show').checked;go()});
 $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('text').textContent);$('msg').textContent='Copied'}catch{$('msg').textContent='Copying was blocked. Select the text instead.'}setTimeout(()=>$('msg').textContent='',2500)});
 const tidyPh=p=>{if(!p||!p.from)return null;const src=p.src||(p.marks?.length>30?'donut':'own'),old=!Array.isArray(p.edits);
+ // work saved before there was a back color: it starts as the ground's, and the photo is measured again
+ if(!p.from.back)p={...p,from:{...p.from,back:src==='donut'?PRE[0].col.back:p.from.ground},...(old?{}:{edits:p.edits.map(e=>e.k===6?{...e,k:7}:e)})};
  return{src,mode:old&&src==='own'?'mark':p.mode==='mark'?'mark':'light',main:p.main==='top'?'top':'left',from:p.from,things:Array.isArray(p.things)&&p.things.length?p.things:null,tap:p.tap==='piece'?'piece':'thing',edits:old?[]:p.edits,reach:p.reach>=0&&p.reach<=1?+p.reach:.6,...(p.fresh||(old&&src==='own')?{fresh:true}:{})}};
-function start(d){let s=d;if(!ok(s))try{s=JSON.parse(localStorage.getItem('cube-light'))}catch{}if(ok(s))st={col:{...s.col},az:+s.az,sel:s.sel,gloss:clamp(+s.gloss||0),lock:!!s.lock,mine:s.mine&&ok({...s.mine,sel:'top'})?s.mine:null,sol:s.sol&&s.sol.s&&Array.isArray(s.sol.s.G)&&s.sol.s.err?s.sol:null,keep:s.keep==='light'?'light':'colors',show:s.show!==false,view:s.view!=='paint'&&HOW[s.view]?s.view:'rig',want:s.want==='edit'?'edit':'paint',style:typeof s.style==='string'?s.style.slice(0,200):undefined,subj:[0,1,2].includes(s.subj)?s.subj:0,clay:!!s.clay,ph:tidyPh(s.ph),slots:Object.fromEntries(Object.entries(s.slots||{}).filter(([,v])=>v&&v.ph&&v.col).map(([k,v])=>[k,{...v,ph:tidyPh(v.ph)}]).filter(([,v])=>v.ph))};hsv=toHsv(st.col[st.sel]);draw();fromLink();if(!st.ph&&st.view==='photo'&&!st.lock)donut();if(st.ph?.src==='donut')donut();else if(st.ph)store('readonly').then(b=>{if(b)return openPhoto(b,false);st.ph=null;go()}).catch(()=>{st.ph=null;go()})}
+const addBack=(s,b)=>{if(s&&s.col&&!s.col.back)s.col.back=tidyPh(s.ph)?.from.back||b||'#d2d1ce'};
+function start(d){let s=d;addBack(s);if(!ok(s))try{s=JSON.parse(localStorage.getItem('cube-light'))}catch{}if(s){addBack(s);addBack(s.mine);for(const v of Object.values(s.slots||{}))addBack(v)}if(ok(s))st={col:{...s.col},az:+s.az,sel:s.sel,gloss:clamp(+s.gloss||0),lock:!!s.lock,mine:s.mine&&ok({...s.mine,sel:'top'})?s.mine:null,sol:s.sol&&s.sol.s&&Array.isArray(s.sol.s.G)&&s.sol.s.err?s.sol:null,keep:s.keep==='light'?'light':'colors',show:s.show!==false,view:s.view!=='paint'&&HOW[s.view]?s.view:'rig',want:s.want==='edit'?'edit':'paint',style:typeof s.style==='string'?s.style.slice(0,200):undefined,subj:[0,1,2].includes(s.subj)?s.subj:0,clay:!!s.clay,ph:tidyPh(s.ph),slots:Object.fromEntries(Object.entries(s.slots||{}).filter(([,v])=>v&&v.ph&&v.col).map(([k,v])=>[k,{...v,ph:tidyPh(v.ph)}]).filter(([,v])=>v.ph))};hsv=toHsv(st.col[st.sel]);draw();fromLink();if(!st.ph&&st.view==='photo'&&!st.lock)donut();if(st.ph?.src==='donut')donut();else if(st.ph)store('readonly').then(b=>{if(b)return openPhoto(b,false);st.ph=null;go()}).catch(()=>{st.ph=null;go()})}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 }</script></body></html>
