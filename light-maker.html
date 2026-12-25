@@ -15,16 +15,16 @@ body{margin:0;background:var(--panel);color:var(--ink);font:16px/1.5 "Schibsted 
 button,input{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .wrap{max-width:1240px;margin:auto;padding-inline:max(16px,4vw)}
-#stage.wall{background:var(--wall)}.wall :is(#kick,#head,#tabs){--ink:var(--on);--soft:var(--on);--panel:var(--off);color:var(--ink)}#stage{background:var(--bg);overflow:hidden;padding-top:22px}
+#num{margin-bottom:12px}#num .btn{flex:1;padding:0 8px}#cubes{margin-bottom:14px}#chips{display:flex;gap:6px;flex-wrap:wrap}#chips button{width:44px;height:44px;padding:4px;border:0;border-radius:50%;background:none;cursor:pointer}#chips i{display:block;width:100%;height:100%;border-radius:50%;border:1px solid var(--line)}#chips .g{background-image:radial-gradient(circle at 34% 28%,#fff 0 9%,#fff0 24%)}#chips [aria-pressed=true] i{outline:3px solid var(--ink);outline-offset:2px}#cubes p{font-size:14px;line-height:1.35;margin:6px 0 10px}#cubes .btn{flex:1}#scene .mv{touch-action:none;cursor:grab}#stage.wall{background:var(--wall)}.wall :is(#kick,#head,#tabs){--ink:var(--on);--soft:var(--on);--panel:var(--off);color:var(--ink)}#stage{background:var(--bg);overflow:hidden;padding-top:22px}
 h1{font-size:clamp(26px,3.6vw,40px);line-height:1.05;margin:4px 0 8px;font-weight:700;letter-spacing:-.02em;max-width:36ch;text-wrap:balance;min-height:2.1em}
 h2{font-size:22px;line-height:1.2;margin:0 0 14px}h3{font-size:16px;margin:0}
 p{margin:0}.soft{color:var(--soft)}
-.work{display:grid;grid-template-columns:minmax(0,1fr) clamp(272px,34%,316px);gap:24px;align-items:end}
+.work{display:grid;grid-template-columns:minmax(0,1fr) clamp(306px,34%,316px);gap:24px;align-items:start}
 #scene{display:block;width:100%;height:auto;overflow:visible}
 #scene text{font:500 17px 'Schibsted Grotesk',sans-serif;text-anchor:middle;fill:#111;stroke:#fff;stroke-width:4;paint-order:stroke;stroke-linejoin:round}@media(max-width:900px){#scene text{font-size:24px;stroke-width:6}}#scene [data-k]{cursor:pointer}#scene .sel{stroke:#fff;stroke-width:3;paint-order:stroke;filter:drop-shadow(0 0 1px #000)}
 #panel{position:relative;background:var(--panel);padding:16px;border-radius:14px;margin-bottom:24px}
-#sw{display:grid;grid-template-columns:repeat(auto-fit,minmax(40px,1fr));gap:6px}
-#sw button{background:none;border:0;padding:0;font-size:13px;line-height:1.2;cursor:pointer;display:flex;flex-direction:column;gap:6px;align-items:center}
+#sw{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+#sw button{background:none;border:0;padding:0;font-size:12px;line-height:1.2;cursor:pointer;display:flex;flex-direction:column;gap:6px;align-items:center}
 #sw [hidden]{display:none}#sw i{display:block;width:100%;height:44px;border-radius:8px;border:1px solid var(--line)}
 #sw [aria-pressed=true]{font-weight:700}#sw [aria-pressed=true] i{outline:3px solid var(--ink);outline-offset:2px}
 #sv{position:relative;height:170px;border-radius:8px;margin:16px 0 12px;touch-action:none;cursor:crosshair}
@@ -98,6 +98,8 @@ section{padding-block:30px}section+section{border-top:1px solid var(--line)}
 <div class="row"><button class="btn" id="again" hidden>Guess again</button><button class="btn" id="ring" hidden>Draw around the object</button><button class="btn" id="orig">Hold to see original</button><button class="btn" id="match">Back to the photo's light</button><button class="btn" id="psave" hidden>Save picture</button><label class="btn file">Open another<input type="file" id="file2" accept="image/*"></label></div></div></div>
 <svg id="scene" viewBox="0 0 800 500" role="group" aria-label="Cube on a ground plane with a background behind it. Click any part to color it."></svg>
 <div id="panel">
+<div class="row seg" id="num" role="group" aria-label="How many cubes"><button class="btn" data-n="one">One cube</button><button class="btn" data-n="many">Several</button></div>
+<div id="cubes" hidden><div id="chips" role="group" aria-label="Cubes"></div><p class="soft">Same light on all. Tap a cube to set its color and shine, drag to move it.</p><div class="row"><button class="btn" id="addc">Add a cube</button><button class="btn" id="delc">Remove</button></div></div>
 <button id="own"><i></i><span><b id="ownn">Its own color</b><span id="ownt"></span></span></button>
 <div class="row seg" id="keep" role="group" aria-label="When the own color changes"><button class="btn" data-m="colors">Reread the light</button><button class="btn" data-m="light">Recolor the cube</button></div>
 <div id="sw"></div>
@@ -109,7 +111,7 @@ section{padding-block:30px}section+section{border-top:1px solid var(--line)}
 <label class="chk" id="showl"><input type="checkbox" id="show"> Show the lights</label>
 </div></div></div></div>
 <main class="wrap">
-<section><h2>Same colors, different meaning</h2><p class="soft" style="margin:-6px 0 14px;max-width:68ch">Your picked colors stay as they are. What they say about the light depends on what the object is. Tap one to use it.</p><div id="mean"></div></section>
+<section id="same"><h2>Same colors, different meaning</h2><p class="soft" style="margin:-6px 0 14px;max-width:68ch">Your picked colors stay as they are. What they say about the light depends on what the object is. Tap one to use it.</p><div id="mean"></div></section>
 <section><h2>Lighting prompt</h2><p class="soft" id="how" style="margin:-6px 0 14px;max-width:68ch"></p><div class="row seg" id="want" role="group" aria-label="What the prompt is for" hidden><button class="btn" data-w="paint">Paint it</button><button class="btn" data-w="edit">Edit the photo</button></div>
 <label id="stylel" hidden>Painting style<input id="style" maxlength="200" autocomplete="off"></label>
 <p id="text"></p><div class="row"><button class="btn main" id="copy">Copy prompt</button><span id="msg" role="status"></span></div>
@@ -255,12 +257,14 @@ const SAMPLES=[['White','#e6e3dc'],['Skin','#c08a6c'],['Red','#b3382f'],['Leaf',
 function carry(own,col,s){
  const A=own.map(v=>Math.max(v,.004)),f=forward(A,s),out={};for(const k of['left','top','right','shadow']){
   const base=k==='shadow'?map((a,b)=>a*b,A,s.S):f[k];out[k]=s.err[k]>=4?map((a,b)=>a*.35+b*.65,base,col[k]):base}return out}
+let MORE=null; // with several cubes, their own colors stand in for the sample ones: [name, hex, shine]
+const asWords=([n,h,g],col,s)=>{const o=carry(lin(h),col,g===undefined?s:{...s,gloss:g});return`${n.toLowerCase()} becomes ${colorName(o.left)} in the light, ${colorName(o.right)} in shade and ${colorName(o.shadow)} in cast shadow`};
 function promptMoves(r,col,s,same){
- const m=moves(col,same),N={...WHO,left:'surfaces facing the light'},order=['left','top','right'].map(k=>[lum(col[k]),N[k]]).sort((a,b)=>b[0]-a[0]).map(x=>x[1]),ex=k=>{const o=carry(lin(SAMPLES[k][1]),col,s);return`${SAMPLES[k][0].toLowerCase()} becomes ${colorName(o.left)} in the light, ${colorName(o.right)} in shade and ${colorName(o.shadow)} in cast shadow`};
+ const m=moves(col,same),N={...WHO,left:'surfaces facing the light'},order=['left','top','right'].map(k=>[lum(col[k]),N[k]]).sort((a,b)=>b[0]-a[0]).map(x=>x[1]);
  return`Relight the scene with these color rules. They apply to every subject and material. Start from each object's own color, then shift it by the direction its surface faces.
 ${same?'Surfaces facing the light, from the '+(r.el>75?'top':r.el<12?'left':'upper left')+': keep their own color.\n':''}${m.map(x=>`${nice(N[x.k])}: ${x.ui[0].toLowerCase()+x.ui.slice(1)}${s.err[x.k]>=4?`, pushed to ${colorName(col[x.k])}`:''}.`).join('\n')}
 Lightest to darkest: ${order.join(', then ')}. Cast shadows are one clear shape falling to the right, ${r.el<32?'long':r.el<55?'medium in length':'short'}.
-Examples: ${ex(0)}; ${ex(1)}; ${ex(3)}.
+Examples: ${(MORE||[0,1,3].map(k=>SAMPLES[k])).map(x=>asWords(x,col,s)).join('; ')}.
 ${backdrop(col,r).say}`}
 function promptTry(r,col,s){
  return`Use the attached picture only as a lighting reference. Ignore its objects, layout and style. Light my scene the same way: same light direction from the ${r.el>75?'top':r.el<12?'left':'upper left'}, same shadow color, same contrast.
@@ -301,7 +305,7 @@ function prompt(r,col,s){ // worded for any subject: no cube, no cube colors
  t.push(`How the light changes any color: ${moves(col,dist(lab(col.local),lab(col.left))<1).map(m=>WHO[m.k]+' '+m.say).join('; ')}.`);
  // what plain white would look like: true of this light whatever the subject is
  const w=(c,own)=>colorName(map((a,b)=>clamp(.85*a/Math.max(b,.03)),c,own));
- t.push(`On a plain white object this light reads as ${w(col.left,col.local)} where it is lit, ${w(col.right,col.local)} where it turns away, and ${w(col.shadow,s.G)} in cast shadow.`,backdrop(col,r).say);
+ t.push(`On a plain white object this light reads as ${w(col.left,col.local)} where it is lit, ${w(col.right,col.local)} where it turns away, and ${w(col.shadow,s.G)} in cast shadow.`,...(MORE?[`The same light on other colors: ${MORE.map(x=>asWords(x,col,s)).join('; ')}.`]:[]),backdrop(col,r).say);
  return t.join(' ')}
 function make(P){ if(P.col)return{back:P.b,...P.col}; // colors for a preset. With no P.c, the direct light is whatever keeps the left side at its local color
  const A=lin(P.a),G=lin(P.g);let c=P.c||[.6,.6,.6];
@@ -321,34 +325,57 @@ const PRE=[
 </script>
 <script>{
 const $=i=>document.getElementById(i),NAME={local:'Local',left:'Left',top:'Top',right:'Right',shadow:'Shadow',ground:'Ground',back:'Back'},ALL=['local',...SURF];
-let st={col:make(PRE[1]),az:35,sel:'top',gloss:0,lock:false,keep:'colors',show:true,view:'rig',subj:0,clay:false,ph:null,slots:{}},hsv=[0,0,0],undo=[],res,rd,queued=false;
+let st={col:make(PRE[1]),az:35,sel:'top',gloss:0,lock:false,keep:'colors',show:true,view:'rig',subj:0,clay:false,ph:null,slots:{},many:false,cubes:[],on:0},hsv=[0,0,0],undo=[],res,rd,queued=false;
 const ok=s=>s&&s.col&&ALL.every(k=>/^#[0-9a-f]{6}$/i.test(s.col[k]))&&s.az>=5&&s.az<=75&&ALL.includes(s.sel);
 const toHsv=h=>{const[r,g,b]=hex2(h),M=Math.max(r,g,b),d=M-Math.min(r,g,b);let H=d?M===r?((g-b)/d+6)%6:M===g?(b-r)/d+2:(r-g)/d+4:hsv[0]/60;return[H*60,M?d/M:hsv[1],M]};
 const fromHsv=([h,s,v])=>'#'+[5,3,1].map(n=>{const k=(n+h/60)%6;return Math.round((v-v*s*Math.max(0,Math.min(k,4-k,1)))*255).toString(16).padStart(2,'0')}).join('');
-const mark=()=>{undo.push(JSON.stringify({col:st.col,az:st.az,gloss:st.gloss,sol:st.sol,...(st.ph?{ph:st.ph}:{})}));if(undo.length>100)undo.shift()};
+const mark=()=>{undo.push(JSON.stringify({col:st.col,az:st.az,gloss:st.gloss,sol:st.sol,many:st.many,cubes:st.cubes,on:st.on,...(st.ph?{ph:st.ph}:{})}));if(undo.length>100)undo.shift()};
 $('sw').innerHTML=SURF.map(k=>`<button data-k="${k}"><i></i>${NAME[k]}</button>`).join('');
 $('pre').innerHTML=PRE.map((p,i)=>`<button class="btn" data-p="${i}">${p.n}</button>`).join('');
 $('cmp').innerHTML=KEYS.map(k=>`<div><i></i><i></i>${NAME[k]}</div>`).join('');
 function hull(p){p.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const f=q=>{const h=[];for(const c of q){while(h.length>1){const[a,b]=h.slice(-2);if((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])<=0)h.pop();else break}h.push(c)}h.pop();return h};return[...f(p),...f([...p].reverse())]}
+// ---- several cubes. One is picked at a time: its colors are the ones in the panel, and they decide the light. The others show what that same light does to them.
+const EDGE=105,many=()=>st.many&&st.view!=='photo',SLOT=[[.9,-2.5],[.3,-.4],[.9,1.4],[-.3,3.1],[2.3,-1.2]].map(([s,d])=>({x:(s-d)/2,y:(s+d)/2})),NEXT=[['#ece9e2',0],['#3b62a8',.7],['#d6a92e',0],['#5f8038',.3],['#b8392e',.7]];
+const colNow=()=>Object.fromEntries(ALL.map(k=>[k,lin(st.col[k])])),lightNow=c=>st.sol&&st.sol.k===solKey()?sameLight(c,st.sol.s):solve(c,st.gloss),lightKey=s=>JSON.stringify([s.S,s.c,s.q,s.X,s.o,s.G].flat().map(v=>+v.toFixed(4))),keepLight=(s,gloss)=>{const{G,S,c,q,X,o,err}=s;st.sol={k:solKey(),s:{G,S,c,q,X,o,gloss,err}}};
+// the three sides of cube i. While the light stays the same, a cube keeps the exact colors it had when it was last picked
+function sides(i,col,s,key=lightKey(s)){const q=st.cubes[i];if(i===st.on)return{left:st.col.left,top:st.col.top,right:st.col.right};if(q.p&&q.key===key)return q.p;const o=carry(lin(q.c),col,{...s,gloss:q.g});return{left:hex(o.left),top:hex(o.top),right:hex(o.right)}}
+function stash(){const c=colNow(),s=lightNow(c),key=lightKey(s),all=st.cubes.map((_,i)=>sides(i,c,s,key));st.cubes=st.cubes.map((q,i)=>({...q,p:all[i],key,...(i===st.on?{c:st.col.local,g:st.gloss}:{})}));return s}
+function useCube(i,sel='local'){const s=stash(),q=st.cubes[i];st.on=i;Object.assign(st.col,{local:q.c},q.p);st.gloss=q.g;keepLight(s,q.g);pick(sel)}
+const hits=(a,skip)=>st.cubes.some((b,i)=>i!==skip&&Math.abs(a.x-b.x)<1.06&&Math.abs(a.y-b.y)<1.06),inBounds=({x,y})=>{const s=clamp(x+y,-.5,2.5),d=clamp(y-x,-3.4,3.3);return{x:(s-d)/2,y:(s+d)/2}};
+function room(){const free=SLOT.find(p=>!hits(p));if(free)return free;for(let s=2.4;s>=-.5;s-=.2)for(let d=-3.3;d<=3.3;d+=.2){const p={x:(s-d)/2,y:(s+d)/2};if(!hits(p))return p}return null}
+function newCube(){const at=room();if(!at)return false;const used=[st.col.local,...st.cubes.filter((_,i)=>i!==st.on).map(q=>q.c)],far=NEXT.map(n=>[n,Math.min(...used.map(u=>dist(lab(lin(u)),lab(lin(n[0])))))]),[c,g]=(far.find(f=>f[1]>12)||far[0])[0];st.cubes=[...st.cubes,{...at,c,g}];return true}
 // x points out of the left side, y out of the right side, z up
 const proj=(H,ox,oy)=>([x,y,z])=>[ox+(-x+y)*.87*H,oy+((x+y)*.42-z*.98)*H],str=a=>a.map(p=>p.map(v=>v.toFixed(1)).join()).join(' ');
-function cube(P,C,at=k=>''){ // one cube and its shadow, so a scene can hold any number of them
- const a=st.az*Math.PI/180,len=Math.min(1/Math.tan(Math.max(rd.el*Math.PI/180,.02)),1.35),dx=-Math.cos(a)*len,dy=Math.sin(a)*len,b=[[0,0],[1,0],[1,1],[0,1]];
+const fall=()=>{const a=st.az*Math.PI/180,len=Math.min(1/Math.tan(Math.max(rd.el*Math.PI/180,.02)),1.35);return[-Math.cos(a)*len,Math.sin(a)*len]}; // where the shadow of a point one unit up lands
+// where cube o blocks the direct light from the lit side of cube q
+function blocked(q,o){const[dx,dy]=fall(),X=q.x+1;if(o.x+1<=X+.001||dx>-.01)return[];let p=[];for(const x of[Math.max(o.x,X),o.x+1])for(const y of[o.y,o.y+1])for(const z of[0,1]){const t=(x-X)/-dx;p.push([y+dy*t-q.y,z-t])}
+ p=hull(p);for(const[i,s,m]of[[0,1,0],[0,-1,-1],[1,1,0],[1,-1,-1]]){const r=[];p.forEach((a,k)=>{const b=p[(k+1)%p.length],u=a[i]*s-m,v=b[i]*s-m;if(u>=0)r.push(a);if(u>=0!==v>=0)r.push(a.map((w,j)=>w+(b[j]-w)*u/(u-v)))});p=r}return p.length>2?p:[]}
+function cubes(P,col,at){ // all shadows first, then the cubes from back to front
+ const key=lightKey(res),[dx,dy]=fall(),b=[[0,0],[1,0],[1,1],[0,1]],put=q=>([x,y,z])=>P([x+q.x,y+q.y,z]);
+ return st.cubes.map(q=>`<polygon points="${str(hull([...b,...b.map(([x,y])=>[x+dx,y+dy])].map(([x,y])=>put(q)([x,y,0]))))}" fill="${st.col.shadow}" ${at('shadow')}/>`).join('')
+ +st.cubes.map((q,i)=>[q,i]).sort(([a],[c])=>a.x+a.y-c.x-c.y).map(([q,i])=>{const on=i===st.on,C=sides(i,col,res,key),g=on?st.gloss:q.g,Q=put(q),A=lin(on?st.col.local:q.c),s=split(A,{...res,gloss:g}),dim=hex(map((l,d,a,r)=>l*(a+r)/(d+a+r+1e-5),lin(C.left),s.direct.left,s.ambient.left,s.reflected.left));
+  const f=(k,p,c)=>`<polygon points="${str(p.map(Q))}" fill="${c||C[k]}" ${on?at(k):'data-k="local"'} data-c="${i}"/>`,mv=f('left',[[1,0,0],[1,1,0],[1,1,1],[1,0,1]])+f('right',[[0,1,0],[1,1,0],[1,1,1],[0,1,1]])+f('top',[[0,0,1],[1,0,1],[1,1,1],[0,1,1]]);
+  const dark=st.cubes.map((o,j)=>j===i?[]:blocked(q,o)).filter(p=>p.length).map(p=>`<polygon points="${str(p.map(([y,z])=>Q([1,y,z])))}" fill="${dim}" pointer-events="none"/>`).join('');
+  return`<g class="mv">${mv}${dark}${g>.05?`<path d="M${[[1,0,1],[1,1,1],[0,1,1]].map(p=>Q(p).map(v=>v.toFixed(1)).join(' ')).join('L')}M${Q([1,1,1]).join(' ')}L${Q([1,1,0]).join(' ')}" fill="none" stroke="${rd.key.hex}" stroke-opacity="${g*.9}" stroke-width="${1.5+2*g}" stroke-linejoin="round" pointer-events="none"/>`:''}${on&&st.sel==='local'?`<polygon points="${str(hull([0,1].flatMap(z=>b.map(([x,y])=>Q([x,y,z])))))}" fill="none" stroke="#fff" stroke-width="3.5" stroke-linejoin="round" pointer-events="none"/>`:''}</g>`}).join('')}
+function cube(P,C,at=k=>''){ // one cube and its shadow
+ const[dx,dy]=fall(),b=[[0,0],[1,0],[1,1],[0,1]];
  const f=(k,p)=>`<polygon points="${str(p)}" fill="${C[k]}" ${at(k)}/>`,q=(k,p)=>f(k,p.map(P));
  return f('shadow',hull([...b,...b.map(([x,y])=>[x+dx,y+dy])].map(([x,y])=>P([x,y,0]))))+q('left',[[1,0,0],[1,1,0],[1,1,1],[1,0,1]])+q('right',[[0,1,0],[1,1,0],[1,1,1],[0,1,1]])+q('top',[[0,0,1],[1,0,1],[1,1,1],[0,1,1]])+(st.gloss>.05&&at('top')?`<path d="M${[[1,0,1],[1,1,1],[0,1,1]].map(p=>P(p).map(v=>v.toFixed(1)).join(' ')).join('L')}M${P([1,1,1]).join(' ')}L${P([1,1,0]).join(' ')}" fill="none" stroke="${rd.key.hex}" stroke-opacity="${st.gloss*.9}" stroke-width="${2+3*st.gloss}" stroke-linejoin="round" pointer-events="none"/>`:'')}
 function scene(){
- const P=proj(190,330,318),a=st.az*Math.PI/180,e=rd.el*Math.PI/180,C=st.col,top=P([.5,.5,1]);
+ const M=st.many,H=M?EDGE:190,P=M?proj(EDGE,400,290):proj(190,330,318),a=st.az*Math.PI/180,e=rd.el*Math.PI/180,C=st.col,by=M?[...st.cubes].sort((p,q)=>p.y-p.x-q.y+q.x):[{x:0,y:0}],L=by[0],E=by.filter(q=>q.y-q.x<1.75).pop()||L,top=P([L.x+.5,L.y+.5,1]);
+ // the reflected light is drawn beside the cube farthest right that leaves room for it
+ const z=H/190,[ex,ey]=P([E.x,E.y,0]),mx=x=>ex+(x-330)*z,my=y=>ey+(y-318)*z,beside=t=>`<g transform="translate(${(ex-330*z).toFixed(1)} ${(ey-318*z).toFixed(1)}) scale(${z.toFixed(4)})" pointer-events="none">${t}</g>`;
  const lx=clamp(top[0]-(Math.cos(a)+Math.sin(a))*Math.cos(e)*300,56,300),ly=clamp(top[1]+((Math.cos(a)-Math.sin(a))*.42*Math.cos(e)-Math.sin(e)*.98)*300,50,215);
  const ux=top[0]-lx,uy=top[1]-ly,n=Math.hypot(ux,uy)||1,g=d=>`${(lx+ux/n*d).toFixed(1)} ${(ly+uy/n*d).toFixed(1)}`;
  const w=v=>(4+14*Math.min(1,Math.sqrt(v/100))).toFixed(1),lab=(x,y,t)=>`<text x="${x}" y="${y}">${t}</text>`;
  const card=[[664,232],[744,196],[744,352],[664,388]];
  $('scene').innerHTML=`<rect x="-3000" y="0" width="7000" height="262" fill="#0000" pointer-events="all" data-k="back"/><rect x="-3000" y="262" width="7000" height="4000" fill="${C.ground}" data-k="ground"/>
  ${(st.show&&st.view==='rig')?`<g pointer-events="none"><path d="M20 262A390 236 0 0 1 780 262" fill="none" stroke="${rd.sky.hex}" stroke-width="${w(rd.skyPct)}"/>${lab(596,66,'Ambient')}</g>`:''}
- ${st.show&&st.view==='rig'&&rd.near?`<polygon points="${str(card)}" fill="${rd.side.hex}" stroke="#0005" pointer-events="none"/>`:''}
- ${cube(P,C,k=>`data-k="${k}" ${st.sel===k?'class="sel"':''}`)}
+ ${st.show&&st.view==='rig'&&rd.near?beside(`<polygon points="${str(card)}" fill="${rd.side.hex}" stroke="#0005"/>`):''}
+ ${(M?(p,_,at)=>cubes(p,colNow(),at):cube)(P,C,k=>`data-k="${k}" ${st.sel===k?'class="sel"':''}`)}
  ${(st.show&&st.view==='rig')?`<g pointer-events="none">${rd.flat?'':`<path d="M${g(44)}L${g(Math.max(60,Math.min(110,n-60)))}" stroke="${rd.key.hex}" stroke-width="9" stroke-linecap="round"/><circle cx="${lx}" cy="${ly}" r="31" fill="${rd.key.hex}" stroke="#0005"/>${lab(lx,ly+52,'Direct')}`}
- <path d="${rd.near?'M652 312L530 318M548 303L530 318L549 331':'M560 430Q520 400 478 352M480 370L478 352L495 358'}" fill="none" stroke="#0006" stroke-width="${+w(rd.sidePct)+2}" stroke-linecap="round" stroke-linejoin="round"/><path d="${rd.near?'M652 312L530 318M548 303L530 318L549 331':'M560 430Q520 400 478 352M480 370L478 352L495 358'}" fill="none" stroke="${rd.side.hex}" stroke-width="${w(rd.sidePct)}" stroke-linecap="round" stroke-linejoin="round"/>${rd.near?lab(704,414,'Reflected'):lab(610,452,'Reflected')}</g>`:''}
- <g data-k="local"><circle cx="60" cy="440" r="30" fill="${C.local}" ${st.sel==='local'?'stroke="#fff" stroke-width="4"':'stroke="#0005"'}/><text x="60" y="492">Own color</text></g>
+ ${beside(`<path d="${rd.near?'M652 312L530 318M548 303L530 318L549 331':'M560 430Q520 400 478 352M480 370L478 352L495 358'}" fill="none" stroke="#0006" stroke-width="${+w(rd.sidePct)+2}" stroke-linecap="round" stroke-linejoin="round"/><path d="${rd.near?'M652 312L530 318M548 303L530 318L549 331':'M560 430Q520 400 478 352M480 370L478 352L495 358'}" fill="none" stroke="${rd.side.hex}" stroke-width="${w(rd.sidePct)}" stroke-linecap="round" stroke-linejoin="round"/>`)}${rd.near?lab(mx(704),my(414),'Reflected'):lab(mx(610),my(452),'Reflected')}</g>`:''}
+ ${M?'':`<g data-k="local"><circle cx="60" cy="440" r="30" fill="${C.local}" ${st.sel==='local'?'stroke="#fff" stroke-width="4"':'stroke="#0005"'}/><text x="60" y="492">Own color</text></g>`}
  ${st.sel==='ground'||st.sel==='back'?'<path d="M-3000 262H4000" stroke="#fff" stroke-width="3" pointer-events="none"/>':''}`}
 const pct=v=>v<1?'under 1%':v>400?'over 400%':Math.round(v)+'%';
 const kel=l=>l.natural?(l.K>24e3?'25,000 K or bluer':l.name)+', '+l.like[0].toLowerCase()+l.like.slice(1):'A tint no plain bulb or sky gives';
@@ -378,7 +405,7 @@ function movesView(col){
  const val=c=>{const v=lum(c);return(v>.00886?116*Math.cbrt(v)-16:903.3*v)/10},X=v=>118+v*36;
  $('ladder').innerHTML=`<svg class="chart" viewBox="0 0 500 ${64+M.length*46}" role="img" aria-label="Value of each surface">${[...Array(11)].map((_,i)=>`<rect x="${X(i)-18}" y="0" width="36.5" height="26" fill="${hex(Array(3).fill(i>.8?((i*10+16)/116)**3:i/90.33))}"/><text x="${X(i)}" y="44" text-anchor="middle">${i}</text>`).join('')}
  ${M.map((m,i)=>{const y=74+i*46,a=X(val(col[m.b])),b=X(val(col[m.k]));return`<text x="0" y="${y+5}">${m.n}</text><path d="M${a} ${y}H${b}" stroke="var(--ink)" stroke-width="2.5"/><circle cx="${a}" cy="${y}" r="6" fill="${cc(m.b)}" stroke="var(--ink)" stroke-width="1.5"/><circle cx="${b}" cy="${y}" r="12" fill="${cc(m.k)}" stroke="var(--ink)" stroke-width="2"/>`}).join('')}</svg>`;
- $('grid').innerHTML=['','Own color','Lit','Top','Shade','Cast shadow'].map(t=>`<span>${t}</span>`).join('')+SAMPLES.map(([n,c])=>{const o=carry(lin(c),col,res);return`<span>${n}</span><i style="background:${c}"></i>`+['left','top','right','shadow'].map(k=>`<i style="background:${hex(o[k])}"></i>`).join('')}).join('')}
+ $('grid').innerHTML=['','Own color','Lit','Top','Shade','Cast shadow'].map(t=>`<span>${t}</span>`).join('')+[...(MORE||[]),...SAMPLES].map(([n,c,g])=>{const o=carry(lin(c),col,g===undefined?res:{...res,gloss:g});return`<span>${n}</span><i style="background:${c}"></i>`+['left','top','right','shadow'].map(k=>`<i style="background:${hex(o[k])}"></i>`).join('')}).join('')}
 // ---- other subjects: a small ray-marched scene that uses the solved light and the scene's own rules
 let G3=null;
 function gl3(){
@@ -545,7 +572,7 @@ function thumbs(){const m=P.wt,{w,h,px}=P;if(!m)return;[...$('secs').children].f
  c.getContext('2d').putImageData(d,0,0)})}
 // the relit picture as flat pieces, for a tool that paints
 const wantsPaint=()=>st.view==='photo'&&P&&st.want!=='edit';
-function blockIn(){if(!wantsPaint()||!P.key||P.key!==P.want)return;if(P.flat){P.again=true;return}P.flat=true;const m=P.wt,c=document.createElement('canvas');c.width=m.w;c.height=m.h;const x=c.getContext('2d',{willReadFrequently:true}),g=P.G.g,old=st.ph.mode;
+function blockIn(){if(!wantsPaint()||!P.wt||!P.key||P.key!==P.want)return;if(P.flat){P.again=true;return}P.flat=true;const m=P.wt,c=document.createElement('canvas');c.width=m.w;c.height=m.h;const x=c.getContext('2d',{willReadFrequently:true}),g=P.G.g,old=st.ph.mode;
  paintGL(Object.fromEntries(SURF.map(k=>[k,lin(st.col[k])])),true,false);x.imageSmoothingQuality='high';x.drawImage($('pg'),0,0,m.w,m.h);if(old==='mark')photoView(Object.fromEntries(ALL.map(k=>[k,lin(st.col[k])])));
  const d=x.getImageData(0,0,m.w,m.h).data;finder().postMessage({type:'flat',px:d},[d.buffer])}
 const sampleAt=(x,y)=>{const{w,h,px}=P,X=Math.round(x*w),Y=Math.round(y*h),s=[0,0,0];let n=0;for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++){const a=X+i,b=Y+j;if(a<0||b<0||a>=w||b>=h)continue;const o=(b*w+a)*4;for(let c=0;c<3;c++)s[c]+=toL(px[o+c]/255);n++}return s.map(v=>v/n)};
@@ -597,12 +624,14 @@ function picker(){
  if(own){const o=toHsv(own);$('ghost').style.cssText=`left:${o[1]*100}%;top:${(1-o[2])*100}%;background:${own}`;$('hg').style.left=`calc(12px + (100% - 24px)*${o[0]/360})`}
  for(const i of['sv','hw','hex','undo','shine','keep','az','pre','fix','mean'])$(i).inert=st.lock;
  $('lock').textContent=st.lock?'Change colors':'Set colors';$('lock').classList.toggle('main',st.lock);$('lockt').hidden=!st.lock;
- $('mine').hidden=!st.mine;$('keep').hidden=st.sel!=='local';[...$('keep').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===st.keep));$('own').firstChild.style.background=st.col.local;$('own').setAttribute('aria-pressed',st.sel==='local');$('gloss').value=st.gloss;$('gt').textContent=st.gloss<.1?'Matte':st.gloss<.45?'Satin':st.gloss<.8?'Glossy':'Mirror'}
+ const multi=many(),seen=st.view==='rig'||st.view==='moves';$('num').hidden=!seen;$('cubes').hidden=!seen||!st.many;$('num').inert=$('cubes').inert=st.lock;[...$('num').children].forEach(b=>b.setAttribute('aria-pressed',(b.dataset.n==='many')===st.many));
+ if(seen&&st.many){const L=st.cubes.map((q,i)=>i===st.on?[st.col.local,st.gloss]:[q.c,q.g]),was=JSON.stringify([L,st.on]);if($('chips').dataset.w!==was){if($('chips').children.length!==L.length)$('chips').innerHTML=L.map((_,i)=>`<button data-i="${i}"><i></i></button>`).join('');[...$('chips').children].forEach((b,i)=>{b.firstChild.style.backgroundColor=L[i][0];b.firstChild.className=L[i][1]>=.45?'g':'';b.setAttribute('aria-pressed',i===st.on);b.setAttribute('aria-label',`Cube ${i+1}, ${colorName(lin(L[i][0]))}`)});$('chips').dataset.w=was}$('addc').disabled=L.length>4;$('delc').disabled=L.length<2}
+ $('mine').hidden=!st.mine;$('keep').hidden=st.sel!=='local'||multi;$('same').hidden=multi;[...$('keep').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===st.keep));$('own').firstChild.style.background=st.col.local;$('own').setAttribute('aria-pressed',st.sel==='local');$('gloss').value=st.gloss;$('gt').textContent=st.gloss<.1?'Matte':st.gloss<.45?'Satin':st.gloss<.8?'Glossy':'Mirror'}
 // Words, charts and prompts wait until a drag is over. Only the picture, the lights and the picker move with your hand.
 function words(col){
- const V=st.view,same=dist(lab(col.local),lab(col.left))<1;if($('head').textContent!==rd.head)$('head').textContent=rd.head;$('ownt').textContent=nice(colorName(col.local))+', in plain white light';$('kick').textContent=`If the object itself is ${colorName(col.local)}, the light is`;meanings(col);
+ const V=st.view,same=dist(lab(col.local),lab(col.left))<1;if($('head').textContent!==rd.head)$('head').textContent=rd.head;$('ownt').textContent=nice(colorName(col.local))+', in plain white light';$('kick').textContent=many()?'On every cube, the light is':`If the object itself is ${colorName(col.local)}, the light is`;if(!many())meanings(col);
  $('text').textContent=V==='rig'?prompt(rd,col,res):V==='moves'?promptMoves(rd,col,res,same):V==='photo'?(P&&st.want!=='edit'?promptPaint(col,Object.fromEntries(SURF.map(k=>[k,ROLE[role(k)][1]])),res,rd,st.style??STYLE):promptPhoto(col,photoFrom(),st.ph&&Object.fromEntries(SURF.map(k=>[k,ROLE[role(k)][1]])))):promptTry(rd,col,res);$('how').textContent=HOW[wantsPaint()?'paint':V];$('want').hidden=V!=='photo'||!P;[...$('want').children].forEach(b=>b.setAttribute('aria-pressed',(b.dataset.w==='edit')===(st.want==='edit')));$('give').hidden=$('stylel').hidden=!wantsPaint();if(document.activeElement!==$('style'))$('style').value=st.style??STYLE;if(wantsPaint())blockIn();
- if(V==='rig'){lamps();const b=backdrop(col,rd);$('behind').firstChild.style.background=st.col.back;$('behindt').textContent=`${nice(colorName(col.back))}, ${b.v}. It is ${b.how}.${b.tie?' '+b.tie:''}`.replaceAll('the subject','the cube')}if(V==='moves')movesView(col);verdict()}
+ if(V==='rig'){lamps();const b=backdrop(col,rd);$('behind').firstChild.style.background=st.col.back;$('behindt').textContent=`${nice(colorName(col.back))}, ${b.v}. It is ${b.how}.${b.tie?' '+b.tie:''}`.replaceAll('the subject',st.many?'the picked cube':'the cube')}if(V==='moves')movesView(col);verdict()}
 // the same picks, read again as if the object were made of something else. One at a time, so the page never stalls
 const OTHER=[['White','#ece9e2'],['Gray','#8c8b88'],['Red','#b8392e'],['Yellow','#d6a92e'],['Blue','#3b62a8']];let turn=0,MEAN=[];
 function meanings(col){
@@ -615,10 +644,10 @@ let busy=false,base=null,rest=0;
 const hold=()=>{busy=true;clearTimeout(rest);rest=setTimeout(free,900)},free=()=>{clearTimeout(rest);busy=false;base=null;go()};
 function draw(){
  queued=false;const live=busy;
- const col=Object.fromEntries(ALL.map(k=>[k,lin(st.col[k])]));res=st.sol&&st.sol.k===solKey()?sameLight(col,st.sol.s):solve(col,st.gloss,live);rd=read(res,st.az,col);
+ const col=Object.fromEntries(ALL.map(k=>[k,lin(st.col[k])]));res=st.sol&&st.sol.k===solKey()?sameLight(col,st.sol.s):solve(col,st.gloss,live);rd=read(res,st.az,col);MORE=many()?st.cubes.map((q,i)=>i===st.on?[st.col.local,st.gloss]:[q.c,q.g]).map(([c,g])=>[(g>=.45?'Glossy ':'')+colorName(lin(c)),c,g]):null;
  const wall=st.view==='rig'||st.view==='moves',dark=lum(col.back)<.179;$('stage').classList.toggle('wall',wall);for(const[k,v]of[['--wall',st.col.back],['--on',dark?'#fff':'#111'],['--off',dark?'#111':'#fff']])$('stage').style.setProperty(k,v);
  $('az').value=st.az;$('azt').textContent=`${st.az}° behind the cube, which puts the light ${Math.round(rd.el)}° up.`;
- const V=st.view;$('scene').style.display=V==='try'||V==='photo'?'none':'';$('pic').hidden=V!=='try';$('ph').hidden=V!=='photo';document.querySelector('.work').style.alignItems=V==='photo'||V==='try'?'start':'';$('v-rig').hidden=V!=='rig';$('v-moves').hidden=V!=='moves';$('showl').hidden=V!=='rig';
+ const V=st.view;$('scene').style.display=V==='try'||V==='photo'?'none':'';$('pic').hidden=V!=='try';$('ph').hidden=V!=='photo';$('v-rig').hidden=V!=='rig';$('v-moves').hidden=V!=='moves';$('showl').hidden=V!=='rig';
  [...$('tabs').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===V));[...$('subj').children].forEach(b=>b.dataset.s&&b.setAttribute('aria-pressed',+b.dataset.s===st.subj));$('clay').checked=st.clay;
  if(V==='rig'||V==='moves')scene();picker();if(V==='try')tryView(col);if(V==='photo')photoView(col);if(!live)words(col);
  try{localStorage.setItem('cube-light',JSON.stringify(st))}catch{}
@@ -627,18 +656,31 @@ function go(){if(!queued){queued=true;requestAnimationFrame(draw)}}
 const pick=k=>{st.sel=k;hsv=toHsv(st.col[k]);go()},setHsv=()=>{hold();put(fromHsv(hsv))};
 // a new own color either gives the same picked colors a new meaning, or keeps the light and recolors the cube
 const solKey=()=>JSON.stringify([['local',...KEYS].map(k=>st.col[k]),st.gloss]);
-function put(v){if(st.sel==='local'&&st.keep==='light'){base=base||{s:st.sol&&st.sol.k===solKey()?st.sol.s:solve(Object.fromEntries(ALL.map(k=>[k,lin(st.col[k])])),st.gloss),col:Object.fromEntries(ALL.map(k=>[k,lin(st.col[k])])),same:st.col.left===st.col.local};
+const setBase=()=>{if(base)return;if(many())stash();base={s:st.sol&&st.sol.k===solKey()?st.sol.s:solve(Object.fromEntries(ALL.map(k=>[k,lin(st.col[k])])),st.gloss),col:Object.fromEntries(ALL.map(k=>[k,lin(st.col[k])])),same:st.col.left===st.col.local}};
+// shine on one of several cubes: the light stays, and only that cube changes
+function putShine(v){setBase();const o=carry(lin(st.col.local),base.col,{...base.s,gloss:v});for(const k of['left','top','right'])st.col[k]=hex(o[k]);st.gloss=v;keepLight(base.s,v);go()}
+function put(v){if(st.sel==='local'&&(st.keep==='light'||many())){setBase();
   const o=carry(lin(v),base.col,base.s);for(const k of['left','top','right'])st.col[k]=hex(o[k]);if(base.same)st.col.left=v;
   st.col.local=v;const{G,S,c,q,X,o:open,gloss,err}=base.s;st.sol={k:solKey(),s:{G,S,c,q,X,o:open,gloss,err}}}
  st.col[st.sel]=v;go()}
 $('sw').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){if(st.ph)delete st.ph.leave;pick(b.dataset.k)}});
-$('scene').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)pick(b.dataset.k)});
+let moving=null,moved=false;
+$('scene').addEventListener('click',e=>{if(moved){moved=false;return}const b=e.target.closest('[data-k]');if(!b)return;if(st.many&&b.dataset.c&&+b.dataset.c!==st.on){if(!st.lock){mark();useCube(+b.dataset.c)}}else pick(b.dataset.k)});
+$('scene').addEventListener('pointerdown',e=>{moved=false;const b=e.target.closest('[data-c]');if(!b||!st.many||st.lock||e.button||moving)return;const i=+b.dataset.c;moving={id:e.pointerId,i,x:e.clientX,y:e.clientY,at:{x:st.cubes[i].x,y:st.cubes[i].y},go:false}});
+$('scene').addEventListener('pointermove',e=>{const m=moving;if(!m||e.pointerId!==m.id)return;const k=800/$('scene').getBoundingClientRect().width,X=(e.clientX-m.x)*k,Y=(e.clientY-m.y)*k;
+ if(!m.go){if(Math.hypot(e.clientX-m.x,e.clientY-m.y)<6)return;m.go=moved=true;mark();$('scene').setPointerCapture(e.pointerId)}
+ const u=X/(.87*EDGE),v=Y/(.42*EDGE),q=st.cubes[m.i],to=inBounds({x:m.at.x+(v-u)/2,y:m.at.y+(v+u)/2}),ok=[to,{x:to.x,y:q.y},{x:q.x,y:to.y}].map(inBounds).find(p=>!hits(p,m.i));if(ok){st.cubes=st.cubes.map((c,i)=>i===m.i?{...c,...ok}:c);hold();go()}});
+for(const x of['pointerup','pointercancel'])$('scene').addEventListener(x,e=>{if(moving&&e.pointerId===moving.id){const m=moving;moving=null;if(m.go){free();setTimeout(()=>moved=false)}}});
+$('num').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b||(b.dataset.n==='many')===st.many)return;mark();if(b.dataset.n==='many'){if(!st.cubes.length){st.cubes=[{...SLOT[1],c:st.col.local,g:st.gloss}];st.on=0;newCube();newCube()}st.many=true}else{stash();st.many=false}pick(st.sel)});
+$('chips').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;if(+b.dataset.i!==st.on){mark();useCube(+b.dataset.i)}else pick('local')});
+$('addc').addEventListener('click',()=>{if(st.cubes.length>4)return;mark();if(newCube())useCube(st.cubes.length-1);else undo.pop()});
+$('delc').addEventListener('click',()=>{if(st.cubes.length<2)return;mark();const i=st.on;useCube(i?i-1:1);st.cubes=st.cubes.filter((_,j)=>j!==i);if(!i)st.on=0;go()});
 const at=e=>{const r=$('sv').getBoundingClientRect();hsv[1]=clamp((e.clientX-r.left)/r.width);hsv[2]=1-clamp((e.clientY-r.top)/r.height);setHsv()};
 $('sv').addEventListener('pointerdown',e=>{mark();$('sv').setPointerCapture(e.pointerId);at(e)});
 for(const x of['pointerup','pointercancel'])$('sv').addEventListener(x,free);
 $('sv').addEventListener('pointermove',e=>{if($('sv').hasPointerCapture(e.pointerId))at(e)});
 $('sv').addEventListener('keydown',e=>{const d={ArrowLeft:[1,-1],ArrowRight:[1,1],ArrowUp:[2,1],ArrowDown:[2,-1]}[e.key];if(!d)return;e.preventDefault();if(!e.repeat)mark();hsv[d[0]]=clamp(hsv[d[0]]+d[1]*(e.shiftKey?.1:.01));setHsv()});
-for(const i of['hue','az','gloss']){let live=false;$(i).addEventListener('input',()=>{if(!live){mark();live=true}if(i==='hue'){hsv[0]=+$(i).value;setHsv()}else{hold();st[i]=+$(i).value;go()}});$(i).addEventListener('change',()=>{live=false;free()})}
+for(const i of['hue','az','gloss']){let live=false;$(i).addEventListener('input',()=>{if(!live){mark();live=true}if(i==='hue'){hsv[0]=+$(i).value;setHsv()}else{hold();if(i==='gloss'&&many())putShine(+$(i).value);else{st[i]=+$(i).value;go()}}});$(i).addEventListener('change',()=>{live=false;free()})}
 $('hex').addEventListener('input',()=>{let v=$('hex').value.trim().replace(/^#?/,'#').toLowerCase();if(/^#[0-9a-f]{6}$/.test(v)&&v!==st.col[st.sel]){mark();hsv=toHsv(v);put(v);base=null}});
 $('hex').addEventListener('blur',()=>{$('hex').value=st.col[st.sel]});
 const back=()=>{if(undo.length&&!st.lock){Object.assign(st,JSON.parse(undo.pop()));pick(st.sel)}};
@@ -702,7 +744,8 @@ const tidyPh=p=>{if(!p||!p.from)return null;const src=p.src||(p.marks?.length>30
  // work saved before there was a back color: it starts as the ground's, and the photo is measured again
  if(!p.from.back)p={...p,from:{...p.from,back:src==='donut'?PRE[0].col.back:p.from.ground},...(old?{}:{edits:p.edits.map(e=>e.k===6?{...e,k:7}:e)})};
  return{src,mode:old&&src==='own'?'mark':p.mode==='mark'?'mark':'light',main:p.main==='top'?'top':'left',from:p.from,things:Array.isArray(p.things)&&p.things.length?p.things:null,tap:p.tap==='piece'?'piece':'thing',edits:old?[]:p.edits,reach:p.reach>=0&&p.reach<=1?+p.reach:.6,...(p.fresh||(old&&src==='own')?{fresh:true}:{})}};
+const tidyCubes=s=>{const q=(Array.isArray(s.cubes)?s.cubes:[]).filter(c=>c&&isFinite(c.x)&&isFinite(c.y)&&/^#[0-9a-f]{6}$/i.test(c.c)&&c.g>=0&&c.g<=1).slice(0,5);return{cubes:q,many:!!s.many&&q.length>0,on:q[s.on]?s.on:0}};
 const addBack=(s,b)=>{if(s&&s.col&&!s.col.back)s.col.back=tidyPh(s.ph)?.from.back||b||'#d2d1ce'};
-function start(d){let s=d;addBack(s);if(!ok(s))try{s=JSON.parse(localStorage.getItem('cube-light'))}catch{}if(s){addBack(s);addBack(s.mine);for(const v of Object.values(s.slots||{}))addBack(v)}if(ok(s))st={col:{...s.col},az:+s.az,sel:s.sel,gloss:clamp(+s.gloss||0),lock:!!s.lock,mine:s.mine&&ok({...s.mine,sel:'top'})?s.mine:null,sol:s.sol&&s.sol.s&&Array.isArray(s.sol.s.G)&&s.sol.s.err?s.sol:null,keep:s.keep==='light'?'light':'colors',show:s.show!==false,view:s.view!=='paint'&&HOW[s.view]?s.view:'rig',want:s.want==='edit'?'edit':'paint',style:typeof s.style==='string'?s.style.slice(0,200):undefined,subj:[0,1,2].includes(s.subj)?s.subj:0,clay:!!s.clay,ph:tidyPh(s.ph),slots:Object.fromEntries(Object.entries(s.slots||{}).filter(([,v])=>v&&v.ph&&v.col).map(([k,v])=>[k,{...v,ph:tidyPh(v.ph)}]).filter(([,v])=>v.ph))};hsv=toHsv(st.col[st.sel]);draw();fromLink();if(!st.ph&&st.view==='photo'&&!st.lock)donut();if(st.ph?.src==='donut')donut();else if(st.ph)store('readonly').then(b=>{if(b)return openPhoto(b,false);st.ph=null;go()}).catch(()=>{st.ph=null;go()})}
+function start(d){let s=d;addBack(s);if(!ok(s))try{s=JSON.parse(localStorage.getItem('cube-light'))}catch{}if(s){addBack(s);addBack(s.mine);for(const v of Object.values(s.slots||{}))addBack(v)}if(ok(s))st={col:{...s.col},az:+s.az,sel:s.sel,gloss:clamp(+s.gloss||0),lock:!!s.lock,mine:s.mine&&ok({...s.mine,sel:'top'})?s.mine:null,sol:s.sol&&s.sol.s&&Array.isArray(s.sol.s.G)&&s.sol.s.err?s.sol:null,keep:s.keep==='light'?'light':'colors',show:s.show!==false,view:s.view!=='paint'&&HOW[s.view]?s.view:'rig',want:s.want==='edit'?'edit':'paint',style:typeof s.style==='string'?s.style.slice(0,200):undefined,subj:[0,1,2].includes(s.subj)?s.subj:0,clay:!!s.clay,...tidyCubes(s),ph:tidyPh(s.ph),slots:Object.fromEntries(Object.entries(s.slots||{}).filter(([,v])=>v&&v.ph&&v.col).map(([k,v])=>[k,{...v,ph:tidyPh(v.ph)}]).filter(([,v])=>v.ph))};hsv=toHsv(st.col[st.sel]);draw();fromLink();if(!st.ph&&st.view==='photo'&&!st.lock)donut();if(st.ph?.src==='donut')donut();else if(st.ph)store('readonly').then(b=>{if(b)return openPhoto(b,false);st.ph=null;go()}).catch(()=>{st.ph=null;go()})}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 }</script></body></html>

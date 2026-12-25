@@ -84,6 +84,8 @@ Mat is a painter and a principal interaction designer. He's not a developer, and
 ## Light Maker (Mat's own tool, not part of the portfolio)
 
 - `light-maker.html` plus `assets/light-maker/`, at matmatera.com/light-maker since December 24, 2026. Mat picks colors on a cube and it describes the light. In Relight photo he taps an object, the tool finds its light and shadow sides, and he recolors them. **Don't link to it from the site**, and keep its `noindex`.
+- **Back** is its own color, apart from Ground, on the cube page and in Relight photo. It never changes the light that is worked out; it is described by which edges stand out against it.
+- **Several cubes** is an option; one cube is the default. All cubes share one light. The picked cube's side colors decide that light, and each cube has its own color and shine, which never change it.
 - It grew from the "Cube light finder" Claude artifact, which Mat keeps as a separate page without tapping. Changes here don't reach it.
 - `core.js`, `cut.js`, `see.js` and `see/` are unchanged copies from Paint reference. `shapes.js` is Light Maker's own. Keep the license files in `see/`.
 - Photos never leave the device. Keep it that way.
