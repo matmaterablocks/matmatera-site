@@ -4,10 +4,15 @@
   const { PaintSurface, AltPicker, PainterWindow, BgPicker, clampWindow, onTap, css, same, clamp } = window.SP;
   const $ = (id) => document.getElementById(id);
   const LIMIT_SIDE = 8192, LIMIT_PX = 16000000; // lower than the Surface build (12,000 / 64M) to fit phone memory
-  // Uniform linear steps: size 1..512 px, opacity 0..100%.
-  const SIZE_OPTS = Array.from({ length: 512 }, (_, i) => i + 1);
-  const OP_OPTS = Array.from({ length: 101 }, (_, i) => i);
-  // Legacy graduated tables kept solely to migrate previously saved indices without shifting Mat's brush settings.
+  // Gently graduated steps: ~40% of bar for bottom 20% of sizes (1..100) and top 20% of opacities (80..100).
+  const SIZE_OPTS = [], OP_OPTS = [];
+  for (let s = 1; s <= 32; s++) SIZE_OPTS.push(s);
+  for (let s = 34; s <= 100; s += 2) SIZE_OPTS.push(s);
+  for (let s = 104; s <= 512; s += 4) SIZE_OPTS.push(s);
+  for (let o = 0; o <= 60; o += 3) OP_OPTS.push(o);
+  for (let o = 62; o <= 78; o += 2) OP_OPTS.push(o);
+  for (let o = 80; o <= 100; o++) OP_OPTS.push(o);
+  // Legacy v1..v4 graduated tables kept solely to migrate previously saved indices without shifting Mat's brush settings.
   const LEGACY_SIZE_OPTS = [], LEGACY_OP_OPTS = [];
   for (let s = 1; s <= 32; s++) LEGACY_SIZE_OPTS.push(s);
   for (let s = 36; s <= 64; s += 4) LEGACY_SIZE_OPTS.push(s);
@@ -16,10 +21,18 @@
   for (let s = 288; s <= 512; s += 32) LEGACY_SIZE_OPTS.push(s);
   for (let o = 0; o <= 50; o += 5) LEGACY_OP_OPTS.push(o);
   for (let o = 51; o <= 100; o++) LEGACY_OP_OPTS.push(o);
+  function nearestIdx(arr, val) {
+    let best = 0, bestD = Infinity;
+    for (let i = 0; i < arr.length; i++) {
+      const d = Math.abs(arr[i] - val);
+      if (d < bestD) { bestD = d; best = i; }
+    }
+    return best;
+  }
   const KEY = 'surfacepaint.settings.v1';
 
   const S = { brush: { r: 23, g: 23, b: 23 }, bg: { r: 167, g: 162, b: 173 }, sizeIdx: SIZE_OPTS.indexOf(7), opIdx: OP_OPTS.indexOf(100),
-    kind: 0, edge: 0, taper: false, pscale: 1, prevShape: 0, prevScale: 1, straightLine: true, twoFingerFill: true, sliderVer: 1,
+    kind: 0, edge: 0, taper: false, pscale: 1, prevShape: 0, prevScale: 1, straightLine: true, twoFingerFill: true, sliderVer: 2,
     imported: false, dx: 0, dy: 0, panelMin: false };
 
   const paint = new PaintSurface($('paint'));
@@ -33,18 +46,22 @@
     if (!src) { try { src = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { src = null; } }
     let migrated = false;
     if (src && typeof src === 'object') {
-      const legacySliders = !src.sliderVer;
+      const sv = src.sliderVer | 0;
       for (const k of Object.keys(S)) if (k in src) S[k] = src[k];
-      if (legacySliders) {
+      if (sv < 2) {
         if ('sizeIdx' in src) {
-          const oldSize = LEGACY_SIZE_OPTS[clamp(src.sizeIdx | 0, 0, LEGACY_SIZE_OPTS.length - 1)];
-          S.sizeIdx = SIZE_OPTS.indexOf(oldSize);
+          const oldSize = sv === 1
+            ? clamp((src.sizeIdx | 0) + 1, 1, 512)
+            : LEGACY_SIZE_OPTS[clamp(src.sizeIdx | 0, 0, LEGACY_SIZE_OPTS.length - 1)];
+          S.sizeIdx = nearestIdx(SIZE_OPTS, oldSize);
         }
         if ('opIdx' in src) {
-          const oldOp = LEGACY_OP_OPTS[clamp(src.opIdx | 0, 0, LEGACY_OP_OPTS.length - 1)];
-          S.opIdx = OP_OPTS.indexOf(oldOp);
+          const oldOp = sv === 1
+            ? clamp(src.opIdx | 0, 0, 100)
+            : LEGACY_OP_OPTS[clamp(src.opIdx | 0, 0, LEGACY_OP_OPTS.length - 1)];
+          S.opIdx = nearestIdx(OP_OPTS, oldOp);
         }
-        S.sliderVer = 1;
+        S.sliderVer = 2;
         migrated = true;
       }
     }
@@ -54,7 +71,7 @@
     S.prevScale = S.prevScale === 0.6 ? 0.6 : 1;
     S.straightLine = S.straightLine !== false;
     S.twoFingerFill = S.twoFingerFill !== false;
-    S.sliderVer = 1;
+    S.sliderVer = 2;
     if (migrated) saveSettings();
   }
 
@@ -199,20 +216,51 @@
     ovCtx.clearRect(0, 0, vw, vh);
     if (!on || !pt) return;
     paint.flush();
-    const D = 112, R = 14, p = toScreen(pt);
-    let x = p.x - D / 2 + 36, y = p.y - D / 2 - 80;
-    if (x + D > vw - 4) x = p.x - D / 2 - 36;
-    if (y < 4) y = p.y + 24;
-    x = clamp(x, 4, Math.max(4, vw - D - 4)); y = clamp(y, 4, Math.max(4, vh - D - 4));
-    const sxp = clamp(Math.floor(pt.x) - R, 0, Math.max(0, paint.w - 2 * R)), syp = clamp(Math.floor(pt.y) - R, 0, Math.max(0, paint.h - 2 * R));
-    const sw = Math.min(2 * R, paint.w), sh = Math.min(2 * R, paint.h);
-    const c = ovCtx, cx = x + D / 2, cy = y + D / 2;
-    c.save(); c.beginPath(); c.arc(cx, cy, D / 2, 0, Math.PI * 2); c.clip();
-    c.translate(cx, cy); if (paint.rotated) c.rotate(Math.PI / 2);
-    c.drawImage(cv, sxp, syp, sw, sh, -D / 2, -D / 2, D, D);
+    const D = 108, rad = D / 2, R = 14, zoom = D / (2 * R), p = toScreen(pt);
+    const gap = 12;
+    let cx = p.x;
+    let cy = p.y - rad - gap;
+    if (cy - rad < 6) cy = p.y + rad + gap + 2;
+    cx = clamp(cx, rad + 6, Math.max(rad + 6, vw - rad - 6));
+    cy = clamp(cy, rad + 6, Math.max(rad + 6, vh - rad - 6));
+
+    const pxX = clamp(Math.floor(pt.x), 0, paint.w - 1) + 0.5;
+    const pxY = clamp(Math.floor(pt.y), 0, paint.h - 1) + 0.5;
+    const sx0 = clamp(Math.floor(pxX - R), 0, paint.w);
+    const sy0 = clamp(Math.floor(pxY - R), 0, paint.h);
+    const sx1 = clamp(Math.ceil(pxX + R), 0, paint.w);
+    const sy1 = clamp(Math.ceil(pxY + R), 0, paint.h);
+    const sw = sx1 - sx0, sh = sy1 - sy0;
+
+    const c = ovCtx;
+    c.save();
+    c.beginPath(); c.arc(cx, cy, rad, 0, Math.PI * 2); c.clip();
+    c.translate(cx, cy);
+    if (paint.rotated) c.rotate(Math.PI / 2);
+    c.fillStyle = '#181818';
+    c.fillRect(-rad, -rad, D, D);
+    c.imageSmoothingEnabled = false;
+    if (sw > 0 && sh > 0) {
+      c.drawImage(cv, sx0, sy0, sw, sh, (sx0 - pxX) * zoom, (sy0 - pxY) * zoom, sw * zoom, sh * zoom);
+    }
     c.restore();
-    c.lineWidth = 3; c.strokeStyle = '#fff'; c.beginPath(); c.arc(cx, cy, D / 2, 0, Math.PI * 2); c.stroke();
-    c.lineWidth = 1; c.strokeStyle = '#000'; c.beginPath(); c.arc(cx, cy, D / 2 - 2, 0, Math.PI * 2); c.stroke();
+
+    // Subtle open-center target crosshairs around the exact sampled pixel
+    const gIn = 4, gOut = 11;
+    const drawCross = (stroke, width) => {
+      c.strokeStyle = stroke; c.lineWidth = width; c.lineCap = 'round';
+      c.beginPath();
+      c.moveTo(cx - gOut, cy); c.lineTo(cx - gIn, cy);
+      c.moveTo(cx + gIn, cy); c.lineTo(cx + gOut, cy);
+      c.moveTo(cx, cy - gOut); c.lineTo(cx, cy - gIn);
+      c.moveTo(cx, cy + gIn); c.lineTo(cx, cy + gOut);
+      c.stroke();
+    };
+    drawCross('rgba(0,0,0,0.38)', 2.2);
+    drawCross('rgba(255,255,255,0.74)', 1.0);
+
+    c.lineWidth = 2.5; c.strokeStyle = 'rgba(255,255,255,0.88)'; c.beginPath(); c.arc(cx, cy, rad, 0, Math.PI * 2); c.stroke();
+    c.lineWidth = 1; c.strokeStyle = 'rgba(0,0,0,0.48)'; c.beginPath(); c.arc(cx, cy, rad - 1.75, 0, Math.PI * 2); c.stroke();
   };
 
   // ---------- painting input ----------
@@ -587,7 +635,7 @@
 
   // Hosted on its own site: work offline, auto-update the installed phone app when a new
   // version is published, and go full screen after the first touch.
-  const APP_CACHE = 'surfacepaint-v5';
+  const APP_CACHE = 'surfacepaint-v6';
   if (!framed) {
     if ('serviceWorker' in navigator) {
       let pendingReload = false;
