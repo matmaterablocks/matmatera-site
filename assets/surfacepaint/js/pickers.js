@@ -179,8 +179,8 @@
       ctx.clearRect(0, 0, S, S);
       ctx.fillStyle = 'rgba(170,170,170,0.086)';
       ctx.beginPath(); ctx.arc(g.cx, g.cy, g.outer, 0, Math.PI * 2); ctx.fill();
-      const span = 13 * Math.PI / 180;
-      const wedge = (a, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(g.cx, g.cy, g.outer - 2, a - span, a + span); ctx.arc(g.cx, g.cy, g.inner + 2, a + span, a - span, true); ctx.closePath(); ctx.fill(); };
+      const span = 13 * Math.PI / 180, inset = 2 * this.scale;
+      const wedge = (a, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(g.cx, g.cy, g.outer - inset, a - span, a + span); ctx.arc(g.cx, g.cy, g.inner + inset, a + span, a - span, true); ctx.closePath(); ctx.fill(); };
       wedge(-Math.PI / 2, 'rgba(225,65,65,0.345)');
       wedge(Math.PI / 6, 'rgba(65,200,85,0.345)');
       wedge(5 * Math.PI / 6, 'rgba(70,125,235,0.373)');
@@ -194,8 +194,8 @@
       this.mark(g.cx - g.box / 2 + this.hsv.s * g.box, g.cy + g.box / 2 - this.hsv.v * g.box);
     }
     mark(x, y) {
-      const ctx = this.ctx;
-      ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI * 2);
+      const ctx = this.ctx, r = Math.max(4.5, 6 * this.scale);
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
       ctx.fillStyle = 'rgba(25,25,25,0.275)'; ctx.fill();
       ctx.strokeStyle = 'rgba(248,248,248,0.714)'; ctx.lineWidth = 1.75; ctx.stroke();
     }

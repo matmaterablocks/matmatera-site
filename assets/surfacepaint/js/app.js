@@ -47,13 +47,16 @@
   async function dbGet() { const d = await db(); return new Promise((res, rej) => { const q = d.transaction('doc').objectStore('doc').get('current'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
   async function dbPut(v) { const d = await db(); return new Promise((res, rej) => { const t = d.transaction('doc', 'readwrite'); t.objectStore('doc').put(v, 'current'); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
   function scheduleSave(ms = 1500) { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, ms); }
-  function saveNow() {
+  function saveNow(onDone) {
     clearTimeout(saveTimer);
-    if (!paint.w) return;
+    if (!paint.w) { if (onDone) onDone(); return; }
     paint.flush();
     try {
-      $('paint').toBlob((blob) => { if (blob) dbPut({ blob, w: paint.w, h: paint.h, bg: S.bg, imported: S.imported }).catch(() => {}); }, 'image/png');
-    } catch (e) { /* ignore */ }
+      $('paint').toBlob((blob) => {
+        if (!blob) { if (onDone) onDone(); return; }
+        dbPut({ blob, w: paint.w, h: paint.h, bg: S.bg, imported: S.imported }).catch(() => {}).finally(() => { if (onDone) onDone(); });
+      }, 'image/png');
+    } catch (e) { if (onDone) onDone(); }
   }
   async function blobToImageData(blob) {
     const bmp = await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
@@ -190,17 +193,41 @@
 
   // ---------- painting input ----------
   const ptrs = new Map();
-  let drawId = -1, gesture = null, taperP = 1, lastPos = null, lastT = 0;
-  function inputFor(e, first) {
+  let drawId = -1, gesture = null, taperP = 1, lastPos = null, lastT = 0, slowMs = 0, slowDist = 0;
+  function inputFor(e, mode) {
     if (e.pointerType === 'pen') { const p = clamp(e.pressure, 0, 1); return [paint.radiusFor(p), p]; }
     if (S.taper) {
-      if (first) { taperP = 1; }
-      else {
-        const dt = Math.max(1, e.timeStamp - lastT), v = Math.hypot(e.clientX - lastPos.x, e.clientY - lastPos.y) / dt;
-        const target = clamp(1 - (v - 0.3) / 2.2, 0, 1);
-        taperP += (target - taperP) * 0.25;
+      if (mode === 'down') {
+        taperP = 1; slowMs = 0; slowDist = 0;
+        lastPos = { x: e.clientX, y: e.clientY }; lastT = e.timeStamp;
+      } else if (mode === 'up') {
+        // Lifting a finger naturally slows to zero; preserve the stroke's ending width instead of fattening.
+        return [paint.radiusFor(taperP), taperP];
+      } else {
+        const rawDt = e.timeStamp - lastT;
+        const dist = Math.hypot(e.clientX - lastPos.x, e.clientY - lastPos.y);
+        if (rawDt > 0 || dist > 0) {
+          const dt = Math.max(1, rawDt);
+          const v = dist / dt;
+          const target = clamp(1 - (v - 0.3) / 2.2, 0, 1);
+          if (target <= taperP) {
+            // Speeding up / staying fast: thin responsively and reset slowdown counters.
+            const alpha = 1 - Math.exp(-dt / 45);
+            taperP += (target - taperP) * alpha;
+            slowMs = 0; slowDist = 0;
+          } else {
+            // Slowing down: ignore natural stopping deceleration at the end of a line;
+            // only thicken if the finger continues moving deliberately slowly (>180ms and >36px).
+            slowMs += dt;
+            slowDist += dist;
+            if (slowMs > 180 && slowDist > 36) {
+              const alpha = 1 - Math.exp(-dt / 220);
+              taperP += (target - taperP) * alpha;
+            }
+          }
+          lastPos = { x: e.clientX, y: e.clientY }; lastT = e.timeStamp;
+        }
       }
-      lastPos = { x: e.clientX, y: e.clientY }; lastT = e.timeStamp;
       return [paint.radiusFor(taperP), taperP];
     }
     return [paint.size / 2, paint.defaultPressure];
@@ -227,7 +254,7 @@
     }
     if (gesture || drawId !== -1) return;
     drawId = e.pointerId;
-    const [r, p] = inputFor(e, true);
+    const [r, p] = inputFor(e, 'down');
     paint.beginContact(toPixel(e), r, p);
   });
   vp.addEventListener('pointermove', (e) => {
@@ -241,7 +268,7 @@
     if (e.pointerId !== drawId) return;
     const list = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
     const evs = list.length ? list : [e];
-    for (const ce of evs) { const [r, p] = inputFor(ce, false); paint.continueContact(toPixel(ce), r, p); }
+    for (const ce of evs) { const [r, p] = inputFor(ce, 'move'); paint.continueContact(toPixel(ce), r, p); }
   });
   const up = (e) => {
     if (!ptrs.has(e.pointerId)) return;
@@ -254,7 +281,7 @@
       return;
     }
     if (e.pointerId === drawId) {
-      const [r, p] = inputFor(e, false);
+      const [r, p] = inputFor(e, 'up');
       paint.endContact(toPixel(e), r, p);
       drawId = -1;
     }
@@ -489,10 +516,49 @@
   }
   new ResizeObserver(layout).observe(vp);
 
-  // Hosted on its own site: work offline, and go full screen after the first touch when the
-  // installed app isn't already full screen (the browser only allows it after a tap).
+  // Hosted on its own site: work offline, auto-update the installed phone app when a new
+  // version is published, and go full screen after the first touch.
+  const APP_CACHE = 'surfacepaint-v3';
   if (!framed) {
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+    if ('serviceWorker' in navigator) {
+      let pendingReload = false;
+      let hasController = !!navigator.serviceWorker.controller;
+      const reloadForUpdate = (ver) => {
+        const key = 'surfacepaint.reloaded';
+        if (ver && sessionStorage.getItem(key) === ver) return;
+        if (drawId !== -1 || ptrs.size > 0) { pendingReload = true; return; }
+        if (ver) { try { sessionStorage.setItem(key, ver); } catch (_) { /* ignore */ } }
+        let reloaded = false;
+        const go = () => { if (!reloaded) { reloaded = true; location.reload(); } };
+        saveNow(go);
+        setTimeout(go, 800);
+      };
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!hasController) { hasController = true; return; }
+        reloadForUpdate('ctrl-' + APP_CACHE);
+      });
+      navigator.serviceWorker.register('sw.js?v=' + encodeURIComponent(APP_CACHE), { updateViaCache: 'none' }).catch(() => {});
+
+      let lastCheck = 0;
+      const checkUpdate = async () => {
+        if (document.visibilityState !== 'visible' || Date.now() - lastCheck < 30000) return;
+        lastCheck = Date.now();
+        try {
+          // Unique query bypasses Cloudflare's /assets/* CDN cache as well as the browser HTTP cache.
+          const res = await fetch('sw.js?_=' + Date.now(), { cache: 'no-store' });
+          if (!res.ok) return;
+          const m = (await res.text()).match(/const\s+CACHE\s*=\s*'([^']+)'/);
+          if (m && m[1] !== APP_CACHE) {
+            // Register the new versioned worker URL so Chrome installs the fresh cache and activates it.
+            await navigator.serviceWorker.register('sw.js?v=' + encodeURIComponent(m[1]), { updateViaCache: 'none' });
+          }
+        } catch (_) { /* offline: stay on cached copy */ }
+      };
+      setTimeout(checkUpdate, 2000);
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
+      addEventListener('online', checkUpdate);
+      addEventListener('pointerup', () => { if (pendingReload && drawId === -1 && ptrs.size === 0) { pendingReload = false; reloadForUpdate('done-' + APP_CACHE); } });
+    }
     const fsMode = () => matchMedia('(display-mode: fullscreen)').matches || !!document.fullscreenElement;
     let asked = false;
     addEventListener('pointerup', () => {
@@ -503,7 +569,7 @@
   }
 
   addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveNow(); });
-  addEventListener('pagehide', saveNow);
+  addEventListener('pagehide', () => saveNow());
 
   // ---------- start ----------
   async function start(hot) {
