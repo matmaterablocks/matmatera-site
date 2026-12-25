@@ -3,7 +3,7 @@
 // stamp-based brushes (Round, Tattoo Inker, Angled Square, Achilles, Achilles Roller) with per-stroke opacity.
 'use strict';
 (function () {
-  const TILE = 64, SHIFT = 6, TILE_PX = TILE * TILE, MAX_UNDO = 10, POOL_MAX = 256;
+  const TILE = 64, SHIFT = 6, TILE_PX = TILE * TILE, MAX_UNDO = 20, POOL_MAX = 256;
   const GS = 128, GMASK = 127, GSHIFT = 7;
   const AS_ASPECT = 0.65, D2R = Math.PI / 180;
   const AS_COS = Math.cos(35 * D2R), AS_SIN = Math.sin(35 * D2R);
@@ -94,7 +94,7 @@
       this.strokeAngle = 0; this.hasStrokeAngle = false;
       this.ribbonPrevA = null; this.ribbonPrevB = null;
       this.ribbonPhase = 0; this.ribbonOffX = 0; this.ribbonOffY = 0;
-      this.undo = []; this.active = null; this.activeCov = []; this.pool = [];
+      this.undo = []; this.redo = []; this.active = null; this.activeCov = []; this.pool = [];
       this.tilesX = 0; this.tilesY = 0; this.tileSlot = new Int32Array(0);
       this.dirty = false; this.dl = 0; this.dt = 0; this.dr = 0; this.db = 0;
       this.flushQueued = false;
@@ -109,13 +109,13 @@
 
     // ---- canvas lifecycle ----
     setDimensions(w, h) {
-      this.discardActive(); this.undo = [];
+      this.discardActive(); this.undo = []; this.redo = [];
       this.alloc(w, h);
       this.px.fill(pack(this.background));
       this.markAll();
     }
     loadImageData(data) {
-      this.discardActive(); this.undo = [];
+      this.discardActive(); this.undo = []; this.redo = [];
       this.alloc(data.width, data.height);
       this.img.data.set(data.data);
       this.last = null;
@@ -165,12 +165,37 @@
       if (maxX >= minX) this.addDirty(minX, minY, maxX, maxY);
     }
 
-    // ---- undo ----
+    // ---- undo & redo (up to 20 steps) ----
     get canUndo() { return this.undo.length > 0; }
+    get canRedo() { return this.redo.length > 0; }
     doUndo() {
       if (!this.px || !this.undo.length) return false;
-      this.restore(this.undo.pop());
+      const inverse = this.swapStroke(this.undo.pop());
+      if (this.redo.length >= MAX_UNDO) this.redo.shift();
+      this.redo.push(inverse);
       return true;
+    }
+    doRedo() {
+      if (!this.px || !this.redo.length) return false;
+      const inverse = this.swapStroke(this.redo.pop());
+      if (this.undo.length >= MAX_UNDO) this.undo.shift();
+      this.undo.push(inverse);
+      return true;
+    }
+    swapStroke(stroke) {
+      const px = this.px, w = this.w;
+      const saved = { tiles: [], has: stroke.has, minX: stroke.minX, minY: stroke.minY, maxX: stroke.maxX, maxY: stroke.maxY };
+      for (const t of stroke.tiles) {
+        const cur = new Uint32Array(t.w * t.h);
+        for (let row = 0; row < t.h; row++) {
+          const dst = (t.y + row) * w + t.x;
+          cur.set(px.subarray(dst, dst + t.w), row * t.w);
+          px.set(t.pixels.subarray(row * t.w, row * t.w + t.w), dst);
+        }
+        saved.tiles.push({ idx: t.idx, x: t.x, y: t.y, w: t.w, h: t.h, pixels: cur });
+      }
+      if (stroke.has) this.addDirty(stroke.minX, stroke.minY, stroke.maxX, stroke.maxY);
+      return saved;
     }
     restore(stroke) {
       const px = this.px, w = this.w;
@@ -201,6 +226,7 @@
       if (s) {
         this.releaseTracking(s);
         if (s.tiles.length) {
+          this.redo = [];
           if (this.undo.length >= MAX_UNDO) this.undo.shift();
           this.undo.push(s);
           if (this.onStrokeDone) this.onStrokeDone();

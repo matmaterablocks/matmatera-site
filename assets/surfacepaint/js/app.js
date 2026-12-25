@@ -166,7 +166,7 @@
     if (alt.visible) alt.setColor(c);
     applyPicked(c, false);
   };
-  paint.onPaintingStarted = () => { closeTypeMenu(); };
+  paint.onPaintingStarted = () => { flushThreeTapUndo(); closeTypeMenu(); };
   paint.onStrokeDone = () => scheduleSave();
   alt.onChange = (c) => applyPicked(c, false);
   alt.onClose = () => { $('colorRestore').hidden = false; };
@@ -305,6 +305,15 @@
     }
     return [paint.size / 2, paint.defaultPressure];
   }
+  let threeTapTimer = 0;
+  function clearThreeTapTimer() { if (threeTapTimer) { clearTimeout(threeTapTimer); threeTapTimer = 0; } }
+  function flushThreeTapUndo() {
+    if (!threeTapTimer) return;
+    clearThreeTapTimer();
+    if (paint.doUndo()) scheduleSave();
+  }
+  const doUndo = () => { flushThreeTapUndo(); if (paint.doUndo()) scheduleSave(); };
+  const doRedo = () => { clearThreeTapTimer(); if (paint.doRedo()) scheduleSave(); };
   function rightClick() {
     paint.cancelContact(false); drawId = -1;
     if (gesture && gesture.ribbon) { paint.cancelRibbon(false); gesture.ribbon = false; gesture.ribbonDone = true; }
@@ -320,14 +329,17 @@
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
     try { vp.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
     if (ptrs.size >= 2) {
-      // A second finger: drop any 1-finger stroke under way and enter two-finger tap / ribbon fill tracking.
+      // Multi-finger touch: drop any 1-finger stroke under way and track 2-finger (picker/fill) or 3-finger (undo/redo).
       if (drawId !== -1) { paint.cancelContact(true); drawId = -1; }
       if (!gesture) {
         const ids = [...ptrs.keys()];
+        const isSecondThree = ptrs.size === 3 && !!threeTapTimer;
+        if (isSecondThree) clearThreeTapTimer();
         gesture = {
           t: e.timeStamp,
-          moved: ptrs.size > 2,
-          tooMany: ptrs.size > 2,
+          moved: false,
+          maxFingers: ptrs.size,
+          isSecondThree,
           ribbon: false,
           ribbonDone: false,
           idA: ids[0],
@@ -335,8 +347,12 @@
           starts: new Map([...ptrs].map(([k, v]) => [k, { ...v }]))
         };
       } else if (!gesture.ribbon) {
-        gesture.moved = true;
-        gesture.tooMany = true;
+        gesture.starts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (ptrs.size > gesture.maxFingers) gesture.maxFingers = ptrs.size;
+        if (gesture.maxFingers === 3 && threeTapTimer) {
+          clearThreeTapTimer();
+          gesture.isSecondThree = true;
+        }
       }
       return;
     }
@@ -363,7 +379,7 @@
       if (gesture.ribbonDone) return;
       const st = gesture.starts.get(e.pointerId);
       const dist = st ? Math.hypot(e.clientX - st.x, e.clientY - st.y) : 0;
-      if (S.twoFingerFill && !gesture.tooMany && ptrs.has(gesture.idA) && ptrs.has(gesture.idB) && dist >= 16) {
+      if (S.twoFingerFill && gesture.maxFingers === 2 && ptrs.has(gesture.idA) && ptrs.has(gesture.idB) && dist >= 16) {
         gesture.moved = true;
         gesture.ribbon = true;
         const sA = gesture.starts.get(gesture.idA), sB = gesture.starts.get(gesture.idB);
@@ -376,7 +392,7 @@
         );
         return;
       }
-      if (dist > 24) gesture.moved = true;
+      if (dist > 28) gesture.moved = true;
       return;
     }
     if (e.pointerId !== drawId) return;
@@ -395,7 +411,20 @@
         gesture.ribbonDone = true;
       }
       if (ptrs.size === 0) {
-        if (!gesture.ribbonDone && !gesture.moved && !gesture.tooMany && e.timeStamp - gesture.t < 500 && e.type === 'pointerup') openBrushPicker();
+        const cleanTap = !gesture.ribbonDone && !gesture.moved && e.timeStamp - gesture.t < 500 && e.type === 'pointerup';
+        if (cleanTap && gesture.maxFingers === 3) {
+          if (gesture.isSecondThree) {
+            doRedo();
+          } else {
+            threeTapTimer = setTimeout(() => {
+              threeTapTimer = 0;
+              if (paint.doUndo()) scheduleSave();
+            }, 300);
+          }
+        } else if (cleanTap && gesture.maxFingers === 2) {
+          flushThreeTapUndo();
+          openBrushPicker();
+        }
         gesture = null;
       }
       return;
@@ -412,7 +441,6 @@
   // ---------- settings panel & top-left undo ----------
   const msg = (t) => { $('msg').textContent = t || ''; };
   const toggleSettings = () => { $('settings').hidden = !$('settings').hidden; msg(''); };
-  const doUndo = () => { if (paint.doUndo()) scheduleSave(); };
   onTap($('settingsBtn'), toggleSettings);
   onTap($('topUndoBtn'), doUndo);
   $('setClose').addEventListener('click', toggleSettings);
@@ -424,6 +452,7 @@
       msg('Enter pixel sizes from 1 to 8,192 per side, up to 16 million pixels in all.'); return;
     }
     msg('');
+    clearThreeTapTimer();
     S.imported = false; saveSettings();
     paint.setDimensions(w, h); setStatus(); fit(); scheduleSave(200);
   });
@@ -447,6 +476,7 @@
       const data = await blobToImageData(f);
       if (data.width > LIMIT_SIDE || data.height > LIMIT_SIDE || data.width * data.height > LIMIT_PX)
         throw new Error('Images can be up to 8,192 pixels per side and 16 million pixels in all.');
+      clearThreeTapTimer();
       paint.loadImageData(data);
       S.imported = true; saveSettings();
       setStatus(); fit(); msg(''); scheduleSave(200);
@@ -491,7 +521,8 @@
   $('fsBtn').addEventListener('click', toggleFs);
   document.addEventListener('fullscreenchange', fsLabel);
   addEventListener('keydown', (e) => {
-    if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) { e.preventDefault(); doUndo(); }
+    if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) { e.preventDefault(); if (e.shiftKey) doRedo(); else doUndo(); }
+    else if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || e.key === 'Y')) { e.preventDefault(); doRedo(); }
     else if (e.key === 'F11') { e.preventDefault(); toggleFs(); }
   });
 
@@ -636,7 +667,7 @@
 
   // Hosted on its own site: work offline, auto-update the installed phone app when a new
   // version is published, and go full screen after the first touch.
-  const APP_CACHE = 'surfacepaint-v7';
+  const APP_CACHE = 'surfacepaint-v8';
   if (!framed) {
     if ('serviceWorker' in navigator) {
       let pendingReload = false;
