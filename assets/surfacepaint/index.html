@@ -157,6 +157,7 @@ hr{border:0;border-top:1px solid #555;margin:4px 0 12px}
   <p class="sub">EDGE</p>
   <select id="edge" aria-label="Brush edge"><option value="0">Hard edge</option><option value="1">Softer edge</option></select>
   <label class="check"><input type="checkbox" id="straightLine" checked> Hold at end of stroke for straight line</label>
+  <label class="check"><input type="checkbox" id="twoFingerFill" checked> Two-finger fill: drag two fingers to paint between them</label>
   <div class="row"><button id="painterBtn">Painter</button></div>
   <div class="row" style="margin:8px 0 10px">
     <span style="color:#ccc">Brush color</span>
@@ -186,7 +187,7 @@ hr{border:0;border-top:1px solid #555;margin:4px 0 12px}
     <button id="undoBtn">Undo</button>
   </div>
   <button id="fsBtn">Enter full screen</button>
-  <p class="note">Hold a finger still to pick a color · tap with two fingers to bring up the color picker</p>
+  <p class="note">Hold a finger still to pick a color · tap with two fingers for the color picker · drag two fingers to fill between them</p>
 </div>
 
 <div id="brushPanel">
@@ -222,8 +223,8 @@ hr{border:0;border-top:1px solid #555;margin:4px 0 12px}
 <div id="floating"></div>
 <input type="file" id="fileIn" accept="image/png" hidden>
 
-<script src="js/engine.js?v=4"></script>
-<script src="js/pickers.js?v=4"></script>
-<script src="js/app.js?v=4"></script>
+<script src="js/engine.js?v=5"></script>
+<script src="js/pickers.js?v=5"></script>
+<script src="js/app.js?v=5"></script>
 </body>
 </html>

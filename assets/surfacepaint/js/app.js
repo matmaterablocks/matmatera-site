@@ -4,18 +4,23 @@
   const { PaintSurface, AltPicker, PainterWindow, BgPicker, clampWindow, onTap, css, same, clamp } = window.SP;
   const $ = (id) => document.getElementById(id);
   const LIMIT_SIDE = 8192, LIMIT_PX = 16000000; // lower than the Surface build (12,000 / 64M) to fit phone memory
-  const SIZE_OPTS = [], OP_OPTS = [];
-  for (let s = 1; s <= 32; s++) SIZE_OPTS.push(s);
-  for (let s = 36; s <= 64; s += 4) SIZE_OPTS.push(s);
-  for (let s = 72; s <= 128; s += 8) SIZE_OPTS.push(s);
-  for (let s = 144; s <= 256; s += 16) SIZE_OPTS.push(s);
-  for (let s = 288; s <= 512; s += 32) SIZE_OPTS.push(s);
-  for (let o = 0; o <= 50; o += 5) OP_OPTS.push(o);
-  for (let o = 51; o <= 100; o++) OP_OPTS.push(o);
+  // Uniform linear steps: size 1..512 px, opacity 0..100%.
+  const SIZE_OPTS = Array.from({ length: 512 }, (_, i) => i + 1);
+  const OP_OPTS = Array.from({ length: 101 }, (_, i) => i);
+  // Legacy graduated tables kept solely to migrate previously saved indices without shifting Mat's brush settings.
+  const LEGACY_SIZE_OPTS = [], LEGACY_OP_OPTS = [];
+  for (let s = 1; s <= 32; s++) LEGACY_SIZE_OPTS.push(s);
+  for (let s = 36; s <= 64; s += 4) LEGACY_SIZE_OPTS.push(s);
+  for (let s = 72; s <= 128; s += 8) LEGACY_SIZE_OPTS.push(s);
+  for (let s = 144; s <= 256; s += 16) LEGACY_SIZE_OPTS.push(s);
+  for (let s = 288; s <= 512; s += 32) LEGACY_SIZE_OPTS.push(s);
+  for (let o = 0; o <= 50; o += 5) LEGACY_OP_OPTS.push(o);
+  for (let o = 51; o <= 100; o++) LEGACY_OP_OPTS.push(o);
   const KEY = 'surfacepaint.settings.v1';
 
   const S = { brush: { r: 23, g: 23, b: 23 }, bg: { r: 167, g: 162, b: 173 }, sizeIdx: SIZE_OPTS.indexOf(7), opIdx: OP_OPTS.indexOf(100),
-    kind: 0, edge: 0, taper: false, pscale: 1, prevShape: 0, prevScale: 1, straightLine: true, imported: false, dx: 0, dy: 0, panelMin: false };
+    kind: 0, edge: 0, taper: false, pscale: 1, prevShape: 0, prevScale: 1, straightLine: true, twoFingerFill: true, sliderVer: 1,
+    imported: false, dx: 0, dy: 0, panelMin: false };
 
   const paint = new PaintSurface($('paint'));
   const alt = new AltPicker(), painter = new PainterWindow(), bgp = new BgPicker();
@@ -26,12 +31,31 @@
   function readSettings(hot) {
     let src = hot && hot.settings;
     if (!src) { try { src = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { src = null; } }
-    if (src && typeof src === 'object') for (const k of Object.keys(S)) if (k in src) S[k] = src[k];
+    let migrated = false;
+    if (src && typeof src === 'object') {
+      const legacySliders = !src.sliderVer;
+      for (const k of Object.keys(S)) if (k in src) S[k] = src[k];
+      if (legacySliders) {
+        if ('sizeIdx' in src) {
+          const oldSize = LEGACY_SIZE_OPTS[clamp(src.sizeIdx | 0, 0, LEGACY_SIZE_OPTS.length - 1)];
+          S.sizeIdx = SIZE_OPTS.indexOf(oldSize);
+        }
+        if ('opIdx' in src) {
+          const oldOp = LEGACY_OP_OPTS[clamp(src.opIdx | 0, 0, LEGACY_OP_OPTS.length - 1)];
+          S.opIdx = OP_OPTS.indexOf(oldOp);
+        }
+        S.sliderVer = 1;
+        migrated = true;
+      }
+    }
     S.sizeIdx = clamp(S.sizeIdx | 0, 0, SIZE_OPTS.length - 1); S.opIdx = clamp(S.opIdx | 0, 0, OP_OPTS.length - 1);
     S.kind = clamp(S.kind | 0, 0, 4);
     S.prevShape = clamp(S.prevShape | 0, 0, 2);
     S.prevScale = S.prevScale === 0.6 ? 0.6 : 1;
     S.straightLine = S.straightLine !== false;
+    S.twoFingerFill = S.twoFingerFill !== false;
+    S.sliderVer = 1;
+    if (migrated) saveSettings();
   }
 
   // ---------- autosave of the painting (IndexedDB) ----------
@@ -234,6 +258,7 @@
   }
   function rightClick() {
     paint.cancelContact(false); drawId = -1;
+    if (gesture && gesture.ribbon) { paint.cancelRibbon(false); gesture.ribbon = false; gesture.ribbonDone = true; }
     openBrushPicker();
   }
   vp.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -246,10 +271,24 @@
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
     try { vp.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
     if (ptrs.size >= 2) {
-      // A second finger: drop the stroke under way and treat it as a two-finger tap (the Surface right-tap).
+      // A second finger: drop any 1-finger stroke under way and enter two-finger tap / ribbon fill tracking.
       if (drawId !== -1) { paint.cancelContact(true); drawId = -1; }
-      if (!gesture) gesture = { t: e.timeStamp, moved: ptrs.size > 2, starts: new Map([...ptrs].map(([k, v]) => [k, { ...v }])) };
-      else gesture.moved = true;
+      if (!gesture) {
+        const ids = [...ptrs.keys()];
+        gesture = {
+          t: e.timeStamp,
+          moved: ptrs.size > 2,
+          tooMany: ptrs.size > 2,
+          ribbon: false,
+          ribbonDone: false,
+          idA: ids[0],
+          idB: ids[1],
+          starts: new Map([...ptrs].map(([k, v]) => [k, { ...v }]))
+        };
+      } else if (!gesture.ribbon) {
+        gesture.moved = true;
+        gesture.tooMany = true;
+      }
       return;
     }
     if (gesture || drawId !== -1) return;
@@ -261,8 +300,34 @@
     if (!ptrs.has(e.pointerId)) return;
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (gesture) {
+      if (gesture.ribbon) {
+        if (e.pointerId !== gesture.idA && e.pointerId !== gesture.idB) return;
+        const list = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+        const evs = list.length ? list : [e];
+        for (const ce of evs) {
+          ptrs.set(ce.pointerId, { x: ce.clientX, y: ce.clientY });
+          const cA = ptrs.get(gesture.idA), cB = ptrs.get(gesture.idB);
+          if (cA && cB) paint.continueRibbon(toPixel({ clientX: cA.x, clientY: cA.y }), toPixel({ clientX: cB.x, clientY: cB.y }));
+        }
+        return;
+      }
+      if (gesture.ribbonDone) return;
       const st = gesture.starts.get(e.pointerId);
-      if (st && Math.hypot(e.clientX - st.x, e.clientY - st.y) > 24) gesture.moved = true;
+      const dist = st ? Math.hypot(e.clientX - st.x, e.clientY - st.y) : 0;
+      if (S.twoFingerFill && !gesture.tooMany && ptrs.has(gesture.idA) && ptrs.has(gesture.idB) && dist >= 16) {
+        gesture.moved = true;
+        gesture.ribbon = true;
+        const sA = gesture.starts.get(gesture.idA), sB = gesture.starts.get(gesture.idB);
+        const cA = ptrs.get(gesture.idA), cB = ptrs.get(gesture.idB);
+        paint.beginRibbon(
+          toPixel({ clientX: sA.x, clientY: sA.y }),
+          toPixel({ clientX: sB.x, clientY: sB.y }),
+          toPixel({ clientX: cA.x, clientY: cA.y }),
+          toPixel({ clientX: cB.x, clientY: cB.y })
+        );
+        return;
+      }
+      if (dist > 24) gesture.moved = true;
       return;
     }
     if (e.pointerId !== drawId) return;
@@ -274,8 +339,14 @@
     if (!ptrs.has(e.pointerId)) return;
     ptrs.delete(e.pointerId);
     if (gesture) {
+      if (gesture.ribbon && (e.pointerId === gesture.idA || e.pointerId === gesture.idB)) {
+        if (e.type === 'pointercancel') paint.cancelRibbon(false);
+        else paint.endRibbon();
+        gesture.ribbon = false;
+        gesture.ribbonDone = true;
+      }
       if (ptrs.size === 0) {
-        if (!gesture.moved && e.timeStamp - gesture.t < 500 && e.type === 'pointerup') openBrushPicker();
+        if (!gesture.ribbonDone && !gesture.moved && !gesture.tooMany && e.timeStamp - gesture.t < 500 && e.type === 'pointerup') openBrushPicker();
         gesture = null;
       }
       return;
@@ -310,6 +381,7 @@
   $('shape').addEventListener('change', (e) => setBrushKind(+e.target.value));
   $('edge').addEventListener('change', (e) => { S.edge = paint.edge = +e.target.value; saveSettings(); });
   $('straightLine').addEventListener('change', (e) => { S.straightLine = paint.straightLineHold = e.target.checked; saveSettings(); });
+  $('twoFingerFill').addEventListener('change', (e) => { S.twoFingerFill = e.target.checked; saveSettings(); });
   $('prevShape').addEventListener('change', (e) => { S.prevShape = clamp(+e.target.value | 0, 0, 2); applyPreviewSettings(); saveSettings(); });
   $('prevSize').addEventListener('change', (e) => { S.prevScale = +e.target.value === 0.6 ? 0.6 : 1; applyPreviewSettings(); saveSettings(); });
   $('painterBtn').addEventListener('click', () => painter.open());
@@ -492,14 +564,11 @@
   onTap($('bpMin'), () => showPanel(true));
   onTap($('bpRestore'), () => showPanel(false));
 
-  // Clicking or tapping outside the brush bar re-minimizes it (and closes the brush-type menu).
+  // Clicking or tapping outside the brush-type menu closes the menu (brush panel only minimizes via its minimize button).
   document.addEventListener('pointerdown', (e) => {
     const t = e.target;
     if (!typeMenu.hidden && !typeMenu.contains(t) && !$('brushTypeBtn').contains(t)) {
       closeTypeMenu();
-    }
-    if (!panel.hidden && !panel.contains(t) && !typeMenu.contains(t) && !$('bpRestore').contains(t)) {
-      showPanel(true);
     }
   }, true);
 
@@ -518,7 +587,7 @@
 
   // Hosted on its own site: work offline, auto-update the installed phone app when a new
   // version is published, and go full screen after the first touch.
-  const APP_CACHE = 'surfacepaint-v4';
+  const APP_CACHE = 'surfacepaint-v5';
   if (!framed) {
     if ('serviceWorker' in navigator) {
       let pendingReload = false;
@@ -577,6 +646,7 @@
     paint.kind = S.kind; paint.edge = S.edge; paint.straightLineHold = S.straightLine;
     syncBrushTypeUI(); $('edge').value = String(S.edge);
     $('straightLine').checked = !!S.straightLine;
+    $('twoFingerFill').checked = !!S.twoFingerFill;
     $('prevShape').value = String(S.prevShape);
     $('prevSize').value = String(S.prevScale);
     $('taper').checked = !!S.taper; $('pscale').value = String(S.pscale);

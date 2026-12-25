@@ -11,6 +11,21 @@
   const HOLD_MS = 520, LINE_HOLD_MS = 700;
 
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  function distSqSeg(px, py, x1, y1, x2, y2) {
+    const vx = x2 - x1, vy = y2 - y1, len2 = vx * vx + vy * vy;
+    let t = len2 > 1e-6 ? ((px - x1) * vx + (py - y1) * vy) / len2 : 0;
+    if (t < 0) t = 0; else if (t > 1) t = 1;
+    const dx = px - (x1 + vx * t), dy = py - (y1 + vy * t);
+    return dx * dx + dy * dy;
+  }
+  function inTri(px, py, ax, ay, bx, by, cx, cy) {
+    const area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+    if (Math.abs(area) < 1e-4) return false;
+    const s1 = (bx - ax) * (py - ay) - (by - ay) * (px - ax);
+    const s2 = (cx - bx) * (py - by) - (cy - by) * (px - bx);
+    const s3 = (ax - cx) * (py - cy) - (ay - cy) * (px - cx);
+    return area > 0 ? (s1 >= 0 && s2 >= 0 && s3 >= 0) : (s1 <= 0 && s2 <= 0 && s3 <= 0);
+  }
 
   function hashCell(x, y, seed) {
     let v = ((Math.imul(x, 374761393) + Math.imul(y, 668265263)) ^ seed) >>> 0;
@@ -77,6 +92,8 @@
       this.last = null; this.lastR = 0; this.lastP = 1;
       this.tattooIdx = 0;
       this.strokeAngle = 0; this.hasStrokeAngle = false;
+      this.ribbonPrevA = null; this.ribbonPrevB = null;
+      this.ribbonPhase = 0; this.ribbonOffX = 0; this.ribbonOffY = 0;
       this.undo = []; this.active = null; this.activeCov = []; this.pool = [];
       this.tilesX = 0; this.tilesY = 0; this.tileSlot = new Int32Array(0);
       this.dirty = false; this.dl = 0; this.dt = 0; this.dr = 0; this.db = 0;
@@ -495,6 +512,229 @@
                 if (c <= cov[li]) continue;
                 cov[li] = c; fc = c;
               }
+              const a = fc === 255 ? op : Math.floor((fc * op + 127) / 255);
+              if (a >= 255) px[row + x] = opaque;
+              else if (a > 0) {
+                const bc = base[li], inv = 255 - a;
+                const r = Math.floor(((bc & 255) * inv + bR * a + 127) / 255);
+                const gg = Math.floor((((bc >>> 8) & 255) * inv + bG * a + 127) / 255);
+                const b = Math.floor((((bc >>> 16) & 255) * inv + bB * a + 127) / 255);
+                px[row + x] = (0xff000000 | (b << 16) | (gg << 8) | r) >>> 0;
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // ---- two-finger ribbon fill (works with any active brush) ----
+    beginRibbon(a0, b0, a1, b1) {
+      if (!this.px) return;
+      this.discardActive();
+      this.active = { tiles: [], has: false, minX: 0, minY: 0, maxX: 0, maxY: 0 };
+      const idx = ++this.tattooIdx;
+      this.ribbonOffX = (idx * 37) & GMASK;
+      this.ribbonOffY = (idx * 59) & GMASK;
+      this.ribbonPhase = (idx & 31) * 0.1963495;
+      this.ribbonPrevA = a0;
+      this.ribbonPrevB = b0;
+      if (this.onPaintingStarted) this.onPaintingStarted();
+      this.sweepRibbon(a0, b0, a1, b1, 0);
+      this.ribbonPrevA = a1;
+      this.ribbonPrevB = b1;
+    }
+    continueRibbon(a, b) {
+      if (!this.px || !this.active || !this.ribbonPrevA || !this.ribbonPrevB) return;
+      this.sweepRibbon(this.ribbonPrevA, this.ribbonPrevB, a, b, 0);
+      this.ribbonPrevA = a;
+      this.ribbonPrevB = b;
+    }
+    endRibbon() {
+      this.finishStroke();
+      this.ribbonPrevA = null;
+      this.ribbonPrevB = null;
+    }
+    cancelRibbon(revert) {
+      this.ribbonPrevA = null;
+      this.ribbonPrevB = null;
+      if (revert) this.revertActive(); else this.discardActive();
+    }
+    sweepRibbon(a0, b0, a1, b1, depth) {
+      if (depth < 4) {
+        const v0x = b0.x - a0.x, v0y = b0.y - a0.y;
+        const v1x = b1.x - a1.x, v1y = b1.y - a1.y;
+        const l0 = Math.hypot(v0x, v0y), l1 = Math.hypot(v1x, v1y);
+        const sharpTurn = l0 > 2 && l1 > 2 && (v0x * v1x + v0y * v1y) < l0 * l1 * 0.94;
+        const dax = a1.x - a0.x, day = a1.y - a0.y;
+        const c1 = dax * (b0.y - a0.y) - day * (b0.x - a0.x);
+        const c2 = dax * (b1.y - a0.y) - day * (b1.x - a0.x);
+        const dbx = b1.x - b0.x, dby = b1.y - b0.y;
+        const c3 = dbx * (a0.y - b0.y) - dby * (a0.x - b0.x);
+        const c4 = dbx * (a1.y - b0.y) - dby * (a1.x - b0.x);
+        const crossed = (c1 * c2 < 0) && (c3 * c4 < 0);
+        if (sharpTurn || crossed) {
+          const ma = { x: (a0.x + a1.x) * 0.5, y: (a0.y + a1.y) * 0.5 };
+          const mb = { x: (b0.x + b1.x) * 0.5, y: (b0.y + b1.y) * 0.5 };
+          this.sweepRibbon(a0, b0, ma, mb, depth + 1);
+          this.sweepRibbon(ma, mb, a1, b1, depth + 1);
+          return;
+        }
+      }
+      this.stampRibbon(a0, b0, a1, b1);
+    }
+    stampRibbon(a0, b0, a1, b1) {
+      const W = this.w, H = this.h, px = this.px, stroke = this.active;
+      if (!px || !stroke) return;
+      const isT = this.kind === 1, isA = this.kind === 2, isAch = this.kind === 3, isRoll = this.kind === 4;
+      const soft = this.edge === 1;
+      const a0x = a0.x, a0y = a0.y, b0x = b0.x, b0y = b0.y;
+      const a1x = a1.x, a1y = a1.y, b1x = b1.x, b1y = b1.y;
+
+      const midX = (a0x + b0x + a1x + b1x) * 0.25;
+      const midY = (a0y + b0y + a1y + b1y) * 0.25;
+      const sx = ((b0x - a0x) + (b1x - a1x)) * 0.5;
+      const sy = ((b0y - a0y) + (b1y - a1y)) * 0.5;
+      const span = Math.hypot(sx, sy);
+      const halfSpan = Math.max(1, span * 0.5);
+      const eyX = span > 0.001 ? sx / span : 1;
+      const eyY = span > 0.001 ? sy / span : 0;
+
+      const brushRad = Math.max(1, this.size * 0.5);
+      const capR = isA
+        ? clamp(brushRad * 0.35, 1.0, Math.min(4.0, Math.max(1.2, span * 0.15)))
+        : clamp(brushRad, 1.25, Math.min(18.0, Math.max(1.5, span * 0.22)));
+      let feather;
+      if (isT) feather = soft ? clamp(capR * 1.1 + 3.0, 4.0, 14.0) : clamp(capR * 0.8 + 2.2, 3.0, 10.0);
+      else if (isAch) feather = soft ? clamp(capR * 0.75 + 2.4, 3.0, 9.0) : clamp(capR * 0.45 + 1.4, 2.0, 5.5);
+      else if (isRoll) feather = soft ? clamp(capR * 0.55 + 1.6, 2.0, 6.0) : 1.2;
+      else if (isA) feather = soft ? clamp(capR * 0.9 + 1.8, 2.0, 6.5) : 0.9;
+      else feather = soft ? clamp(capR * 0.65 + 1.5, 2.0, 8.0) : 0.75;
+
+      const outerMax = capR + feather;
+      const outerMaxSq = outerMax * outerMax;
+      const pad = outerMax + 1;
+      const left = Math.max(0, Math.floor(Math.min(a0x, b0x, a1x, b1x) - pad));
+      const top = Math.max(0, Math.floor(Math.min(a0y, b0y, a1y, b1y) - pad));
+      const right = Math.min(W - 1, Math.ceil(Math.max(a0x, b0x, a1x, b1x) + pad));
+      const bottom = Math.min(H - 1, Math.ceil(Math.max(a0y, b0y, a1y, b1y) + pad));
+      if (right < left || bottom < top) return;
+
+      this.addDirty(left, top, right, bottom);
+      if (!stroke.has) { stroke.has = true; stroke.minX = left; stroke.minY = top; stroke.maxX = right; stroke.maxY = bottom; }
+      else { if (left < stroke.minX) stroke.minX = left; if (top < stroke.minY) stroke.minY = top; if (right > stroke.maxX) stroke.maxX = right; if (bottom > stroke.maxY) stroke.maxY = bottom; }
+
+      const bR = this.brush.r, bG = this.brush.g, bB = this.brush.b, opaque = pack(this.brush);
+      const op = Math.round(this.opacity * 255);
+      const invFeather = 1 / Math.max(0.5, feather);
+      const invHalfSpan = 1 / halfSpan, inv255 = 1 / 255;
+      const tNoise = soft ? 0.45 : 0.52, tGain = soft ? 1.55 : 1.85;
+      const tInZone = feather * 0.45, tDenomInv = 1 / Math.max(0.5, capR + feather * 1.45);
+      const tScale = soft ? 0.86 : 0.96;
+      const achEdgeNoise = isRoll ? 0.26 : 0.40;
+      const achScale = soft ? 0.92 : 1.0;
+      const offX = this.ribbonOffX, offY = this.ribbonOffY, phase = this.ribbonPhase;
+      const tileCullSq = (outerMax + 46) * (outerMax + 46);
+
+      const tx0 = left >> SHIFT, tx1 = right >> SHIFT, ty0 = top >> SHIFT, ty1 = bottom >> SHIFT;
+      for (let ty = ty0; ty <= ty1; ty++) {
+        const oy = ty << SHIFT, yS = Math.max(top, oy), yE = Math.min(bottom, H - 1, oy + TILE - 1);
+        const tcy = (yS + yE + 1) * 0.5;
+        for (let tx = tx0; tx <= tx1; tx++) {
+          const ox = tx << SHIFT, xS = Math.max(left, ox), xE = Math.min(right, W - 1, ox + TILE - 1);
+          const tcx = (xS + xE + 1) * 0.5;
+          const tileIn = inTri(tcx, tcy, a0x, a0y, b0x, b0y, b1x, b1y) || inTri(tcx, tcy, a0x, a0y, b1x, b1y, a1x, a1y);
+          if (!tileIn) {
+            const td = Math.min(
+              distSqSeg(tcx, tcy, a0x, a0y, a1x, a1y),
+              distSqSeg(tcx, tcy, b0x, b0y, b1x, b1y),
+              distSqSeg(tcx, tcy, a0x, a0y, b0x, b0y),
+              distSqSeg(tcx, tcy, a1x, a1y, b1x, b1y)
+            );
+            if (td > tileCullSq) continue;
+          }
+          const tileW = Math.min(TILE, W - ox), tIdx = ty * this.tilesX + tx;
+          let slot = this.tileSlot[tIdx];
+          if (slot < 0) slot = this.captureTile(tx, ty, tIdx, stroke);
+          const base = stroke.tiles[slot].pixels, cov = this.activeCov[slot];
+          for (let y = yS; y <= yE; y++) {
+            const py = y + 0.5, row = y * W, lRow = (y - oy) * tileW;
+            const g1r = ((y + offY) & GMASK) << GSHIFT, g2r = (y & GMASK) << GSHIFT;
+            const dym = (py - midY) * eyY;
+            for (let x = xS; x <= xE; x++) {
+              const li = lRow + (x - ox);
+              const old = cov[li];
+              if (old >= 255) continue;
+              const pxx = x + 0.5;
+              const inside = inTri(pxx, py, a0x, a0y, b0x, b0y, b1x, b1y) || inTri(pxx, py, a0x, a0y, b1x, b1y, a1x, a1y);
+              const dA = distSqSeg(pxx, py, a0x, a0y, a1x, a1y);
+              const dB = distSqSeg(pxx, py, b0x, b0y, b1x, b1y);
+              const d0 = distSqSeg(pxx, py, a0x, a0y, b0x, b0y);
+              const d1 = distSqSeg(pxx, py, a1x, a1y, b1x, b1y);
+              const dEdgeSq = Math.min(dA, dB, d0, d1);
+              if (!inside && dEdgeSq >= outerMaxSq) continue;
+              const outDist = inside ? 0 : Math.sqrt(dEdgeSq);
+
+              let fc;
+              if (isT) {
+                const g = (GRAIN[g2r | (x & GMASK)] * 0.60 + GRAIN[g1r | ((x + offX) & GMASK)] * 0.40) * inv255;
+                const dSide = Math.sqrt(Math.min(dA, dB));
+                const coreEm = 0.84 + 0.16 * g;
+                let em;
+                if (inside && dSide > tInZone) em = coreEm;
+                else {
+                  const signed = inside ? -dSide : outDist;
+                  const t = clamp((outerMax - signed) * tDenomInv, 0, 1);
+                  const sm = t * t * (3 - 2 * t);
+                  em = Math.min(coreEm, clamp((sm - (1 - g) * tNoise) * tGain, 0, 1));
+                  if (em <= 0) continue;
+                }
+                fc = (clamp(em * tScale, 0, 1) * 255 + 0.5) | 0;
+              } else if (isAch || isRoll) {
+                let shapeMask;
+                if (outDist <= capR) shapeMask = 1;
+                else {
+                  const t = clamp(1 - (outDist - capR) * invFeather, 0, 1);
+                  if (t <= 0) continue;
+                  shapeMask = t * t * (3 - 2 * t);
+                }
+                const gCanvas = ACH_GRAIN[g2r | (x & GMASK)] * inv255;
+                const vSigned = (pxx - midX) * eyX + dym;
+                let tex;
+                if (isRoll) {
+                  const gNap = GRAIN[g1r | ((x + offX) & GMASK)] * inv255;
+                  tex = gCanvas * 0.55 + gNap * 0.45;
+                  const vRatio = Math.abs(vSigned) * invHalfSpan;
+                  if (vRatio > 0.86) shapeMask = clamp(shapeMask - (vRatio - 0.86) * 4.5 * (1 - tex) * 0.45, 0, 1);
+                } else {
+                  const bristle = 0.5 + 0.5 * Math.sin(vSigned * 0.55 + phase);
+                  tex = gCanvas * 0.72 + bristle * 0.28;
+                }
+                const edgeMask = shapeMask >= 0.999 ? 1 : clamp((shapeMask - (1 - tex) * achEdgeNoise) * 1.65, 0, 1);
+                if (edgeMask <= 0) continue;
+                const density = clamp((tex - 0.14) * 1.55, 0, 1);
+                const paintVal = edgeMask * (0.48 + 0.52 * density);
+                fc = (clamp(paintVal * achScale, 0, 1) * 255 + 0.5) | 0;
+              } else if (isA) {
+                if (outDist <= capR) fc = 255;
+                else {
+                  const t = clamp(1 - (outDist - capR) * invFeather, 0, 1);
+                  fc = (t * 255 + 0.5) | 0;
+                }
+              } else {
+                if (!soft) {
+                  if (outDist > capR) continue;
+                  fc = 255;
+                } else if (outDist <= capR) {
+                  fc = 255;
+                } else {
+                  const t = clamp(1 - (outDist - capR) * invFeather, 0, 1);
+                  fc = (t * t * (3 - 2 * t) * 255 + 0.5) | 0;
+                }
+              }
+
+              if (fc <= old) continue;
+              if (fc > 255) fc = 255;
+              cov[li] = fc;
               const a = fc === 255 ? op : Math.floor((fc * op + 127) / 255);
               if (a >= 255) px[row + x] = opaque;
               else if (a > 0) {
