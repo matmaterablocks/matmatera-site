@@ -12,6 +12,7 @@
 //          star INTEGER, who TEXT, shop TEXT, PRIMARY KEY (list, norm)) WITHOUT ROWID
 import { apply, inOrder, news, rang, open, shopOf, short } from '../../assets/groceries/ops.js';
 import { picture } from '../../assets/groceries/emoji.js';
+import { alertPhones, enlist, sender } from '../alerts.js';
 
 const reply = (body, status = 200, type = 'application/json') =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': type, 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
@@ -29,36 +30,6 @@ const gather = (results, list) => {
   return items;
 };
 
-/* ---- the bell: a phone alert (Web Push), free and with no account. It carries no text; the phone then asks us what's new. ---- */
-const b64 = x => btoa(typeof x === 'string' ? x : String.fromCharCode(...new Uint8Array(x))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-const EC = { name: 'ECDSA', namedCurve: 'P-256' };
-const PUSHERS = /^https:\/\/(fcm\.googleapis\.com|[\w.-]+\.push\.apple\.com|updates\.push\.services\.mozilla\.com|[\w.-]+\.notify\.windows\.com)\//;
-async function sender(db) {
-  const saved = () => db.prepare('SELECT pair FROM sender WHERE id = 1').first();
-  let row = await saved();
-  if (!row) {
-    const pair = await crypto.subtle.generateKey(EC, true, ['sign', 'verify']);
-    const made = { open: b64(await crypto.subtle.exportKey('raw', pair.publicKey)), secret: await crypto.subtle.exportKey('jwk', pair.privateKey) };
-    await db.prepare('INSERT OR IGNORE INTO sender (id, pair) VALUES (1, ?)').bind(JSON.stringify(made)).run();
-    row = await saved();
-  }
-  return JSON.parse(row.pair);
-}
-async function alertPhones(db, key, who) {
-  const { results } = await db.prepare('SELECT endpoint FROM alerts WHERE list = ? AND who <> ?').bind(key, who).all();
-  if (!results.length) return 0;
-  const { open, secret } = await sender(db), sign = await crypto.subtle.importKey('jwk', secret, EC, false, ['sign']);
-  const sent = await Promise.all(results.map(async ({ endpoint }) => {
-    try {
-      const claim = b64('{"typ":"JWT","alg":"ES256"}') + '.' + b64(JSON.stringify({ aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 36000, sub: 'https://matmatera.com' }));
-      const proof = b64(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, sign, new TextEncoder().encode(claim)));
-      const r = await fetch(endpoint, { method: 'POST', headers: { authorization: `vapid t=${claim}.${proof}, k=${open}`, ttl: '3600', urgency: 'high' }, signal: AbortSignal.timeout(8000) });
-      if (r.status === 404 || r.status === 410) await db.prepare('DELETE FROM alerts WHERE endpoint = ?').bind(endpoint).run(); // that phone turned them off
-      return r.ok;
-    } catch { return false; }
-  }));
-  return sent.filter(Boolean).length;
-}
 const parsed = s => { try { return JSON.parse(s) || null; } catch { return null; } };
 
 export async function onRequest({ request, env }) {
@@ -102,15 +73,9 @@ export async function onRequest({ request, env }) {
     const now = rang(gather([], list), last, who, String(said.shop ?? ''), at, say);
     if (say ? last?.say === say && last.who === who && at - last.at < 4000 : last && !last.say && at - last.at < 4000 && (last.who !== who || now.shops.every(s => last.shops?.includes(s)))) return reply({ sent: 0, soon: 1 }); // a double tap
     await db.prepare('UPDATE lists SET rev = rev + 1, bell = ? WHERE key = ?').bind(JSON.stringify(now), key).run();
-    return reply({ sent: await alertPhones(db, key, who) });
+    return reply({ sent: await alertPhones(db, 'alerts', key, who) });
   }
-  if (said.alert) {
-    const endpoint = String(said.alert);
-    if (endpoint.length > 1000 || !PUSHERS.test(endpoint)) return reply({ error: 'bad request' }, 400);
-    await db.prepare('INSERT OR REPLACE INTO alerts (endpoint, list, who, made) VALUES (?, ?, ?, ?)').bind(endpoint, key, who, Date.now()).run();
-    await db.prepare('DELETE FROM alerts WHERE list = ? AND endpoint NOT IN (SELECT endpoint FROM alerts WHERE list = ? ORDER BY made DESC LIMIT 6)').bind(key, key).run();
-    return reply({ ok: 1 });
-  }
+  if (said.alert) return await enlist(db, 'alerts', key, who, said.alert) ? reply({ ok: 1 }) : reply({ error: 'bad request' }, 400);
   if (!Array.isArray(ops) || ops.length > 300) return reply({ error: 'bad request' }, 400);
 
   const { results } = await db.prepare(ITEMS).bind(key).all();

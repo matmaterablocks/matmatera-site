@@ -21,3 +21,11 @@
 /assets/groceries/*.js
   ! Cache-Control
   Cache-Control: no-store
+
+# The care calendar, for the same reasons.
+/assets/care/sw.js
+  Service-Worker-Allowed: /care
+
+/assets/care/*.js
+  ! Cache-Control
+  Cache-Control: no-store

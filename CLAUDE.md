@@ -127,6 +127,19 @@ Mat is a painter and a principal interaction designer. He's not a developer, and
 - **It updates itself** (`renew`, 2026-12-24): Mat's installed app stayed open and kept an old version for hours. Looking at it again, it now asks for the newest page and reloads if there is one, never while something is typed, held or unsent. It compares `BUILD`, which `bust_cache.py` stamps, so run that after any change to `groceries.html` too.
 - It has to keep working with no signal in the store: ticks are saved on the phone and sent later. Test that after any change.
 
+## Care calendar (Mat and his wife's, not part of the portfolio)
+
+- `care.html` plus `assets/care/` and `functions/api/care.js`, at matmatera.com/care since December 26, 2026. It keeps track of the people who come to help a family member at home: who, when, and what changed. She's on an iPhone, Mat's on the Pixel Fold; phones upright come first, then sideways, then a computer. **Don't link to it from the site**, and keep its `noindex`.
+- **This repo is public. Never write a helper's, nurse's or doctor's name, a phone number, an agency, a rate, the schedule or anything about anyone's health in a file, commit message or screenshot here.** The code says only "helper", "nurse" and so on. All of that is in the database. Test with made-up people.
+- It opens with the grocery list's code (`?k=`), in the same D1 database: table `care` (one JSON state for the whole calendar) and `care_alerts`. The function makes both itself on first use. If the link's code ever changes, change it in `care` and `care_alerts` too.
+- `ops.js` holds the rules and runs on the phones and the server; `faces.js` draws the faces; `care.js` is the page's script. After editing any of them or `care.html`, run `scripts/bust_cache.py`. It works with no signal, like the groceries; test that after any change.
+- The look is the grocery list's sibling, a house instead of a shop: a shingled roof, each day on paper, and a window showing the face of whoever is there now (tap the house for today). Our two faces are copies from `groceries.html`. Everyone else starts as a plain smile in their own color, and a face is made on their card. Don't guess anyone's looks.
+- **Shifts are daytime, evening and overnight**, and overnight is a different kind of care. Routines repeat every 1 to 4 weeks. Last-minute changes are normal, so tapping a visit opens the quickest path: another face, or half an hour earlier or later, for "Just this day" unless "From now on" is picked. The usual week stays as it was.
+- **Getaways** show a gold band, what still has nobody, and a table of who covers daytime, evening and overnight each day.
+- **Undo lives in the settings sheet** (tap your own face on the roof) beside Recent changes, not on the main screen: Mat doesn't want it taking room there. Every change has one until something newer builds on it. Nothing old is erased; Mat asked for at least six months to look back on.
+- **Hours and pay** is folded at the bottom of People. Cost shows only once somebody has a rate. Overnights can have their own rate, by the night or by the hour. A new rate has a start date, so past weeks keep the old one.
+- The bell rings the other phone with what changed since the last ring; its number says how many changes the other one hasn't been told.
+
 ## Parked work
 
 - The **Design page** is not linked anywhere on the site until Mat says it's ready. Keep it intact. The material that was taken off it (the Lexia ELD description and last two images, and the GSN Casino Unity story and its video link) is saved in the "Website rebuild takeover" artifact at `project/art-first/_source/src/parked/design-parked.html`.
