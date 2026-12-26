@@ -1,5 +1,5 @@
 // The care calendar's page. The rules are in ops.js, the faces in faces.js; names and visits come from /api/care.
-import { FACE, nightSplit, sleepText, KINDS, nobodyOn, cash, hoursText, inWords, owed, SHIFT, SHIFTS, and, apply, around, awayOn, blank, canUndo, clock, cost, dayName, dayText, daysText, happening, hourText, hours, iso, lateText, mins, monthDay, monthName, news, nextDay, num, paid, payFor, payOn, personOf, routineText, sunday, tidy, timeText, titleOf, weekday } from '/assets/care/ops.js?v=4448c442';
+import { FACE, guessNap, nightSplit, sleepText, KINDS, nobodyOn, cash, hoursText, inWords, owed, SHIFT, SHIFTS, and, apply, around, awayOn, blank, canUndo, clock, cost, dayName, dayText, daysText, happening, hourText, hours, iso, lateText, mins, monthDay, monthName, news, nextDay, num, paid, payFor, payOn, personOf, routineText, sunday, tidy, timeText, titleOf, weekday } from '/assets/care/ops.js?v=e1065374';
 import { HAIRS, HAIR_NAMES, HUES, SKINS, TONES, US, draw as drawFace, readLook, writeLook } from '/assets/care/faces.js?v=ee93f799';
 window.CARE_ON = 1; sessionStorage.removeItem('care-again'); // it has started: see the page's own script
 const KEY = window.KEY, $ = id => document.getElementById(id), API = '/api/care?k=' + encodeURIComponent(KEY), STORE = 'care-' + KEY;
@@ -51,7 +51,7 @@ function visitRow(v, { dated } = {}) {
   if (v.shift !== 'day') when.innerHTML = v.shift === 'night' ? ICON.moon : ''; when.append((dated ? dayText(v.on) + ', ' : '') + timeText(v) + (nextDay(v) && v.end ? (v.shift === 'night' ? '' : ' the next day') : ''));
   words.append(el('b', '', title(v.who)), when);
   const lateNow = v.late && !v.off && v.on === now && !end && !here, late = v.late && !v.off ? lateNow || v.on > now ? `Running late${v.start ? ', around ' + hourText(clock(mins(v.start) + v.late)) : ` by ${lateText(v.late)}`}` : `${lateText(v.late).replace(/^a/, 'A')} late` : '';
-  const about = [here ? 'Here now' : '', v.off ? 'Not coming' + (dated ? '' : ' today'.repeat(v.on === now)) : '', v.was ? 'for ' + title(v.was) : '', v.shift === 'night' && !v.off && (v.slept || v.wake) ? v.slept ? sleepText(v.slept) : `he’s awake ${hoursText(v.wake)}` : '', p?.name ? p.kind === 'helper' ? '' : p.job : '', v.note].filter(Boolean);
+  const about = [here ? 'Here now' : '', v.off ? 'Not coming' + (dated ? '' : ' today'.repeat(v.on === now)) : '', v.was ? 'for ' + title(v.was) : '', v.shift === 'night' && !v.off && !v.auto && (v.slept || v.wake) ? v.slept ? (v.guess ? 'a guess: ' : '') + sleepText(v.slept) : `he’s awake ${hoursText(v.wake)}` : '', p?.name ? p.kind === 'helper' ? '' : p.job : '', v.note].filter(Boolean);
   if (late) words.append(el('small', 'late', late)); if (about.length) words.append(el('small', '', about.join(' · '))); if (v.said && !v.off) words.append(el('small', 'said', v.said));
   row.append(face(v.who), words);
   if (!v.off && (v.with.length || p?.kind === 'doctor')) { const h = el('span', 'heads'); if (v.with.length) h.append(...v.with.map(w => face(w))); else h.innerHTML = NOBODY; row.append(h); }
@@ -159,7 +159,7 @@ function payLine(l) {
   what.append(el('span', '', timeText(v) + (v.shift === 'night' && v.start ? ', overnight' : ''))); const more = [can ? madeOf(l) : LACK[l.need], later ? 'not over yet' : '', v.shift === 'night' && l.parts.some(x => !x.how) ? 'at the daytime rate' : '', v.late ? `came ${lateText(v.late)} late` : '', v.was ? 'for ' + title(v.was) : ''].filter(Boolean).join(' · '); what.append(el('small', can ? '' : 'need', more));
   what.onclick = () => ['rate', 'asleep', 'awake'].includes(l.need) ? openPerson(personOf(state, v.who), null, true) : openVisit(v); row.append(tick, what, el('b', 'sum', can ? cash(l.sum) : '–'));
   if (v.shift === 'night') { // the same number as on the visit itself
-    const box = el('div', 'awake'), b = el('button', 'link', v.slept ? sleepText(v.slept).replace(/^h/, 'H') : later ? 'When is he asleep?' : 'When was he asleep?'); b.onclick = () => openVisit(v, { split: 1 }); box.append(b); row.append(box);
+    const box = el('div', 'awake'), b = el('button', 'link', v.slept ? (v.guess ? 'A guess: ' + sleepText(v.slept) : sleepText(v.slept).replace(/^h/, 'H')) : later ? 'When is he asleep?' : 'When was he asleep?'); b.onclick = () => openVisit(v, { split: 1 }); box.append(b); if (v.guess && nightOver(v.on, v)) { const ok = el('button', 'link', 'That’s right'); ok.onclick = () => act({ op: 'mark', id: v.id, date: v.key, k: 'slept', to: v.slept }, { say: `${dayText(v.on)}: ${sleepText(v.slept)}` }); box.append(ok); } row.append(box);
   }
   return row;
 }
@@ -179,7 +179,7 @@ function drawPay() {
 const sumHours = lines => lines.reduce((n, l) => n + (hours(l.v) || 0), 0);
 let K = null;
 function openCheck(p, lines, sum) {
-  K = { p, lines }; $('k-t').textContent = title(p.id); $('k-face').replaceChildren(face(p)); const a = lines[0].v.on, b = lines.at(-1).v.on; $('k-for').textContent = `${lines.length} ${lines.length === 1 ? 'visit' : 'visits'}, ${a === b ? dayText(a) : `${monthDay(a)} to ${monthDay(b)}`}`;
+  K = { p, lines }; $('k-t').textContent = title(p.id); $('k-face').replaceChildren(face(p)); const a = lines[0].v.on, b = lines.at(-1).v.on; $('k-for').textContent = `${lines.length} ${lines.length === 1 ? 'visit' : 'visits'}, ${a === b ? dayText(a) : `${monthDay(a)} to ${monthDay(b)}`}${lines.some(l => l.v.guess) ? '. Some of his sleep hours are still a guess' : ''}`;
   $('k-sum').value = sum.toFixed(2); $('k-on').value = at.date; $('k-no').value = ''; checkWords(); show($('check'));
 }
 const checkSum = () => Math.round((parseFloat($('k-sum').value.replace(/[^\d.]/g, '')) || 0) * 100) / 100, checkWords = () => { const n = checkSum(); $('k-words').textContent = n ? inWords(n) : ''; $('k-save').disabled = !n; $('k-save').textContent = n ? `Mark ${cash(n)} as paid` : 'Mark as paid'; };
@@ -292,21 +292,22 @@ function suggest(who, shift) {
 const plain = p => p && (p.kind === 'nurse' || p.kind === 'doctor'); // no shifts, just a time
 function openVisit(v, given = {}) {
   const date = given.date || at.date;
-  F = v ? { v, who: v.who, shift: v.shift, wake: v.wake, slept: v.slept, star: v.star, start: v.start, end: v.end, note: v.note, with: v.with, date: v.on, scope: given.scope || 'day', every: 0, days: [], until: '' } : { v: null, wake: 0, slept: null, who: given.who || '', shift: given.shift || '', start: '', end: '', note: '', with: [], date, every: given.every || 0, days: [weekday(num(date))], until: '', given: !!given.shift };
+  F = v ? { v, who: v.who, shift: v.shift, wake: v.wake, slept: v.auto ? null : v.slept, guess: v.guess, star: v.star, start: v.start, end: v.end, note: v.note, with: v.with, date: v.on, scope: given.scope || 'day', every: 0, days: [], until: '' } : { v: null, wake: 0, slept: null, guess: 1, who: given.who || '', shift: given.shift || '', start: '', end: '', note: '', with: [], date, every: given.every || 0, days: [weekday(num(date))], until: '', given: !!given.shift };
   const rule = v?.every ? state.visits.find(x => x.id === v.id) : null; if (rule) Object.assign(F, { rule, every: rule.every, days: rule.days, until: rule.until });
   if (!v) { if (!F.shift) F.shift = personOf(state, F.who)?.usual || (happening(state, date, date).some(x => x.shift === 'day' && !x.off) ? 'eve' : 'day'); [F.start, F.end] = suggest(F.who, F.shift); }
-  $('v-note').value = F.note; $('v-said').value = v?.said || ''; $('v-date').value = F.date; $('v-until').value = F.until; $('v-naps').replaceChildren(); drawVisit(); show($('visit')); if (given.split) $('v-split').scrollIntoView({ block: 'center' });
+  $('v-note').value = F.note; $('v-said').value = v?.said || ''; $('v-date').value = F.date; $('v-until').value = F.until; F.split = given.split; $('v-naps').replaceChildren(); drawVisit(); show($('visit')); if (given.split) $('v-split').scrollIntoView({ block: 'center' });
 }
 const sheetHours = () => hours({ ...F, on: F.date });
 // When he's asleep that night, then each time he's up in between. The time fields stay the same ones while a phone's time picker is on them.
+const napsNow = () => F.slept || guessNap(state, { ...F, on: F.date }) || [[F.start, F.end]], nightOver = (d, v) => d < at.date && !(d === plusDays(at.date, -1) && nextDay(v) && (mins(v.end) ?? 480) > at.min) || d === at.date && !nextDay(v) && !!v.end && mins(v.end) <= at.min;
 function drawNaps() {
-  const naps = F.slept || [[F.start, F.end]], box = $('v-naps');
+  const naps = napsNow(), box = $('v-naps');
   if (box.children.length !== naps.length) box.replaceChildren(...naps.map((_, n) => {
-    const row = el('div'), line = el('div', 'nap'), field = (k, label) => { const f = el('input', 'field'); f.type = 'time'; f.setAttribute('aria-label', label); f.onchange = () => { keep(); F.slept = (F.slept || [[F.start, F.end]]).map((s, m) => m === n ? s.map((t, q) => q === k ? f.value : t) : s); drawVisit(); }; return f; };
+    const row = el('div'), line = el('div', 'nap'), field = (k, label) => { const f = el('input', 'field'); f.type = 'time'; f.setAttribute('aria-label', label); f.onchange = () => { keep(); F.guess = 0; F.slept = napsNow().map((s, m) => m === n ? s.map((t, q) => q === k ? f.value : t) : s); drawVisit(); }; return f; };
     line.append(field(0, n ? 'Up from' : 'Asleep from'), 'to', field(1, n ? 'Up until' : 'Asleep until')); if (n) { const x = el('button', '', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Take this time off'); x.onclick = () => { keep(); F.slept = F.slept.filter((_, m) => m !== n); box.replaceChildren(); drawVisit(); }; line.append(x); row.append(el('span', 'lab nap-t', 'Up in the night from')); } row.append(line); return row;
   }));
   box.querySelectorAll('.nap').forEach((r, n) => r.querySelectorAll('input').forEach((f, k) => { if (f.value !== naps[n][k]) f.value = naps[n][k]; }));
-  $('v-split-t').textContent = naps.length ? 'He’s asleep from' : 'He’s awake all night'; $('v-up').hidden = !naps.length; $('v-none').textContent = naps.length ? 'Awake all night' : 'He slept some of it';
+  $('v-split-t').textContent = naps.length ? 'He’s asleep from' + (F.guess ? ' (a guess for now)' : '') : 'He’s awake all night'; $('v-up').hidden = !naps.length; $('v-none').textContent = naps.length ? 'Awake all night' : 'He slept some of it';
 }
 function drawVisit() {
   const { v, rule } = F, p = personOf(state, F.who), lasting = rule && F.scope === 'on', wday = [...new Set(happening(state, plusDays(at.date, -45), plusDays(at.date, 21)).filter(x => x.shift === F.shift).map(x => x.who))];
@@ -316,9 +317,10 @@ function drawVisit() {
   row.replaceChildren(...[...list.map(p => p.id), ...Object.keys(US)].map(who => { const b = tint(el('button', '', face(who), title(who)), colours(who)); b.setAttribute('aria-pressed', who === F.who); b.onclick = () => { const was = F.who; F.who = who; if (!v && was !== who) { const p = personOf(state, who); if (!F.given && p?.usual) F.shift = p.usual; [F.start, F.end] = suggest(who, F.shift); } drawVisit(); }; return b; }), (() => { const b = el('button'); b.innerHTML = `<span class="nobody">${ICON.plus}</span>`; b.append('New'); b.onclick = () => { keep(); openPerson(null, id => { F.who = id; const p = personOf(state, id); if (!v) { if (!F.given && p.usual) F.shift = p.usual; [F.start, F.end] = suggest(id, F.shift); } drawVisit(); }); }; return b; })()); row.scrollLeft = slid;
   $('v-shift-box').hidden = plain(p); choose($('v-shift'), SHIFTS.map(s => [s, SHIFT[s]]), F.shift, s => { keep(); if (s !== F.shift) { F.shift = s; [F.start, F.end] = suggest(F.who, s); } drawVisit(); });
   for (const k of ['start', 'end']) if ($('v-' + k).value !== F[k]) $('v-' + k).value = F[k]; $('v-clear').hidden = !F.end && !(F.shift === 'night' && F.start);
-  const h = sheetHours(), night = F.shift === 'night' && p?.kind === 'helper' && !v?.off && !(F.every && (!rule || lasting)); $('v-split').hidden = !night || !h; $('v-split-no').hidden = !night || !!h;
+  const h = sheetHours(), told = F.v?.wake && !F.v.slept && !F.slept, splitNow = () => told ? { asleep: Math.max(0, h - F.v.wake), awake: Math.min(h, F.v.wake) } : nightSplit({ ...F, on: F.date }, napsNow()); // told: only a number of hours, from before the times
+  F.wake = F.shift === 'night' && h ? splitNow().awake : 0; F.auto = !F.slept && !told; const night = F.shift === 'night' && p?.kind === 'helper' && !v?.off && !(F.every && (!rule || lasting)); $('v-split').hidden = !night || !h; $('v-split-no').hidden = !night || !!h;
   if (night && h) {
-    drawNaps(); const naps = F.slept || [[F.start, F.end]], t = F.slept || !F.wake ? nightSplit({ ...F, on: F.date }, naps) : { asleep: h - F.wake, awake: F.wake }, r = payOn(p, F.date), own = r && (r.night || r.awake), ours = !p.elsewhere; F.wake = t.awake;
+    drawNaps(); const naps = napsNow(), t = splitNow(), r = payOn(p, F.date), own = r && (r.night || r.awake), ours = !p.elsewhere;
     const say = (x, rate, flat) => !ours || !r ? '' : !rate ? ', no rate yet' : `, ${cash(flat ? rate : Math.round(x * rate * 100) / 100)}`, half = naps.some(s => !s[0] !== !s[1]);
     $('v-split-sum').replaceChildren([t.asleep ? `Asleep ${hoursText(t.asleep)}${say(t.asleep, own ? r.night : r?.rate, own && r.by === 'night')}` : '', t.awake ? `Awake ${hoursText(t.awake)}${say(t.awake, own ? r.awake : r?.rate)}` : ''].filter(Boolean).join(' · '), ...(half ? [el('small', '', 'A time is missing, so that part isn’t counted yet.')] : t.out ? [el('small', '', `Only ${timeText({ ...F, on: F.date })} counts.`)] : []));
     $('v-rates').hidden = !ours || !!(r?.night && r?.awake); $('v-rates').textContent = own ? 'Add the missing rate' : r?.rate ? 'Add asleep and awake rates' : 'Add their rates'; $('v-rates').onclick = () => { keep(); openPerson(p, () => drawVisit(), true); };
@@ -340,13 +342,13 @@ function sum() {
 }
 for (const id of ['v-start', 'v-end', 'v-date', 'v-until']) $(id).onchange = () => { const was = F.date; keep(); if (id === 'v-date' && !F.rule && F.days.length === 1 && F.days[0] === weekday(num(was))) F.days = [weekday(num(F.date))]; drawVisit(); };
 $('visit').querySelectorAll('[data-step]').forEach(b => { b.onclick = () => { keep(); const [k, n] = b.dataset.step.split(','), t = mins(F[k]); F[k] = t === null ? k === 'start' ? START[F.shift][0] || '20:00' : F.start ? clock(F.shift === 'night' ? 480 : mins(F.start) + 60) : START[F.shift][1] || '08:00' : clock(t + +n); drawVisit(); }; });
-$('v-up').onclick = () => { keep(); F.slept = [...(F.slept || [[F.start, F.end]]), ['', '']]; drawVisit(); }; $('v-none').onclick = () => { keep(); F.slept = $('v-naps').children.length ? [] : [[F.start, F.end]]; drawVisit(); };
+$('v-up').onclick = () => { keep(); F.slept = [...napsNow(), ['', '']]; drawVisit(); }; $('v-none').onclick = () => { keep(); F.guess = 0; F.slept = $('v-naps').children.length ? [] : null; drawVisit(); };
 $('v-clear').onclick = () => { keep(); F.end = ''; if (F.shift === 'night') F.start = ''; drawVisit(); };
 const lightUp = (id, d) => lit.set(id + d, Date.now());
 $('visit').querySelector('form').onsubmit = e => {
   e.preventDefault(); keep(); if (!F.who) return; const { v, rule } = F, p = personOf(state, F.who), note = tidy(F.note, 200), shift = plain(p) ? mins(F.start) >= 960 ? 'eve' : 'day' : F.shift, base = { who: F.who, start: F.start, end: F.end, shift, note, with: plain(p) ? F.with : [] };
   $('visit').close(); let op, d = F.date;
-  const went = v && !$('v-went').hidden, marks = went ? [['star', F.star ? 1 : 0, v.star], ['said', tidy($('v-said').value, 300), v.said]].filter(([, a, b]) => a !== b) : [], naps = F.slept && F.slept.filter((s, n) => s[0] && s[1] || !n), split = !$('v-split').hidden && naps && (!naps.length || naps[0][0] && naps[0][1]) && JSON.stringify(naps) !== JSON.stringify(v?.slept) ? [['slept', naps]] : [], mark = () => [...marks, ...split].map(([k, to]) => act({ op: 'mark', id: op.v?.id || rule?.id || v.id, date: op.op === 'visit' && !op.v.every ? d : v.key, k, to }, { soon: k === 'slept' ? d : '', say: k === 'star' ? to ? `A star for ${title(F.who)}` : 'Star taken off' : k === 'slept' ? `${title(F.who)}, ${dayText(d)}: ${sleepText(to)}` : 'Noted' }));
+  const went = v && !$('v-went').hidden, marks = went ? [['star', F.star ? 1 : 0, v.star], ['said', tidy($('v-said').value, 300), v.said]].filter(([, a, b]) => a !== b) : [], sure = v?.guess && F.split && nightOver(d, F), naps = (F.slept || (sure ? napsNow() : null))?.filter((s, n) => s[0] && s[1] || !n), split = !$('v-split').hidden && naps && (!naps.length || naps[0][0] && naps[0][1]) && (JSON.stringify(naps) !== JSON.stringify(v?.slept) || sure) ? [['slept', naps]] : [], mark = () => [...marks, ...split].map(([k, to]) => act({ op: 'mark', id: op.v?.id || rule?.id || v.id, date: op.op === 'visit' && !op.v.every ? d : v.key, k, to, ...(k === 'slept' && !nightOver(d, F) ? { guess: 1 } : {}) }, { soon: k === 'slept' ? d : '', say: k === 'star' ? to ? `A star for ${title(F.who)}` : 'Star taken off' : k === 'slept' ? `${title(F.who)}, ${dayText(d)}: ${sleepText(to)}` : 'Noted' }));
   if (rule && F.scope === 'day') {
     op = { op: 'day', id: rule.id, date: v.key, ex: { ...base, on: d } }; lightUp(rule.id, d);
   } else if (rule) {

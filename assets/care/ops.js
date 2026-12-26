@@ -5,7 +5,7 @@
 //   visit:  { id, who, date, start, end, shift, note, with, every, days, until, ex }
 //     who: a person's id, or one of our two faces. every: 0 = just once, else every so many weeks on `days` (0 = Sunday).
 //     No end: just an arrival time. An end at or before the start is the next morning. ex: single days that differ, { date: { off } or { on, who, start, end, shift, note, with } }
-//     marks: what happened on a day, apart from the plan, { date: { late, star, said, slept } }: minutes late, a star for a job well done, a few words to remember, and when he slept in an overnight, for the pay: [[from, to], ...] is when he was asleep, then each time he was up in between; [] is awake all night. (wake: only hours awake, from before the times.)
+//     marks: what happened on a day, apart from the plan, { date: { late, star, said, slept } }: minutes late, a star for a job well done, a few words to remember, and when he slept in an overnight, for the pay: [[from, to], ...] is when he was asleep, then each time he was up in between; [] is awake all night. guess: 1 while that was put down before the night was over. (wake: only hours awake, from before the times.)
 //   checks: { id, who, on, sum, no, lines: [{ v, d, on, start, end, shift, wake, sum }] }: what they were paid, and for which visits (v: its id, d: its key).
 //   away:   { id, from, to, name, who }   when we are the ones who are gone
 //   log:    { n, at, who, what, text, date, id, undo, undone, back }   what each of us changed, newest last. undo: what puts it back, kept for the last 60 changes
@@ -36,8 +36,8 @@ const cleanEx = e => e?.off && !e.who ? { off: 1 } : { ...(e.off ? { off: 1 } : 
 const awake = m => Math.min(24, Math.max(0, Math.round((Number(m?.wake) || 0) * 60) / 60));
 const cleanCheck = c => ({ id: id(c.id), who: id(c.who), on: date(c.on), sum: money(c.sum), no: tidy(c.no, 20), lines: (Array.isArray(c.lines) ? c.lines : []).slice(0, 250).map(l => ({ v: id(l?.v), d: date(l?.d), on: date(l?.on), start: time(l?.start), end: time(l?.end), shift: one(l?.shift, SHIFTS), wake: awake(l), sum: money(l?.sum) })).filter(l => l.v && l.d) });
 const slept = m => { if (!Array.isArray(m?.slept)) return null; const all = m.slept.slice(0, 9).map(s => [time(s?.[0]), time(s?.[1])]); return !all.length ? all : all[0][0] && all[0][1] ? all.filter(s => s[0] && s[1]) : null; };
-const cleanMark = m => { const late = Math.min(600, Math.max(0, m?.late | 0)), said = tidy(m?.said, 300); const nap = slept(m); return late || m?.star || said || nap || awake(m) ? { ...(late ? { late } : {}), ...(m.star ? { star: 1 } : {}), ...(said ? { said } : {}), ...(nap ? { slept: nap } : awake(m) ? { wake: awake(m) } : {}) } : null; };
-const nightOnly = m => slept(m) ? { slept: slept(m) } : awake(m) ? { wake: awake(m) } : null; // what's left when somebody else took the visit: late, a star and the words were about the first one
+const cleanMark = m => { const late = Math.min(600, Math.max(0, m?.late | 0)), said = tidy(m?.said, 300); const nap = slept(m); return late || m?.star || said || nap || awake(m) ? { ...(late ? { late } : {}), ...(m.star ? { star: 1 } : {}), ...(said ? { said } : {}), ...(nap ? { slept: nap, ...(m.guess ? { guess: 1 } : {}) } : awake(m) ? { wake: awake(m) } : {}) } : null; };
+const nightOnly = m => slept(m) ? { slept: slept(m), ...(m.guess ? { guess: 1 } : {}) } : awake(m) ? { wake: awake(m) } : null; // what's left when somebody else took the visit: late, a star and the words were about the first one
 const cleanVisit = v => {
   const every = [0, 1, 2, 3, 4].includes(v.every) ? v.every : 0, days = [...new Set((Array.isArray(v.days) ? v.days : []).filter(d => Number.isInteger(d) && d >= 0 && d < 7))].sort();
   const out = { id: id(v.id), who: id(v.who), date: date(v.date), start: time(v.start), end: time(v.end), shift: one(v.shift, SHIFTS), note: tidy(v.note, 200), with: heads(v.with), every, days: [], until: '', ex: {}, marks: {} };
@@ -60,18 +60,25 @@ export function nightSplit(v, naps) {
   const [[from, to], ...ups] = naps.filter(s => s[0] && s[1]).map(part), down = new Uint8Array(1441); down.fill(1, from, to); for (const [x, y] of ups) down.fill(0, x, y);
   const h = down.reduce((n, x) => n + x, 0) / 60; return { asleep: h, awake: all / 60 - h, out };
 }
+// Nobody has said yet when he slept: a guess (Mat, 2026-12-26), the times of the last night they did, or else 10 to 6, within the visit's own hours.
+export function guessNap(state, v) {
+  let last = '', nap = ['22:00', '06:00']; if (!v.start || !v.end) return null;
+  for (const x of state.visits) for (const [d, m] of Object.entries(x.marks || {})) if (m.slept?.length && d < v.on && d > last) { last = d; nap = m.slept[0]; }
+  const all = hours(v) * 60, a = mins(v.start); let [x, y] = nap.map(t => (mins(t) - a + 1440) % 1440); if (y <= x) { if (x >= all) x = 0; else y = all; } return x >= all ? [[v.start, v.end]] : [[clock(a + x), clock(a + Math.min(y, all))]];
+}
+const guessed = (state, x) => { if (x.shift !== 'night' || x.slept || x.wake) return x; const nap = guessNap(state, x); return nap ? { ...x, slept: nap, guess: 1, auto: 1, wake: nightSplit(x, nap).awake } : x; };
 export const sleepText = naps => !naps.length ? 'he’s awake all night' : `he’s asleep ${timeText({ start: naps[0][0], end: naps[0][1] })}${naps.length > 1 ? ', up ' + and(naps.slice(1).map(([start, end]) => timeText({ start, end }))) : ''}`;
 const shown = (v, day, e) => { const x = planned(v, day, e); if (x.slept && x.start && x.end) x.wake = nightSplit(x, x.slept).awake; return x; };
-const planned = (v, day, e) => ({ id: v.id, key: day, on: day, who: v.who, start: v.start, end: v.end, shift: v.shift, note: v.note, with: v.with, every: v.every, off: 0, changed: 0, was: '', late: 0, star: 0, said: '', slept: null, ...v.marks?.[day], ...(e ? e.off && !e.who ? { off: 1 } : { ...e, on: e.on || day, changed: 1, was: e.who !== v.who ? v.who : '' } : {}), wake: v.marks?.[day]?.wake || 0 });
+const planned = (v, day, e) => ({ id: v.id, key: day, on: day, who: v.who, start: v.start, end: v.end, shift: v.shift, note: v.note, with: v.with, every: v.every, off: 0, changed: 0, was: '', late: 0, star: 0, said: '', slept: null, guess: 0, auto: 0, ...v.marks?.[day], ...(e ? e.off && !e.who ? { off: 1 } : { ...e, on: e.on || day, changed: 1, was: e.who !== v.who ? v.who : '' } : {}), wake: v.marks?.[day]?.wake || 0 });
 const order = v => mins(v.start) ?? { day: 540, eve: 1050, night: 1200 }[v.shift];
 // Everything from one day to another, in order. key is the day it belongs to in its routine, on the day it happens.
 export function happening(state, from, to) {
   const a = num(from), b = num(to), out = [];
   for (const v of state.visits) {
     if (!v.date) continue;
-    if (!v.every) { if (v.date >= from && v.date <= to) out.push(shown(v, v.date)); continue; }
-    for (let n = Math.max(a, num(v.date)); n <= b; n++) if (falls(v, n)) { const d = iso(n), e = v.ex[d]; if (!e?.on || e.on === d) out.push(shown(v, d, e)); }
-    for (const [d, e] of Object.entries(v.ex)) if (e.on && e.on !== d && e.on >= from && e.on <= to && falls(v, num(d))) out.push(shown(v, d, e)); // moved here from another day
+    if (!v.every) { if (v.date >= from && v.date <= to) out.push(guessed(state, shown(v, v.date))); continue; }
+    for (let n = Math.max(a, num(v.date)); n <= b; n++) if (falls(v, n)) { const d = iso(n), e = v.ex[d]; if (!e?.on || e.on === d) out.push(guessed(state, shown(v, d, e))); }
+    for (const [d, e] of Object.entries(v.ex)) if (e.on && e.on !== d && e.on >= from && e.on <= to && falls(v, num(d))) out.push(guessed(state, shown(v, d, e))); // moved here from another day
   }
   return out.sort((x, y) => x.on < y.on ? -1 : x.on > y.on ? 1 : order(x) - order(y) || (x.id < y.id ? -1 : 1));
 }
@@ -107,7 +114,7 @@ export function reckon(p, v) {
     const up = h === null ? v.wake || 0 : Math.min(v.wake || 0, h), flat = r.by === 'night';
     if (h === null && !flat) return lack('hours');
     if (h === null || h > up) { if (!r.night) return lack('asleep'); parts.push(flat ? { rate: r.night, how: 'night' } : { h: h - up, rate: r.night, how: 'asleep' }); } else if (flat && r.night) parts.push({ rate: r.night, how: 'night' });
-    if (up) { if (!r.awake) return lack('awake'); parts.push({ h: up, rate: r.awake, how: 'awake' }); }
+    if (up && !(flat && !r.awake && v.auto)) { if (!r.awake) return lack('awake'); parts.push({ h: up, rate: r.awake, how: 'awake' }); }
   } else { if (!r.rate) return lack('rate'); if (h === null) return lack('hours'); parts.push({ h, rate: r.rate, how: '' }); }
   return { sum: Math.round(parts.reduce((n, x) => n + (x.h ?? 1) * x.rate, 0) * 100) / 100, parts, need: '' };
 }
@@ -223,9 +230,9 @@ function change(state, op, ours) {
     }
     case 'mark': { // what happened that day: late, star, said or wake, one at a time
       const v = state.visits.find(x => x.id === id(op.id)), d = date(op.date), k = one(op.k, ['late', 'star', 'said', 'wake', 'slept']); if (!v || !d || (v.every ? !falls(v, num(d)) : d !== v.date)) return;
-      const was = v.marks?.[d] || null, m = cleanMark({ ...was, [k]: op.to }); if (same(m, was)) return;
+      const was = v.marks?.[d] || null, m = cleanMark({ ...was, [k]: op.to, ...(k === 'slept' ? { guess: op.guess ? 1 : 0 } : {}) }); if (same(m, was)) return;
       state.visits = put(state.visits, { ...v, marks: only(v.marks, d, m) }); const s = shown(v, d, v.ex[d]), who = `${named(state, s.who, ours)}, ${dayText(s.on)}`;
-      note(k === 'late' ? m?.late ? 'Late' : 'On time after all' : k === 'wake' || k === 'slept' ? 'Overnight' : k === 'star' ? m?.star ? 'Star' : 'Star taken off' : 'Note', k === 'late' && m?.late ? `${who}, about ${lateText(m.late)}${s.start ? `, so ${hourText(clock(mins(s.start) + m.late))}` : ''}` : k === 'said' && m?.said ? `${who}: ${tidy(m.said, 90)}` : k === 'slept' ? `${who}, ${sleepText(m?.slept || [])}` : k === 'wake' ? `${who}, ${m?.wake ? 'he’s awake ' + hoursText(m.wake) : 'he’s asleep all night'}` : who, s.on, v.id + d + k); return;
+      note(k === 'late' ? m?.late ? 'Late' : 'On time after all' : k === 'wake' || k === 'slept' ? 'Overnight' : k === 'star' ? m?.star ? 'Star' : 'Star taken off' : 'Note', k === 'late' && m?.late ? `${who}, about ${lateText(m.late)}${s.start ? `, so ${hourText(clock(mins(s.start) + m.late))}` : ''}` : k === 'said' && m?.said ? `${who}: ${tidy(m.said, 90)}` : k === 'slept' ? `${who}, ${m?.guess ? 'a guess: ' : ''}${sleepText(m?.slept || [])}` : k === 'wake' ? `${who}, ${m?.wake ? 'he’s awake ' + hoursText(m.wake) : 'he’s asleep all night'}` : who, s.on, v.id + d + k); return;
     }
     case 'swap': { // two people trade places, for those days only. a, b: { id, date }
       const [a, b] = [op.a, op.b].map(x => { const v = state.visits.find(y => y.id === id(x?.id)), d = date(x?.date); return v && d && (v.every ? falls(v, num(d)) : d === v.date) ? { v, d, s: shown(v, d, v.ex[d]) } : null; });
