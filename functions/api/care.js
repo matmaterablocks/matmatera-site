@@ -22,7 +22,7 @@ export async function onRequest({ request, env }) {
   if (request.method === 'GET' && url.searchParams.has('manifest')) {
     const wall = /(^|;\s*)care-night=1/.test(request.headers.get('cookie') || '') ? '#14110e' : '#f2f2f0'; // the page says which mode the phone is in
     const who = (url.searchParams.get('for') || '').match(/^[a-z]{1,12}$/)?.[0]; // an iPhone's installed app starts with nothing remembered
-    const icon = (n, round) => ({ src: `/assets/care/icon-${round ? 'round-' : ''}${n}.png?v=2`, sizes: `${n}x${n}`, type: 'image/png', ...(round ? { purpose: 'maskable' } : {}) });
+    const icon = (n, round) => ({ src: `/assets/care/icon-${round ? 'round-' : ''}${n}.png?v=3`, sizes: `${n}x${n}`, type: 'image/png', ...(round ? { purpose: 'maskable' } : {}) });
     return reply({
       name: 'Care calendar', short_name: 'Care', id: '/care', scope: '/care', display: 'standalone', start_url: '/care?k=' + encodeURIComponent(key) + (who ? '&for=' + who : ''),
       background_color: wall, theme_color: wall, icons: [icon(192), icon(512), icon(192, 1), icon(512, 1)],

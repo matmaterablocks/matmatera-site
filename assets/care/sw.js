@@ -46,7 +46,7 @@ self.addEventListener('push', e => e.waitUntil((async () => {
   let news = [], from = '', say = '';
   try { ({ news, from = '', say = '' } = await (await fetch(api + '&view=bell', { signal: AbortSignal.timeout(6000) })).json()); } catch { /* say it without */ }
   const more = news.length - 3, body = say || (news.length ? news.slice(-3).join('\n') + (more > 0 ? `\nand ${more} more` : '') : `${from || 'Someone'} wants you to look at the care calendar.`);
-  await self.registration.showNotification(from ? `Ding dong! It’s ${from}` : 'Ding dong!', { body, icon: '/assets/care/icon-192.png?v=2', badge: '/assets/care/badge.png?v=1', tag: 'bell', renotify: true, vibrate: [90, 60, 220] });
+  await self.registration.showNotification(from ? `Ding dong! It’s ${from}` : 'Ding dong!', { body, icon: '/assets/care/icon-192.png?v=3', badge: '/assets/care/badge.png?v=1', tag: 'bell', renotify: true, vibrate: [90, 60, 220] });
 })()));
 self.addEventListener('notificationclick', e => {
   e.notification.close();
