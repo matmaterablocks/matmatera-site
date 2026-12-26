@@ -1,5 +1,5 @@
 // The care calendar's page. The rules are in ops.js, the faces in faces.js; names and visits come from /api/care.
-import { FACE, KINDS, SHIFT, SHIFTS, and, apply, around, awayOn, blank, canUndo, clock, cost, dayName, dayText, daysText, happening, hourText, hours, iso, mins, monthDay, monthName, news, nextDay, num, paid, payFor, payOn, personOf, routineText, sunday, tidy, timeText, titleOf, weekday } from '/assets/care/ops.js?v=31e5882b';
+import { FACE, KINDS, SHIFT, SHIFTS, and, apply, around, awayOn, blank, canUndo, clock, cost, dayName, dayText, daysText, happening, hourText, hours, iso, lateText, mins, monthDay, monthName, news, nextDay, num, paid, payFor, payOn, personOf, routineText, sunday, tidy, timeText, titleOf, weekday } from '/assets/care/ops.js?v=17c3a5b9';
 import { HAIRS, HAIR_NAMES, HUES, SKINS, TONES, US, draw as drawFace, readLook, writeLook } from '/assets/care/faces.js?v=ee93f799';
 const KEY = window.KEY, $ = id => document.getElementById(id), API = '/api/care?k=' + encodeURIComponent(KEY), STORE = 'care-' + KEY;
 const recall = k => { try { return localStorage.getItem(k) || ''; } catch { return ''; } }, remember = (k, v) => { try { localStorage.setItem(k, v); } catch { /* storage off */ } };
@@ -7,6 +7,7 @@ const el = (tag, cls, ...inside) => { const e = document.createElement(tag); if 
 const svg = (box, d, more = '') => `<svg viewBox="0 0 ${box} ${box}" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${more}>${d}</svg>`;
 const ICON = {
   left: svg(20, '<path d="M12.5 4l-6 6 6 6"/>'), right: svg(20, '<path d="M7.5 4l6 6-6 6"/>'), down: svg(20, '<path d="M4 7l6 6 6-6"/>'), plus: svg(20, '<path d="M10 4v12M4 10h12"/>'), check: svg(20, '<path d="M4 10.5 8.5 15 16 5.5"/>'),
+  x: svg(20, '<path d="M5 5l10 10M15 5 5 15"/>'), star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg>',
   phone: svg(20, '<path d="M4 3.500h3l1.5 4-2 1.500c.8 2 2.5 3.7 4.5 4.500l1.5-2 4 1.500v3c0 .6-.4 1-1 1C9 17 3 11 3 4.500c0-.6.4-1 1-1z" stroke-width="2"/>'), text: svg(20, '<path d="M3 4h14v9.500H9L5 17v-3.500H3z" stroke-width="2"/>'),
   sun: svg(20, '<circle cx="10" cy="10" r="3.6"/><path d="M10 1.800v1.600M10 16.600v1.600M1.8 10h1.600M16.6 10h1.600M4.2 4.200l1.1 1.100M14.7 14.700l1.1 1.100M4.2 15.800l1.1-1.100M14.7 5.300l1.1-1.1" stroke-width="2"/>'), moon: svg(20, '<path d="M16.5 12.200A7 7 0 0 1 7.8 3.500a7 7 0 1 0 8.7 8.700z" fill="currentColor" stroke-width="1.5"/>'),
 };
@@ -48,13 +49,18 @@ function visitRow(v, { dated } = {}) {
   const row = tint(el('button', 'visit' + (v.off ? ' off' : here ? ' now' : end ? ' past' : '')), colours(v.who)), words = el('span'), when = el('span', 't');
   if (v.shift !== 'day') when.innerHTML = v.shift === 'night' ? ICON.moon : ''; when.append((dated ? dayText(v.on) + ', ' : '') + timeText(v) + (nextDay(v) && v.end ? (v.shift === 'night' ? '' : ' the next day') : ''));
   words.append(el('b', '', title(v.who)), when);
-  const about = [here ? 'Here now' : '', v.off ? 'Not coming' : '', v.was ? 'for ' + title(v.was) : '', p?.name ? p.kind === 'helper' ? '' : p.job : '', v.note].filter(Boolean);
-  if (about.length) words.append(el('small', '', about.join(' · ')));
+  const lateNow = v.late && !v.off && v.on === now && !end && !here, late = v.late && !v.off ? lateNow || v.on > now ? `Running late${v.start ? ', around ' + hourText(clock(mins(v.start) + v.late)) : ` by ${lateText(v.late)}`}` : `${lateText(v.late).replace(/^a/, 'A')} late` : '';
+  const about = [here ? 'Here now' : '', v.off ? 'Not coming' + (dated ? '' : ' today'.repeat(v.on === now)) : '', v.was ? 'for ' + title(v.was) : '', v.shift === 'night' && !v.off && v.wake ? 'he’s awake' : '', p?.name ? p.kind === 'helper' ? '' : p.job : '', v.note].filter(Boolean);
+  if (late) words.append(el('small', 'late', late)); if (about.length) words.append(el('small', '', about.join(' · '))); if (v.said && !v.off) words.append(el('small', 'said', v.said));
   row.append(face(v.who), words);
   if (!v.off && (v.with.length || p?.kind === 'doctor')) { const h = el('span', 'heads'); if (v.with.length) h.append(...v.with.map(w => face(w))); else h.innerHTML = NOBODY; row.append(h); }
   if (Date.now() - lit.get(v.id + v.on) < 2400) row.classList.add('lit');
-  row.onclick = () => openVisit(v); return row;
+  row.onclick = () => openVisit(v); const li = el('div', 'row', row); rowVisit.set(li, v);
+  // A star for a job well done: once they've come.
+  if (!v.off && (here || end) && !US[v.who] && p?.kind !== 'doctor') { const b = el('button', 'star' + (v.star ? ' on' : '')); b.innerHTML = ICON.star; b.setAttribute('aria-pressed', !!v.star); b.setAttribute('aria-label', `Good job, ${title(v.who)}`); b.onclick = () => star(v, !v.star); li.append(b); }
+  return li;
 }
+const rowVisit = new WeakMap(), star = (v, on) => { if (act({ op: 'mark', id: v.id, date: v.key, k: 'star', to: on ? 1 : 0 }, { say: on ? `A star for ${title(v.who)}` : 'Star taken off' }) && on) sound('star'); };
 const spanEnd = v => { const s = mins(v.start) ?? (v.shift === 'night' ? 1200 : v.shift === 'eve' ? 1050 : 1440), e = mins(v.end); return nextDay(v) ? 9999 : e ?? s + 60; };
 const awayText = (a, d) => `${a.name || 'Getaway'}${a.from === a.to ? '' : d === a.from ? ', leaving' : d === a.to ? ', back today' : ''}`;
 const bothAway = d => awayOn(state, d).find(a => a.who.length !== 1);
@@ -72,6 +78,7 @@ function dayCard(d, all) {
 const byDay = (from, to) => { const m = new Map(); for (const v of happening(state, from, to)) m.has(v.on) ? m.get(v.on).push(v) : m.set(v.on, [v]); return m; };
 function drawWeek() {
   const m = byDay(anchor, plusDays(anchor, days - 1)), box = $('week'), out = [];
+  if (me && state.visits.length && !recall('care-tips')) { const b = el('section', 'paper new-box'), ok = el('button', 'solid', 'Got it'), h = el('div', 'head', el('span', '', 'Quick ways')); ok.style.cssText = 'min-height:44px;padding:0 15px'; ok.onclick = () => { remember('care-tips', 1); draw(); }; h.append(ok); const p = el('p', 'pad', 'Swipe a visit left: not coming that day. Press and hold it: someone else, or late. Hold and drag it onto another: the two trade places.'); b.append(h, p); out.push(b); }
   const fresh = me ? news(state, other(), +recall('care-seen') || 0) : [];
   if (fresh.length) {
     const b = el('section', 'paper new-box'), h = el('div', 'head', face(other()), el('span', '', `New from ${them()}`)), ok = el('button', 'solid', 'Got it'), ul = el('ul'); ok.style.cssText = 'min-height:44px;padding:0 15px';
@@ -126,7 +133,7 @@ function paySection() {
   span.append(turn(-1, ICON.left, 'Before'), el('b', '', wk ? `${monthDay(from)} – ${monthDay(to)}` : `${monthName(from)} ${from.slice(0, 4)}`), turn(1, ICON.right, 'After')); box.append(seg, span);
   const rows = payFor(state, from, to, at.date), any = present().some(paid); if (!rows.length) box.append(el('p', 'pad grey', 'Nobody comes in this time.'));
   for (const r of rows) {
-    const some = [r.hours ? round(r.hours) + (r.hours === 1 ? ' hour' : ' hours') : '', r.nights ? r.nights + (r.nights === 1 ? ' overnight' : ' overnights') : '', !r.hours && !r.nights ? r.visits + (r.visits === 1 ? ' visit' : ' visits') : '', r.unknown ? `${r.unknown} without hours, not counted` : ''].filter(Boolean).join(', ');
+    const some = [r.hours ? round(r.hours) + (r.hours === 1 ? ' hour' : ' hours') : '', r.nights ? r.nights + (r.nights === 1 ? ' overnight' : ' overnights') : '', !r.hours && !r.nights ? r.visits + (r.visits === 1 ? ' visit' : ' visits') : '', r.unknown ? `${r.unknown} not counted: hours or rate missing` : ''].filter(Boolean).join(', ');
     const e = el('button', 'pay-row', face(r.p, false), el('span', '', titleOf(r.p), el('small', '', some)), any ? el('b', '', paid(r.p) ? cash(r.cost) : '–') : ''); e.style.width = '100%'; e.onclick = () => openCard(r.p.id); box.append(e);
   }
   const all = rows.reduce((n, r) => n + r.cost, 0), so = rows.reduce((n, r) => n + r.sofar, 0);
@@ -143,14 +150,16 @@ function drawPeople() {
 function drawTop() {
   const { here, next } = showing, s = $('status'), show = here.filter(v => personOf(state, v.who)?.kind !== 'doctor').slice(0, 2), h = $('house'); s.replaceChildren();
   if (here.length) { const v = here[0], who = here.length > 1 ? and(here.slice(0, 2).map(v => title(v.who))) : title(v.who), end = here.length === 1 && v.end; s.append(el('b', '', who), here.length > 1 ? ' are here' : personOf(state, v.who)?.kind === 'doctor' ? ' now' : end ? ' is here until ' + hourText(v.end) : ' is here'); }
-  else if (next) { const n = num(next.on) - num(at.date); s.append('Next: ', el('b', '', title(next.who)), ', ' + [n === 0 ? '' : n === 1 ? 'tomorrow' : n < 7 ? dayName(next.on) : monthDay(next.on), next.start ? hourText(next.start) : next.shift === 'night' ? 'overnight' : ''].filter(Boolean).join(', ')); }
+  else if (next) { const n = num(next.on) - num(at.date); s.append('Next: ', el('b', '', title(next.who)), ', ' + [n === 0 ? '' : n === 1 ? 'tomorrow' : n < 7 ? dayName(next.on) : monthDay(next.on), next.start ? hourText(clock(mins(next.start) + next.late)) + (next.late ? ', running late' : '') : next.shift === 'night' ? 'overnight' : ''].filter(Boolean).join(', ')); }
   else s.textContent = state.visits.length ? 'Nobody coming up' : 'Who’s coming, and when';
   h.innerHTML = HOUSE(show.length); show.forEach((v, n) => { const f = face(v.who, false); if (show.length > 1) f.classList.add('n2'); h.append(f); }); if (show.length) { const w = el('span'); w.innerHTML = FRAME; const g = w.firstChild; g.style.cssText = 'position:absolute;inset:0;width:100%;height:100%'; h.append(g); } else h.insertAdjacentHTML('beforeend', FRAME); h.lastElementChild.style.cssText = 'position:absolute;inset:0;width:100%;height:100%';
   h.setAttribute('aria-label', 'Go to today. ' + s.textContent);
   const n = me && bell !== undefined ? news(state, me, bell?.rung?.[me] || 0).length : 0, b = $('bell'); if (!b.firstChild) b.innerHTML = BELL(); b.querySelector('b')?.remove(); if (n) b.append(el('b', '', n > 9 ? '9+' : n)); b.setAttribute('aria-label', `Ring ${them()}${n ? `, ${n} changes to tell` : ''}`);
   $('self').replaceChildren(US[me] ? face(me) : ''); $('say').hidden = !bad; $('say').textContent = bad;
 }
+let waiting = false; // something arrived while a card was in hand: drawn once it's let go
 function draw() {
+  if (hand) { waiting = true; return; }
   at = nowAt(); showing = around(state, at); anchor ||= at.date; topDay ||= at.date; month ||= at.date.slice(0, 7); if (view === 'month' && wide.matches) view = 'week';
   document.body.className = view === 'people' ? '' : wide.matches ? 'both' : '';
   $('week').hidden = view !== 'week'; $('side').hidden = view === 'people' || view === 'week' && !wide.matches; $('people').hidden = view !== 'people'; $('strip').hidden = view !== 'week'; $('prev').hidden = $('next').hidden = view === 'people'; $('title').style.marginLeft = view === 'people' ? '11px' : '';
@@ -199,20 +208,21 @@ document.addEventListener('touchmove', e => { if (!pinch || e.touches.length !==
 document.addEventListener('touchend', e => { if (pinch && e.touches.length < 2) { pinch = null; remember('care-size', size); stick(); } });
 
 /* ---- changing things ---- */
-function act(op, { say, soon } = {}) {
+function act(op, { say, soon, slip } = {}) { // slip: a swipe or a drop, easily done by accident, so its message has an Undo
   op.by = me; op.t = Math.max(Date.now(), (queue.at(-1)?.t || 0) + 1); const n = state.n; const next = { ...state }; apply(next, op, called); if (next.n === n) return false;
   queue.push(op); state = next; save(); draw(); sync();
-  const near = soon && num(soon) - num(at.date) <= 2 && num(soon) >= num(at.date); toast(say || 'Saved', near ? { text: `Tell ${them()}`, go: () => tapBell() } : null); return true;
+  const near = soon && num(soon) - num(at.date) <= 2 && num(soon) >= num(at.date); toast(say || 'Saved', near ? { text: `Tell ${them()}`, go: () => tapBell() } : null, slip ? () => act({ op: 'undo', of: op.t, whose: me }, { say: 'Taken back' }) : null); return true;
 }
 let toasting;
-function toast(text, button) {
+function toast(text, button, undo) {
   const t = $('toast'); clearTimeout(toasting); t.replaceChildren(el('span', '', text)); if (button) { const b = el(button.href ? 'a' : 'button', 'solid', button.text); if (button.href) b.href = button.href; b.onclick = () => { t.hidden = true; button.go?.(); }; t.append(b); }
-  t.hidden = false; toasting = setTimeout(() => { t.hidden = true; }, button ? 9000 : 3500);
+  if (undo) { const u = el('button', 'link', 'Undo'); u.onclick = () => { t.hidden = true; undo(); }; t.firstChild.after(u); }
+  t.hidden = false; toasting = setTimeout(() => { t.hidden = true; }, button || undo ? 9000 : 3500);
 }
 // A row of buttons with one picked. all: [[value, words], …]
 function choose(box, all, now, pick) { box.replaceChildren(...all.map(([v, t]) => { const b = el('button', '', t); b.setAttribute('aria-pressed', v === now); b.onclick = () => pick(v); return b; })); }
 const show = d => { d.showModal(); d.scrollTop = 0; };
-document.querySelectorAll('dialog').forEach(d => { d.addEventListener('click', e => { if (e.target === d && d.id !== 'who') d.close(); }); d.querySelectorAll('[data-close]').forEach(b => { b.onclick = () => d.close(); }); });
+document.querySelectorAll('dialog').forEach(d => { if (!['who', 'ask', 'bell-box'].includes(d.id)) { const x = el('button', 'x'); x.innerHTML = ICON.x; x.dataset.close = ''; x.setAttribute('aria-label', 'Close'); d.prepend(x); } d.addEventListener('click', e => { if (e.target === d && d.id !== 'who') d.close(); }); d.querySelectorAll('[data-close]').forEach(b => { b.onclick = () => d.close(); }); });
 const sure = (t, p, yes) => new Promise(ok => { $('ask-t').textContent = t; $('ask-p').textContent = p; $('ask-yes').textContent = yes; const d = $('ask'); d.returnValue = ''; d.onclose = () => ok(d.returnValue === 'yes'); show(d); });
 function heads(box, on, pick) { box.replaceChildren(...Object.keys(US).map(w => { const b = el('button', '', face(w), nameOf(w)); b.setAttribute('aria-pressed', on.includes(w)); b.onclick = () => pick(on.includes(w) ? on.filter(x => x !== w) : [...on, w]); return b; })); }
 
@@ -228,10 +238,10 @@ function suggest(who, shift) {
 const plain = p => p && (p.kind === 'nurse' || p.kind === 'doctor'); // no shifts, just a time
 function openVisit(v, given = {}) {
   const date = given.date || at.date;
-  F = v ? { v, who: v.who, shift: v.shift, start: v.start, end: v.end, note: v.note, with: v.with, date: v.on, scope: 'day', every: 0, days: [], until: '' } : { v: null, who: given.who || '', shift: given.shift || '', start: '', end: '', note: '', with: [], date, every: 0, days: [weekday(num(date))], until: '', given: !!given.shift };
+  F = v ? { v, who: v.who, shift: v.shift, wake: v.wake, star: v.star, start: v.start, end: v.end, note: v.note, with: v.with, date: v.on, scope: 'day', every: 0, days: [], until: '' } : { v: null, wake: 0, who: given.who || '', shift: given.shift || '', start: '', end: '', note: '', with: [], date, every: 0, days: [weekday(num(date))], until: '', given: !!given.shift };
   const rule = v?.every ? state.visits.find(x => x.id === v.id) : null; if (rule) Object.assign(F, { rule, every: rule.every, days: rule.days, until: rule.until });
   if (!v) { if (!F.shift) F.shift = personOf(state, F.who)?.usual || (happening(state, date, date).some(x => x.shift === 'day' && !x.off) ? 'eve' : 'day'); [F.start, F.end] = suggest(F.who, F.shift); }
-  $('v-note').value = F.note; $('v-date').value = F.date; $('v-until').value = F.until; drawVisit(); show($('visit'));
+  $('v-note').value = F.note; $('v-said').value = v?.said || ''; $('v-date').value = F.date; $('v-until').value = F.until; drawVisit(); show($('visit'));
 }
 function drawVisit() {
   const { v, rule } = F, p = personOf(state, F.who), lasting = rule && F.scope === 'on', wday = [...new Set(happening(state, plusDays(at.date, -45), plusDays(at.date, 21)).filter(x => x.shift === F.shift).map(x => x.who))];
@@ -241,6 +251,8 @@ function drawVisit() {
   row.replaceChildren(...[...list.map(p => p.id), ...Object.keys(US)].map(who => { const b = tint(el('button', '', face(who), title(who)), colours(who)); b.setAttribute('aria-pressed', who === F.who); b.onclick = () => { const was = F.who; F.who = who; if (!v && was !== who) { const p = personOf(state, who); if (!F.given && p?.usual) F.shift = p.usual; [F.start, F.end] = suggest(who, F.shift); } drawVisit(); }; return b; }), (() => { const b = el('button'); b.innerHTML = `<span class="nobody">${ICON.plus}</span>`; b.append('New'); b.onclick = () => { keep(); openPerson(null, id => { F.who = id; const p = personOf(state, id); if (!v) { if (!F.given && p.usual) F.shift = p.usual; [F.start, F.end] = suggest(id, F.shift); } drawVisit(); }); }; return b; })()); row.scrollLeft = slid;
   $('v-shift-box').hidden = plain(p); choose($('v-shift'), SHIFTS.map(s => [s, SHIFT[s]]), F.shift, s => { keep(); if (s !== F.shift) { F.shift = s; [F.start, F.end] = suggest(F.who, s); } drawVisit(); });
   for (const k of ['start', 'end']) if ($('v-' + k).value !== F[k]) $('v-' + k).value = F[k]; $('v-clear').hidden = !F.end && !(F.shift === 'night' && F.start);
+  $('v-wake-box').hidden = plain(p) || F.shift !== 'night'; choose($('v-wake'), [[0, 'Asleep'], [1, 'Awake']], F.wake ? 1 : 0, w => { keep(); F.wake = w; drawVisit(); });
+  $('v-went').hidden = !v || v.off || v.on > at.date; const b = $('v-star'); b.hidden = !v || US[v.who] || personOf(state, v.who)?.kind === 'doctor'; b.innerHTML = ICON.star; b.append('Good job'); b.setAttribute('aria-checked', !!F.star); b.onclick = () => { keep(); F.star = F.star ? 0 : 1; drawVisit(); };
   $('v-scope-box').hidden = !rule || v.off; choose($('v-scope'), [['day', 'Just this day'], ['on', 'From now on']], F.scope, s => { keep(); F.scope = s; drawVisit(); });
   $('v-date-box').hidden = lasting; $('v-date-t').textContent = !rule && F.every ? 'Starting' : 'Day';
   $('v-every-box').hidden = rule && !lasting; choose($('v-every'), [...(rule ? [] : [[0, 'Once']]), [1, 'Weekly'], [2, '2 wks'], [3, '3 wks'], [4, '4 wks']], F.every, e => { keep(); F.every = e; drawVisit(); });
@@ -252,7 +264,7 @@ function drawVisit() {
 const keep = () => { F.start = $('v-start').value; F.end = $('v-end').value; F.note = $('v-note').value; F.date = $('v-date').value || F.date; F.until = $('v-until').value; };
 function sum() {
   const p = personOf(state, F.who), v = { ...F, on: F.date }, h = hours(v), lasting = F.every && (!F.rule || F.scope === 'on'), c = p && !plain(p) ? cost(p, v) : 0;
-  $('v-sum').textContent = !F.who ? '' : [`${title(F.who)}, ${lasting ? routineText(F).replace(/^E/, 'e') : dayText(F.date)}, ${timeText(v)}`, h ? `${round(h)} ${h === 1 ? 'hour' : 'hours'}${nextDay(v) ? ', until the next morning' : ''}` : '', c ? cash(c) + (lasting ? ' each time' : '') : ''].filter(Boolean).join(' · ');
+  $('v-sum').textContent = !F.who ? '' : [`${title(F.who)}, ${lasting ? routineText(F).replace(/^E/, 'e') : dayText(F.date)}, ${timeText(v)}${v.shift === 'night' && !plain(p) ? v.wake ? ', he’s awake' : ', he’s asleep' : ''}`, h ? `${round(h)} ${h === 1 ? 'hour' : 'hours'}${nextDay(v) ? ', until the next morning' : ''}` : '', c ? cash(c) + (lasting ? ' each time' : '') : ''].filter(Boolean).join(' · ');
   $('v-save').disabled = !F.who; $('v-save').style.opacity = F.who ? '' : .45; $('v-save').textContent = F.who ? 'Save' : 'Pick who’s coming';
 }
 for (const id of ['v-start', 'v-end', 'v-date', 'v-until']) $(id).onchange = () => { const was = F.date; keep(); if (id === 'v-date' && !F.rule && F.days.length === 1 && F.days[0] === weekday(num(was))) F.days = [weekday(num(F.date))]; drawVisit(); };
@@ -260,22 +272,89 @@ $('visit').querySelectorAll('[data-step]').forEach(b => { b.onclick = () => { ke
 $('v-clear').onclick = () => { keep(); F.end = ''; if (F.shift === 'night') F.start = ''; drawVisit(); };
 const lightUp = (id, d) => lit.set(id + d, Date.now());
 $('visit').querySelector('form').onsubmit = e => {
-  e.preventDefault(); keep(); if (!F.who) return; const { v, rule } = F, p = personOf(state, F.who), note = tidy(F.note, 200), shift = plain(p) ? mins(F.start) >= 960 ? 'eve' : 'day' : F.shift, base = { who: F.who, start: F.start, end: F.end, shift, note, with: plain(p) ? F.with : [] };
+  e.preventDefault(); keep(); if (!F.who) return; const { v, rule } = F, p = personOf(state, F.who), note = tidy(F.note, 200), shift = plain(p) ? mins(F.start) >= 960 ? 'eve' : 'day' : F.shift, base = { who: F.who, start: F.start, end: F.end, shift, wake: shift === 'night' && F.wake ? 1 : 0, note, with: plain(p) ? F.with : [] };
   $('visit').close(); let op, d = F.date;
+  const went = v && !$('v-went').hidden, marks = went ? [['star', F.star ? 1 : 0, v.star], ['said', tidy($('v-said').value, 300), v.said]].filter(([, a, b]) => a !== b) : [], mark = () => marks.map(([k, to]) => act({ op: 'mark', id: op.v?.id || rule?.id || v.id, date: op.op === 'visit' && !op.v.every ? d : v.key, k, to }, { say: k === 'star' ? to ? `A star for ${title(F.who)}` : 'Star taken off' : 'Noted' }));
   if (rule && F.scope === 'day') {
-    const same = F.who === rule.who && base.start === rule.start && base.end === rule.end && shift === rule.shift && note === rule.note && d === v.key && base.with.join() === rule.with.join();
-    op = { op: 'day', id: rule.id, date: v.key, ex: same ? null : { ...base, on: d } }; lightUp(rule.id, d);
+    op = { op: 'day', id: rule.id, date: v.key, ex: { ...base, on: d } }; lightUp(rule.id, d);
   } else if (rule) {
     const next = { ...rule, ...base, every: F.every, days: F.days, until: F.until }; d = v.key;
     op = v.key <= rule.date ? { op: 'visit', v: next } : { op: 'from', id: rule.id, date: v.key, v: { ...next, id: newId() } };
-  } else { const id = v?.id || newId(); op = { op: 'visit', v: { ...base, id, date: d, every: F.every, days: F.every ? F.days : [], until: F.every ? F.until : '', ex: {} } }; lightUp(id, d); }
-  if (!act(op, { soon: d, say: `${title(F.who)}, ${op.op === 'day' || !F.every ? dayText(d) : 'saved'}${op.op === 'day' || !F.every ? ', ' + timeText({ ...base }) : ''}` })) return;
+  } else { const id = v?.id || newId(); op = { op: 'visit', v: { ...(v ? state.visits.find(x => x.id === id) : {}), ...base, id, date: d, every: F.every, days: F.every ? F.days : [], until: F.every ? F.until : '', ex: {} } }; lightUp(id, d); }
+  if (!act(op, { soon: d, say: `${title(F.who)}, ${op.op === 'day' || !F.every ? dayText(d) : 'saved'}${op.op === 'day' || !F.every ? ', ' + timeText({ ...base }) : ''}` })) { mark(); return; } mark();
   sound('plop'); if (!$('d' + d) || view !== 'week') return; const r = $('d' + d).getBoundingClientRect(); if (r.top < 120 || r.bottom > innerHeight) go(d);
 };
-$('v-off').onclick = () => { const { v, rule } = F; $('visit').close(); if (v.off) return act({ op: 'day', id: rule.id, date: v.key, ex: null }, { soon: v.key, say: `${title(v.who)} is coming ${dayText(v.key)}` }); F.scope === 'on' ? act({ op: 'stop', id: rule.id, until: plusDays(v.key, -1) }, { soon: v.key, say: `${title(rule.who)} no longer comes ${daysText(rule.days)}` }) : act({ op: 'day', id: rule.id, date: v.key, ex: { off: 1 } }, { soon: v.on, say: `${title(v.who)} isn’t coming ${dayText(v.on)}` }); };
+$('v-off').onclick = () => { const { v, rule } = F; $('visit').close(); if (v.off) return act({ op: 'day', id: rule.id, date: v.key, ex: { who: v.who, on: v.on, start: v.start, end: v.end, shift: v.shift, wake: v.wake, note: v.note, with: v.with } }, { soon: v.key, say: `${title(v.who)} is coming ${dayText(v.key)}` }); F.scope === 'on' ? act({ op: 'stop', id: rule.id, until: plusDays(v.key, -1) }, { soon: v.key, say: `${title(rule.who)} no longer comes ${daysText(rule.days)}` }) : act({ op: 'day', id: rule.id, date: v.key, ex: { off: 1 } }, { soon: v.on, say: `${title(v.who)} isn’t coming ${dayText(v.on)}` }); };
 $('v-usual').onclick = () => { const { v, rule } = F; $('visit').close(); act({ op: 'day', id: rule.id, date: v.key, ex: null }, { soon: v.on, say: 'Back to the usual' }); };
 $('v-drop').onclick = () => { const { v } = F; $('visit').close(); act({ op: 'drop', id: v.id }, { soon: v.on, say: `Removed ${title(v.who)}, ${dayText(v.on)}` }); };
 $('v-trip').onclick = () => { $('visit').close(); openTrip(null, F.date); };
+
+/* ---- the quick sheet, from holding a card: someone else for that day, or running late ---- */
+const setWho = (v, who) => { const x = state.visits.find(y => y.id === v.id); if (!x) return; lightUp(v.id, v.on); const about = { soon: v.on, say: `${title(who)} for ${title(v.who)}, ${dayText(v.on)}` }; return act(x.every ? { op: 'day', id: x.id, date: v.key, ex: { who, on: v.on, start: v.start, end: v.end, shift: v.shift, wake: v.wake, note: v.note, with: v.with } } : { op: 'visit', v: { ...x, who } }, about); };
+function openQuick(v) {
+  const p = personOf(state, v.who), nurse = plain(p), over = v.on < at.date;
+  $('q-t').textContent = title(v.who); $('q-when').textContent = `${dayText(v.on)}, ${timeText(v)}`;
+  $('q-late').hidden = $('q-late-t').hidden = over; choose($('q-late'), [[15, '15 min'], [30, '30 min'], [60, '1 hour'], ...(v.late ? [[0, 'Not late']] : [])], v.late || -1, n => { $('quick').close(); act({ op: 'mark', id: v.id, date: v.key, k: 'late', to: n }, { soon: v.on, say: n ? `${title(v.who)} is late, about ${lateText(n)}` : `${title(v.who)} is on time after all` }); });
+  const often = new Map(); for (const x of happening(state, plusDays(at.date, -45), plusDays(at.date, 14))) if (x.shift === v.shift) often.set(x.who, (often.get(x.who) || 0) + 1);
+  const list = present().filter(x => x.id !== v.who && (nurse ? x.kind === p.kind : ['helper', 'family'].includes(x.kind))).sort((a, b) => (b.usual === v.shift) - (a.usual === v.shift) || (often.get(b.id) || 0) - (often.get(a.id) || 0)).map(x => x.id);
+  $('q-who').replaceChildren(...[...list, ...(nurse ? [] : Object.keys(US).filter(w => w !== v.who))].map(who => { const b = tint(el('button', '', face(who), title(who)), colours(who)); b.onclick = () => { $('quick').close(); setWho(v, who); sound('plop'); }; return b; }));
+  $('q-who-t').hidden = !$('q-who').children.length; show($('quick'));
+}
+
+/* ---- a card in hand. Sideways: not coming that day. Held: let go for the quick sheet, or drop it on another card and the two trade places ---- */
+let hand = null; const FAR = 104, mayTrade = (a, b) => { const k = v => { const p = personOf(state, v.who); return plain(p) ? p.kind : 'helper'; }; return a !== b && !b.off && a.who !== b.who && k(a) === k(b); };
+function letGo(done) {
+  const h = hand; if (!h) return; clearTimeout(h.timer); cancelAnimationFrame(h.frame); const free = () => { if (hand === h) hand = null; if (waiting) { waiting = false; draw(); } };
+  if (h.how === 'swipe') {
+    const go = done && h.dx < -FAR; h.how = 'over'; h.row.classList.add('back'); h.card.style.transform = go ? `translateX(${-h.row.offsetWidth - 20}px)` : '';
+    setTimeout(() => { h.under.remove(); h.row.classList.remove('slid', 'back'); h.card.style.transform = ''; free(); if (go) dropDay(h.v); }, STILL.matches ? 20 : 180); return;
+  }
+  if (h.how === 'drag') {
+    const { v, over, moved } = h; h.how = 'over'; h.row.classList.remove('held'); over?.classList.remove('over'); const to = over && rowVisit.get(over);
+    if (to || !moved) { h.ghost.remove(); free(); } else { h.ghost.classList.add('settle'); setTimeout(() => { h.ghost.remove(); free(); }, STILL.matches ? 0 : 180); }
+    if (done && to) { lightUp(v.id, v.on); lightUp(to.id, to.on); if (act({ op: 'swap', a: { id: v.id, date: v.key }, b: { id: to.id, date: to.key } }, { soon: v.on < to.on ? v.on : to.on, slip: 1, say: `${title(v.who)} and ${title(to.who)} trade places` })) sound('plop'); } else if (done && !moved) openQuick(v);
+    return;
+  }
+  free();
+}
+function dropDay(v) {
+  const x = state.visits.find(y => y.id === v.id); if (!x) return; const say = `${title(v.who)} isn’t coming ${v.on === at.date ? 'today' : dayText(v.on)}`;
+  act(x.every ? { op: 'day', id: v.id, date: v.key, ex: { off: 1 } } : { op: 'drop', id: v.id }, { soon: v.on, slip: 1, say });
+}
+function lift() {
+  const h = hand, r = h.row.getBoundingClientRect(); if (h.v.off) return; h.how = 'drag'; h.moved = false; navigator.vibrate?.(12);
+  h.ghost = h.row.cloneNode(true); h.ghost.className = 'row ghost'; h.ghost.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px`; h.ghost.style.scale = STILL.matches ? '' : '1.03'; document.body.append(h.ghost); h.row.classList.add('held');
+  const step = () => { // near the top or the bottom the days roll by
+    if (hand !== h || h.how !== 'drag') return; const roof = document.querySelector('.top').getBoundingClientRect().bottom, up = roof + 50 - h.y, down = h.y - (innerHeight - 90);
+    if (h.moved && up > 0) scrollBy(0, -Math.min(14, 2 + up / 6)); else if (h.moved && down > 0) scrollBy(0, Math.min(14, 2 + down / 6)); if (h.moved) aim(); h.frame = requestAnimationFrame(step);
+  }; h.frame = requestAnimationFrame(step);
+}
+function aim() {
+  const h = hand, under = document.elementFromPoint(h.x, h.y)?.closest('#week .row'), to = under && under !== h.row && !document.elementFromPoint(h.x, h.y).closest('.top') && rowVisit.get(under), over = to && mayTrade(h.v, to) ? under : null;
+  if (over !== h.over) { h.over?.classList.remove('over'); over?.classList.add('over'); h.over = over; if (over) navigator.vibrate?.(8); }
+}
+function take(row, x, y) { const v = rowVisit.get(row); if (!v || hand) return; hand = { row, card: row.querySelector('.visit'), v, x, y, x0: x, y0: y, how: 'maybe' }; hand.timer = setTimeout(lift, 380); }
+function move(x, y, mouse) { // says whether the finger is ours, so the page doesn't scroll
+  const h = hand, dx = x - h.x0, dy = y - h.y0; h.x = x; h.y = y;
+  if (h.how === 'maybe') {
+    if (mouse) { if (Math.hypot(dx, dy) > 6) { clearTimeout(h.timer); lift(); } }
+    else if (dx < -10 && -dx > Math.abs(dy) * 1.4 && !h.v.off) { clearTimeout(h.timer); h.how = 'swipe'; h.x0 = x; h.dx = 0; h.under = el('div', 'under', state.visits.find(z => z.id === h.v.id)?.every ? 'Not this day' : 'Remove'); h.row.classList.add('slid'); h.row.prepend(h.under); return true; }
+    else { if (Math.hypot(dx, dy) > 9) letGo(false); return false; }
+  }
+  if (h.how === 'swipe') { h.dx = Math.min(0, dx); const far = h.dx < -FAR; if (far !== !!h.far) { h.far = far; h.under.classList.toggle('far', far); if (far) navigator.vibrate?.(8); } h.card.style.transform = `translateX(${h.dx}px)`; return true; }
+  if (h.how === 'drag') { if (!h.moved && Math.hypot(dx, dy) > 9) { h.moved = true; h.ghost.className = 'ghost chip'; h.ghost.style.cssText = ''; h.ghost.replaceChildren(face(h.v.who)); } // only the face travels, so the card below can be read
+    if (h.moved) { h.ghost.style.left = x - 34 + 'px'; h.ghost.style.top = y - (mouse ? 34 : 78) + 'px'; aim(); } return true; }
+  return h.how === 'over';
+}
+$('week').addEventListener('touchstart', e => { if (e.touches.length > 1) return letGo(false); const row = e.target.closest('.row'); if (row && !e.target.closest('.star')) take(row, e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+document.addEventListener('touchmove', e => { if (hand && e.touches.length === 1 && move(e.touches[0].clientX, e.touches[0].clientY) && e.cancelable) e.preventDefault(); }, { passive: false });
+document.addEventListener('touchend', e => { if (hand && hand.how !== 'maybe' && e.cancelable) e.preventDefault(); letGo(true); }, { passive: false }); // letting go is not a tap
+document.addEventListener('touchcancel', () => letGo(false)); document.addEventListener('contextmenu', e => { if (hand || e.target.closest?.('#week .row')) e.preventDefault(); });
+let dragged = 0; $('week').addEventListener('pointerdown', e => { const row = e.target.closest('.row'); if (e.pointerType === 'mouse' && !e.button && row && !e.target.closest('.star')) take(row, e.clientX, e.clientY); });
+document.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && hand) move(e.clientX, e.clientY, true); });
+document.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse' || !hand) return; if (hand.how !== 'maybe') dragged = Date.now(); letGo(true); });
+document.addEventListener('click', e => { if (Date.now() - dragged < 80) { e.preventDefault(); e.stopPropagation(); } }, true);
+document.addEventListener('visibilitychange', () => { if (document.hidden) letGo(false); });
 
 /* ---- a getaway: who covers which part of each day ---- */
 let G = null;
@@ -300,23 +379,24 @@ function openCard(id) {
   const p = personOf(state, id); if (!p) return; const box = $('c-in'), c = el('div', 'center', face(p), el('h2', '', titleOf(p))), sub = [p.name ? p.job : '', KIND[p.kind] === p.job ? '' : KIND[p.kind], p.via].filter(Boolean).join(' · '), n = digits(p); c.append(el('p', 'grey', sub));
   if (p.note) { const t = el('p', '', p.note); t.style.marginTop = '8px'; c.append(t); } const parts = [c];
   if (n) { const calls = el('div', 'sheet-calls'), call = el('a'), text = el('a'); call.href = 'tel:' + n; call.innerHTML = ICON.phone; call.append('Call'); text.href = 'sms:' + n; text.innerHTML = ICON.text; text.append('Text'); calls.append(call, text); parts.push(calls); }
-  const usual = usualText(p), ahead = happening(state, at.date, plusDays(at.date, 90)).filter(v => v.who === id).slice(0, 4), past = happening(state, plusDays(at.date, -190), plusDays(at.date, -1)).filter(v => v.who === id && !v.off), ul = el('ul', 'next');
+  const usual = usualText(p), ahead = happening(state, at.date, plusDays(at.date, 90)).filter(v => v.who === id).slice(0, 4), past = happening(state, plusDays(at.date, -190), at.date).filter(v => v.who === id && !v.off && (v.on < at.date || spanEnd(v) <= at.min || v.star || v.said)), ul = el('ul', 'next');
   ul.append(...usual.map(u => el('li', '', u)), ...ahead.map(v => el('li', v.off ? 'grey' : '', `${dayText(v.on)}, ${timeText(v)}${v.off ? ', not coming' : ''}`))); if (past.length) ul.append(el('li', 'grey', `Last here ${dayText(past.at(-1).on)}. ${past.length} ${past.length === 1 ? 'visit' : 'visits'} in the past six months.`));
-  const r = payOn(p, at.date); if (r && (r.rate || r.night)) ul.append(el('li', '', [r.rate ? cash(r.rate) + ' an hour' : '', r.night ? `${cash(r.night)} ${r.by === 'night' ? 'a night' : 'an hour overnight'}` : ''].filter(Boolean).join(', '))); if (ul.children.length) parts.push(ul);
-  const add = el('button', 'solid', 'Add a visit'), edit = el('button', 'link', 'Edit'), close = el('button', 'link', 'Close'); add.onclick = () => { $('card').close(); openVisit(null, { who: id, date: view === 'week' && topDay > at.date ? topDay : at.date }); }; edit.onclick = () => { $('card').close(); openPerson(p); }; close.onclick = () => $('card').close(); parts.push(add, el('div', 'foot', edit, close));
+  const good = past.filter(v => v.star).length, told = past.filter(v => v.said).slice(-4).reverse(); if (good) { const s = el('span', 'stars'); s.innerHTML = ICON.star; s.append(`${good} ${good === 1 ? 'star' : 'stars'}`); ul.append(el('li', '', s)); } ul.append(...told.map(v => el('li', '', el('span', 'grey', monthDay(v.on) + ': '), v.said)));
+  const r = payOn(p, at.date); if (r && (r.rate || r.night || r.awake)) ul.append(el('li', '', [r.rate ? cash(r.rate) + ' an hour' : '', ...[[r.night, r.by, 'asleep'], [r.awake, r.awakeBy, 'awake']].map(([n, by, how]) => n ? `overnight he’s ${how} ${cash(n)} ${by === 'night' ? 'a night' : 'an hour'}` : '')].filter(Boolean).join(', ').replace(/^o/, 'O'))); if (ul.children.length) parts.push(ul);
+  const add = el('button', 'solid', 'Add a visit'), edit = el('button', 'link', 'Edit'); add.onclick = () => { $('card').close(); openVisit(null, { who: id, date: view === 'week' && topDay > at.date ? topDay : at.date }); }; edit.onclick = () => { $('card').close(); openPerson(p); }; parts.push(add, el('div', 'foot', edit));
   box.replaceChildren(...parts); show($('card'));
 }
 let P = null, done = null;
 function openPerson(p, then) {
   const used = present().map(x => x.hue); P = p ? { ...p } : { id: newId(), name: '', job: '', via: '', phone: '', note: '', kind: 'helper', hue: HUES.findIndex((_, n) => !used.includes(n)) < 0 ? present().length % HUES.length : HUES.findIndex((_, n) => !used.includes(n)), look: '', urgent: 0, usual: '', pay: [] }; done = then || null;
-  for (const k of ['name', 'job', 'via', 'phone', 'note']) $('p-' + k).value = P[k]; const r = P.pay.at(-1) || {}; $('p-rate').value = r.rate || ''; $('p-night').value = r.night || ''; P.by = r.by || 'night'; P.payOpen = !!P.pay.length; $('p-from').value = iso(sunday(num(at.date))); $('p-t').textContent = p ? 'Edit card' : 'Add someone'; $('p-leave').hidden = !p; $('p-maker').hidden = true; drawPerson(); show($('person'));
+  for (const k of ['name', 'job', 'via', 'phone', 'note']) $('p-' + k).value = P[k]; const r = P.pay.at(-1) || {}; $('p-rate').value = r.rate || ''; $('p-night').value = r.night || ''; $('p-awake').value = r.awake || ''; P.by = r.by || 'night'; P.awakeBy = r.awakeBy || 'night'; P.payOpen = !!P.pay.length; $('p-from').value = iso(sunday(num(at.date))); $('p-t').textContent = p ? 'Edit card' : 'Add someone'; $('p-leave').hidden = !p; $('p-maker').hidden = true; drawPerson(); show($('person'));
 }
 const oldPay = () => P.pay.at(-1);
 function drawPerson() {
   const typed = { ...P, name: $('p-name').value, job: $('p-job').value }; $('p-face').replaceChildren(face(typed)); $('p-make').textContent = $('p-maker').hidden ? P.look ? 'Change their face' : 'Make their face' : 'Done with the face';
   choose($('p-kind'), KINDS.map(k => [k, KIND[k]]), P.kind, k => { P.kind = k; drawPerson(); }); $('p-usual-box').hidden = P.kind !== 'helper' && P.kind !== 'family'; choose($('p-usual'), SHIFTS.map(s => [s, SHIFT[s]]), P.usual, s => { P.usual = P.usual === s ? '' : s; drawPerson(); });
-  $('p-urgent').firstChild.innerHTML = ICON.check; $('p-urgent').setAttribute('aria-checked', !!P.urgent); $('p-pay-open').hidden = P.payOpen || P.kind === 'doctor'; $('p-pay').hidden = !P.payOpen || P.kind === 'doctor'; choose($('p-by'), [['night', 'For the night'], ['hour', 'By the hour']], P.by, b => { P.by = b; drawPerson(); });
-  const o = oldPay(); $('p-from-box').hidden = !o || !(+$('p-rate').value !== +(o.rate || 0) || +$('p-night').value !== +(o.night || 0) || P.by !== o.by);
+  $('p-urgent').firstChild.innerHTML = ICON.check; $('p-urgent').setAttribute('aria-checked', !!P.urgent); $('p-pay-open').hidden = P.payOpen || P.kind === 'doctor'; $('p-pay').hidden = !P.payOpen || P.kind === 'doctor'; choose($('p-by'), [['night', 'A night'], ['hour', 'An hour']], P.by, b => { P.by = b; drawPerson(); }); choose($('p-awake-by'), [['night', 'A night'], ['hour', 'An hour']], P.awakeBy, b => { P.awakeBy = b; drawPerson(); });
+  const o = oldPay(); $('p-from-box').hidden = !o || !(+$('p-rate').value !== +(o.rate || 0) || +$('p-night').value !== +(o.night || 0) || +$('p-awake').value !== +(o.awake || 0) || P.by !== o.by || P.awakeBy !== (o.awakeBy || 'night'));
   if (!$('p-maker').hidden) drawMaker();
 }
 function drawMaker() {
@@ -326,12 +406,12 @@ function drawMaker() {
     ...[['glasses', 'Glasses'], ['beard', 'Beard']].map(([k, t]) => { const b = el('button', 'check'); b.innerHTML = `<i>${ICON.check}</i>`; b.append(t); b.setAttribute('role', 'checkbox'); b.setAttribute('aria-checked', l[k]); b.onclick = () => set({ [k]: !l[k] }); return b; }), ...group('Card color', '', HUES.map(([c], n) => dot(c, P.hue === n, 'Card color ' + (n + 1), () => { P.hue = n; drawPerson(); }))));
 }
 $('p-make').onclick = () => { $('p-maker').hidden = !$('p-maker').hidden; if (!$('p-maker').hidden && !P.look) P.look = 's1-short-t1'; drawPerson(); };
-$('p-urgent').onclick = () => { P.urgent = P.urgent ? 0 : 1; drawPerson(); }; $('p-pay-open').onclick = () => { P.payOpen = true; drawPerson(); $('p-rate').focus(); }; $('p-rate').oninput = $('p-night').oninput = drawPerson;
+$('p-urgent').onclick = () => { P.urgent = P.urgent ? 0 : 1; drawPerson(); }; $('p-pay-open').onclick = () => { P.payOpen = true; drawPerson(); $('p-rate').focus(); }; $('p-rate').oninput = $('p-night').oninput = $('p-awake').oninput = drawPerson;
 $('person').querySelector('form').onsubmit = e => {
   e.preventDefault(); for (const k of ['name', 'job', 'via', 'phone', 'note']) P[k] = $('p-' + k).value; if (!tidy(P.name) && !tidy(P.job)) { $('p-name').focus(); return toast('Give them a name, or what they come for.'); }
-  const amount = id => parseFloat($(id).value.replace(/[^\d.]/g, '')) || 0, rate = amount('p-rate'), night = amount('p-night'), o = oldPay(); let pay = P.pay;
-  if (P.payOpen && (!o ? rate || night : rate !== o.rate || night !== o.night || P.by !== o.by)) { const from = o ? $('p-from').value : ''; pay = [...pay.filter(r => r.from !== from), { from, rate, night, by: P.by }]; } // a raise leaves what's past as it was
-  const { by, payOpen, ...p } = P, id = p.id, go = done; done = null; $('person').close(); act({ op: 'person', p: { ...p, pay } }, { say: `Saved ${tidy(P.name) || tidy(P.job)}` }); go?.(id);
+  const amount = id => parseFloat($(id).value.replace(/[^\d.]/g, '')) || 0, rate = amount('p-rate'), night = amount('p-night'), awake = amount('p-awake'), o = oldPay(); let pay = P.pay;
+  if (P.payOpen && (!o ? rate || night || awake : rate !== o.rate || night !== o.night || awake !== (o.awake || 0) || P.by !== o.by || P.awakeBy !== (o.awakeBy || 'night'))) { const from = o ? $('p-from').value : ''; pay = [...pay.filter(r => r.from !== from), { from, rate, night, by: P.by, awake, awakeBy: P.awakeBy }]; } // a raise leaves what's past as it was
+  const { by, awakeBy, payOpen, ...p } = P, id = p.id, go = done; done = null; $('person').close(); act({ op: 'person', p: { ...p, pay } }, { say: `Saved ${tidy(P.name) || tidy(P.job)}` }); go?.(id);
 };
 $('p-leave').onclick = async () => { const p = P; $('person').close(); if (await sure(`${titleOf(p)} no longer comes?`, 'Their card and the visits still ahead go. What’s past stays.', 'Yes, take them off')) act({ op: 'leave', id: p.id, date: at.date }, { say: `${titleOf(p)} is off the calendar` }); };
 
@@ -354,7 +434,7 @@ let audio = null; const loud = () => recall('groceries-sounds') !== 'off', wake 
 addEventListener('pointerup', wake); addEventListener('keydown', wake); // phones allow sound only after a touch
 function sound(kind) {
   if (audio?.state !== 'running' || !loud()) return; const note = (s, f, to, vol, long) => { const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + s + .02; o.frequency.setValueAtTime(f, t); if (to !== f) o.frequency.exponentialRampToValueAtTime(to, t + long * .5); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .006); g.gain.exponentialRampToValueAtTime(.0001, t + long); o.connect(g).connect(audio.destination); o.start(t); o.stop(t + long + .05); };
-  if (kind === 'plop') return note(0, 230, 560, .16, .16); for (const [s, f] of [[0, 659.3], [.55, 523.3]]) for (const [r, v, l] of [[1, .28, 1.6], [2, .09, 1], [3.01, .05, .6], [5.4, .02, .25]]) note(s, f * r, f * r, v, l); // ding, dong
+  if (kind === 'star') return [1046.5, 1568, 2093].forEach((f, n) => note(n * .055, f, f, .07, .28)); if (kind === 'plop') return note(0, 230, 560, .16, .16); for (const [s, f] of [[0, 659.3], [.55, 523.3]]) for (const [r, v, l] of [[1, .28, 1.6], [2, .09, 1], [3.01, .05, .6], [5.4, .02, .25]]) note(s, f * r, f * r, v, l); // ding, dong
 }
 $('sounds').onclick = () => { remember('groceries-sounds', loud() ? 'off' : 'on'); wake(); sound(); drawLog(); };
 const CAN = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window, APPLE = /iPhone|iPad/.test(navigator.userAgent);
@@ -389,7 +469,7 @@ async function ring() {
   } catch { toast(`No connection, so it didn’t ring for ${them()}.`, byText); } setTimeout(() => { ringing = false; }, 3000);
 }
 function heard() { // the other phone rang
-  if (!bell || !me || bell.who === me || bell.at <= +recall('care-heard') || document.hidden || document.querySelector('dialog[open]')) return; remember('care-heard', bell.at); if (Date.now() - bell.at > 72e5) return;
+  if (!bell || !me || bell.who === me || bell.at <= +recall('care-heard') || document.hidden || hand || document.querySelector('dialog[open]')) return; remember('care-heard', bell.at); if (Date.now() - bell.at > 72e5) return;
   $('ding')?.remove(); const box = el('div'), sign = el('button'), words = el('span', '', el('b', '', 'Ding dong!')), said = news(state, bell.who, bell.since, bell.at); box.id = 'ding';
   box.innerHTML = BELL('<g class="swing"><path d="M24-40V5" stroke="#8a5a14" stroke-width="1.5"/></g>'); box.firstChild.classList.add('ding'); words.append(...(said.length ? said.slice(-3).map(l => el('small', '', `${l.what}: ${l.text}`)) : [el('small', '', `${nameOf(bell.who)} wants you to look at the calendar.`)]));
   if (US[bell.who]) sign.append(face(bell.who)); sign.append(words); sign.setAttribute('role', 'status'); box.append(sign); document.body.append(box); sound(); navigator.vibrate?.([90, 60, 220]);
@@ -416,7 +496,7 @@ async function renew() {
   if (document.hidden || Date.now() - looked < 60000) return; looked = Date.now();
   try {
     const next = (await (await fetch('/care', { cache: 'no-cache', signal: AbortSignal.timeout(12000) })).text()).match(/const BUILD = '([0-9a-f]{8})'/)?.[1], seen = (sessionStorage.getItem('care-build') || '') + ' ' + window.CARE_BUILD; if (!next || seen.includes(next)) return;
-    if (queue.length || pinch || document.hidden || document.querySelector('dialog[open], #ding')) { looked = 0; return; } sessionStorage.setItem('care-build', seen + ' ' + next); location.reload();
+    if (queue.length || pinch || hand || document.hidden || document.querySelector('dialog[open], #ding')) { looked = 0; return; } sessionStorage.setItem('care-build', seen + ' ' + next); location.reload();
   } catch { /* no signal: later */ }
 }
 if (!KEY) { bad = 'Open the full link to see the calendar.'; document.querySelector('.tabs').hidden = true; $('title').textContent = 'Care'; $('say').hidden = false; $('say').textContent = bad; $('prev').hidden = $('next').hidden = $('bell').hidden = $('house').hidden = $('side').hidden = true; }

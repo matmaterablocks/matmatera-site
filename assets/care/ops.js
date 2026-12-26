@@ -1,10 +1,12 @@
 // The care calendar's rules, shared by the page (so it reacts at once, even offline) and the server
 // (functions/api/care.js, which has the final say). Names, numbers and notes live only in the database, never in this public repo.
 // state = { people, visits, away, log, n }
-//   person: { id, name, job, via, phone, note, kind, hue, look, urgent, usual, pay, gone }   pay: [{ from, rate, night, by }], the newest that has started counts
+//   person: { id, name, job, via, phone, note, kind, hue, look, urgent, usual, pay, gone }   pay: [{ from, rate, night, by, awake, awakeBy }] (night: an overnight asleep, awake: one awake; by: 'night' or 'hour'), the newest that has started counts
 //   visit:  { id, who, date, start, end, shift, note, with, every, days, until, ex }
 //     who: a person's id, or one of our two faces. every: 0 = just once, else every so many weeks on `days` (0 = Sunday).
 //     No end: just an arrival time. An end at or before the start is the next morning. ex: single days that differ, { date: { off } or { on, who, start, end, shift, note, with } }
+//     wake: 1 when it's an overnight spent awake, which may be paid differently from one asleep.
+//     marks: what happened on a day, apart from the plan, { date: { late, star, said } }: minutes late, a star for a job well done, a few words to remember.
 //   away:   { id, from, to, name, who }   when we are the ones who are gone
 //   log:    { n, at, who, what, text, date, id, undo, undone, back }   what each of us changed, newest last. undo: what puts it back, kept for the last 60 changes
 const DAY = 864e5;
@@ -28,12 +30,14 @@ const money = x => { const m = Math.round(parseFloat(x) * 100) / 100; return m >
 const cleanPerson = p => ({
   id: id(p.id), name: tidy(p.name, 40), job: tidy(p.job, 40), via: tidy(p.via, 40), phone: String(p.phone ?? '').replace(/[^\d+*#,; ()x.-]/g, '').slice(0, 30), note: tidy(p.note, 300),
   kind: one(p.kind, KINDS), hue: Math.min(9, Math.max(0, p.hue | 0)), look: String(p.look ?? '').replace(/[^\w-]/g, '').slice(0, 30), urgent: p.urgent ? 1 : 0, usual: SHIFTS.includes(p.usual) ? p.usual : '',
-  pay: (Array.isArray(p.pay) ? p.pay : []).slice(-20).map(r => ({ from: date(r?.from), rate: money(r?.rate), night: money(r?.night), by: r?.by === 'hour' ? 'hour' : 'night' })).sort((a, b) => a.from < b.from ? -1 : 1), gone: p.gone ? 1 : 0,
+  pay: (Array.isArray(p.pay) ? p.pay : []).slice(-20).map(r => ({ from: date(r?.from), rate: money(r?.rate), night: money(r?.night), by: r?.by === 'hour' ? 'hour' : 'night', awake: money(r?.awake), awakeBy: r?.awakeBy === 'hour' ? 'hour' : 'night' })).sort((a, b) => a.from < b.from ? -1 : 1), gone: p.gone ? 1 : 0,
 });
-const cleanEx = e => e?.off ? { off: 1 } : { on: date(e.on), who: id(e.who), start: time(e.start), end: time(e.end), shift: one(e.shift, SHIFTS), note: tidy(e.note, 200), with: heads(e.with) };
+const cleanEx = e => e?.off && !e.who ? { off: 1 } : { ...(e.off ? { off: 1 } : {}), on: date(e.on), who: id(e.who), start: time(e.start), end: time(e.end), shift: one(e.shift, SHIFTS), wake: e.wake ? 1 : 0, note: tidy(e.note, 200), with: heads(e.with) };
+const cleanMark = m => { const late = Math.min(600, Math.max(0, m?.late | 0)), said = tidy(m?.said, 300); return late || m?.star || said ? { ...(late ? { late } : {}), ...(m.star ? { star: 1 } : {}), ...(said ? { said } : {}) } : null; };
 const cleanVisit = v => {
   const every = [0, 1, 2, 3, 4].includes(v.every) ? v.every : 0, days = [...new Set((Array.isArray(v.days) ? v.days : []).filter(d => Number.isInteger(d) && d >= 0 && d < 7))].sort();
-  const out = { id: id(v.id), who: id(v.who), date: date(v.date), start: time(v.start), end: time(v.end), shift: one(v.shift, SHIFTS), note: tidy(v.note, 200), with: heads(v.with), every, days: [], until: '', ex: {} };
+  const out = { id: id(v.id), who: id(v.who), date: date(v.date), start: time(v.start), end: time(v.end), shift: one(v.shift, SHIFTS), wake: v.wake ? 1 : 0, note: tidy(v.note, 200), with: heads(v.with), every, days: [], until: '', ex: {}, marks: {} };
+  for (const [d, m] of Object.entries(v.marks || {}).slice(-1500)) { const c = isDate(d) && cleanMark(m); if (c) out.marks[d] = c; }
   if (every) { out.days = days.length ? days : [weekday(num(out.date || '2026-01-01'))]; out.until = date(v.until); for (const [d, e] of Object.entries(v.ex || {}).slice(-400)) if (isDate(d) && e) out.ex[d] = cleanEx(e); }
   return out;
 };
@@ -44,7 +48,7 @@ export const blank = () => ({ people: [], visits: [], away: [], log: [], n: 0 })
 export const personOf = (state, who) => state.people.find(p => p.id === who);
 export const titleOf = p => p ? p.name || p.job || 'Someone' : 'Someone';
 const falls = (v, n) => v.days.includes(weekday(n)) && ((sunday(n) - sunday(num(v.date))) / 7) % v.every === 0 && n >= num(v.date) && (!v.until || n <= num(v.until));
-const shown = (v, day, e) => ({ id: v.id, key: day, on: day, who: v.who, start: v.start, end: v.end, shift: v.shift, note: v.note, with: v.with, every: v.every, off: 0, changed: 0, was: '', ...(e ? e.off ? { off: 1 } : { ...e, on: e.on || day, changed: 1, was: e.who !== v.who ? v.who : '' } : {}) });
+const shown = (v, day, e) => ({ id: v.id, key: day, on: day, who: v.who, start: v.start, end: v.end, shift: v.shift, wake: v.wake ? 1 : 0, note: v.note, with: v.with, every: v.every, off: 0, changed: 0, was: '', late: 0, star: 0, said: '', ...v.marks?.[day], ...(e ? e.off && !e.who ? { off: 1 } : { ...e, on: e.on || day, changed: 1, was: e.who !== v.who ? v.who : '' } : {}) });
 const order = v => mins(v.start) ?? { day: 540, eve: 1050, night: 1200 }[v.shift];
 // Everything from one day to another, in order. key is the day it belongs to in its routine, on the day it happens.
 export function happening(state, from, to) {
@@ -67,7 +71,7 @@ export function span(v) {
 export const hours = v => { if (!v.start || !v.end) return null; const s = span(v); return (s.to - s.from) / 60; };
 // Who's there at this moment, and who's next. now: { date, min }
 export function around(state, now) {
-  const at = num(now.date) * 1440 + now.min, all = happening(state, iso(num(now.date) - 1), iso(num(now.date) + 60)).filter(v => !v.off).map(v => ({ v, s: span(v) }));
+  const at = num(now.date) * 1440 + now.min, all = happening(state, iso(num(now.date) - 1), iso(num(now.date) + 60)).filter(v => !v.off).map(v => { const s = span(v); return { v, s: s && { ...s, from: s.from + v.late } }; }); // running late: not there yet
   return {
     here: all.filter(({ s }) => s && s.from <= at && at < s.to).map(x => x.v),
     next: (all.find(({ v, s }) => s ? s.from > at : v.on > now.date) || {}).v || null,
@@ -77,11 +81,13 @@ export const awayOn = (state, day) => state.away.filter(a => a.from && a.from <=
 
 /* ---- pay ---- */
 export const payOn = (p, day) => (p?.pay || []).filter(r => !r.from || r.from <= day).at(-1) || null;
-export const paid = p => (p?.pay || []).some(r => r.rate || r.night);
-// What one visit costs. null: a rate is there, but the hours aren't written down.
+export const paid = p => (p?.pay || []).some(r => r.rate || r.night || r.awake);
+// What one visit costs. null: there's a rate, but not for this kind of night, or the hours aren't written down.
 export function cost(p, v) {
   const r = payOn(p, v.on), h = hours(v); if (!r || v.off) return 0;
-  if (v.shift === 'night' && r.night) return r.by === 'night' ? r.night : h === null ? null : h * r.night;
+  if (v.shift === 'night' && (r.night || r.awake)) { // only one of the two is known: better not counted than wrong
+    const [rate, by] = v.wake ? [r.awake, r.awakeBy] : [r.night, r.by]; return !rate ? null : by === 'night' ? rate : h === null ? null : h * rate;
+  }
   return !r.rate ? 0 : h === null ? null : h * r.rate;
 }
 export function payFor(state, from, to, today) {
@@ -106,30 +112,41 @@ export function timeText(v) {
   if (!v.end) return hourText(v.start);
   return `${hourText(v.start, !nextDay(v) && (v.start < '12:00') === (v.end < '12:00'))} – ${hourText(v.end)}`;
 }
+export const lateText = m => m % 60 ? m > 60 ? `${Math.floor(m / 60)} hr ${m % 60} min` : `${m} min` : m === 60 ? 'an hour' : `${m / 60} hours`;
 export const daysText = days => days.length === 7 ? 'every day' : days.join() === '1,2,3,4,5' ? 'Monday to Friday' : days.length === 1 ? DAYS[days[0]] + 's' : and(days.map(d => DAYS[d].slice(0, 3)));
 export const routineText = v => (v.every > 1 ? `Every ${v.every} weeks, ` : '') + daysText(v.days);
 const named = (state, who, ours) => FACE.test(who) ? ours[who] || 'One of us' : titleOf(personOf(state, who));
 
 /* ---- changing it ---- */
 const put = (list, x) => { const i = list.findIndex(y => y.id === x.id); return i < 0 ? [...list, x] : list.map((y, n) => n === i ? x : y); };
+// One day of a map set, or taken out.
+const only = (map, d, x) => { const { [d]: _, ...rest } = map || {}; return x ? { ...rest, [d]: x } : rest; };
+// A single day of a routine as it should be written: nothing at all when it's just the usual.
+const PLAN = ['who', 'start', 'end', 'shift', 'note'], asUsual = (v, d, e) => !e || !e.off && (!e.on || e.on === d) && PLAN.every(k => (e[k] || '') === (v[k] || '')) && !e.wake === !v.wake && same(e.with, v.with) ? null : e;
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const LISTS = ['people', 'visits', 'away'];
-// What undoes the step from one state to the next: what was there before, and what wasn't.
-function undoing(before, after) {
+// What undoes the step from one state to the next: what was there before, and what wasn't. byDay: only single days of routines changed, so only
+// those days are put back, and taking back one Monday doesn't depend on the other Mondays.
+function undoing(before, after, byDay) {
   const undo = { out: {} };
   for (const k of LISTS) { const had = new Set(before[k].map(x => x.id)); undo[k] = before[k].filter(x => !after[k].includes(x)); undo.out[k] = after[k].filter(x => !had.has(x.id)).map(x => x.id); }
+  if (byDay) {
+    undo.days = [];
+    for (const v of undo.visits.filter(v => v.every)) { const now = after.visits.find(x => x.id === v.id); for (const d of new Set([v, now].flatMap(x => [...Object.keys(x.ex), ...Object.keys(x.marks || {})]))) if (!same(v.ex[d], now.ex[d]) || !same(v.marks?.[d], now.marks?.[d])) undo.days.push({ id: v.id, date: d, ex: v.ex[d] || null, mark: v.marks?.[d] || null }); }
+    undo.visits = undo.visits.filter(v => !v.every);
+  }
   return undo;
 }
-const touched = u => LISTS.flatMap(k => [...u[k].map(x => x.id), ...u.out[k]]);
+const touched = u => [...LISTS.flatMap(k => [...u[k].map(x => x.id), ...u.out[k]]), ...(u.days || []).map(d => d.id + '#' + d.date)], clash = (a, b) => a === b || a.startsWith(b + '#') || b.startsWith(a + '#');
 // A change can be taken back while nothing newer has built on it.
 export function canUndo(state, l) {
   if (!l?.undo || l.undone) return false;
-  const mine = new Set(touched(l.undo)); return !state.log.some(x => x.n > l.n && !x.undone && !x.back && (!x.undo || touched(x.undo).some(i => mine.has(i))));
+  const mine = touched(l.undo); return !state.log.some(x => x.n > l.n && !x.undone && !x.back && (!x.undo || touched(x.undo).some(i => mine.some(m => clash(i, m)))));
 }
 // Changes `state` in place. op.by: which of us, op.t: when. ours: our names, for the words in the log.
 export function apply(state, op, ours = {}) {
-  const before = { ...state }, n = state.n; change(state, op, ours);
-  if (state.n !== n) state.log = state.log.map(l => l.n === state.n ? { ...l, undo: undoing(before, state) } : l.undo && l.n <= state.n - 60 ? (({ undo, ...rest }) => rest)(l) : l);
+  const before = { ...state }, n = state.n, byDay = ['day', 'mark', 'swap'].includes(op.op) || op.op === 'undo' && !!state.log.find(l => l.at === Number(op.of) && l.who === op.whose)?.undo?.days; change(state, op, ours);
+  if (state.n !== n) state.log = state.log.map(l => l.n === state.n ? { ...l, undo: undoing(before, state, byDay) } : l.undo && l.n <= state.n - 60 ? (({ undo, ...rest }) => rest)(l) : l);
 }
 function change(state, op, ours) {
   const at = Number(op.t) || 0, by = FACE.test(op.by) ? op.by : '';
@@ -154,19 +171,34 @@ function change(state, op, ours) {
       note('Removed', titleOf(p), '', p.id); return;
     }
     case 'visit': {
-      const v = cleanVisit(op.v || {}), was = state.visits.find(x => x.id === v.id); if (!v.id || !v.who || !v.date || same(v, was) || (!was && state.visits.length > 8000)) return;
-      state.visits = put(state.visits, v); note(was ? 'Changed' : 'Added', tell(v), v.every ? '' : v.date, v.id); return;
+      const was = state.visits.find(x => x.id === id(op.v?.id)), v = cleanVisit({ ...op.v, marks: was?.marks }); if (!v.id || !v.who || !v.date || was && same(v, cleanVisit(was)) || (!was && state.visits.length > 8000)) return;
+      state.visits = put(state.visits, v); if (was && !v.every && was.date !== v.date && v.marks[was.date]) v.marks = { [v.date]: v.marks[was.date] }; note(was ? 'Changed' : 'Added', tell(v), v.every ? '' : v.date, v.id); return;
     }
     case 'day': { // one day of a routine: different, off, or (no ex) back to usual
       const v = state.visits.find(x => x.id === id(op.id)), d = date(op.date); if (!v?.every || !d || !falls(v, num(d))) return;
-      const { [d]: was, ...rest } = v.ex, ex = op.ex ? cleanEx(op.ex) : null; if (ex && !ex.off && !ex.who) return;
-      const now = { ...v, ex: ex ? { ...rest, [d]: ex } : rest }; if (same(now, v)) return;
+      const was = v.ex[d], given = op.ex ? cleanEx(op.ex.off && was?.who ? { ...was, off: 1 } : op.ex) : null; if (given && !given.off && !given.who) return;
+      const ex = asUsual(v, d, given), other = shown(v, d, ex).who !== shown(v, d, was).who, now = { ...v, ex: only(v.ex, d, ex), ...(other ? { marks: only(v.marks, d, null) } : {}) }; if (same(ex, was || null)) return; // late or a star was about the one it was
       state.visits = put(state.visits, now); const s = shown(now, d, ex);
       note(ex?.off ? 'Not coming' : ex && !was?.off ? 'Changed' : 'Coming', tell(s, s.on) + (s.was ? `, instead of ${named(state, s.was, ours)}` : ''), s.on, v.id + d); return;
     }
+    case 'mark': { // what happened that day: late, star or said, one at a time
+      const v = state.visits.find(x => x.id === id(op.id)), d = date(op.date), k = one(op.k, ['late', 'star', 'said']); if (!v || !d || (v.every ? !falls(v, num(d)) : d !== v.date)) return;
+      const was = v.marks?.[d] || null, m = cleanMark({ ...was, [k]: op.to }); if (same(m, was)) return;
+      state.visits = put(state.visits, { ...v, marks: only(v.marks, d, m) }); const s = shown(v, d, v.ex[d]), who = `${named(state, s.who, ours)}, ${dayText(s.on)}`;
+      note(k === 'late' ? m?.late ? 'Late' : 'On time after all' : k === 'star' ? m?.star ? 'Star' : 'Star taken off' : 'Note', k === 'late' && m?.late ? `${who}, about ${lateText(m.late)}${s.start ? `, so ${hourText(clock(mins(s.start) + m.late))}` : ''}` : k === 'said' && m?.said ? `${who}: ${tidy(m.said, 90)}` : who, s.on, v.id + d + k); return;
+    }
+    case 'swap': { // two people trade places, for those days only. a, b: { id, date }
+      const [a, b] = [op.a, op.b].map(x => { const v = state.visits.find(y => y.id === id(x?.id)), d = date(x?.date); return v && d && (v.every ? falls(v, num(d)) : d === v.date) ? { v, d, s: shown(v, d, v.ex[d]) } : null; });
+      if (!a || !b || a.s.off || b.s.off || a.s.who === b.s.who) return;
+      for (const [x, y] of [[a, b], [b, a]]) {
+        const v = state.visits.find(z => z.id === x.v.id), marks = only(v.marks, x.d, null); // late or a star was about the one who isn't coming now
+        state.visits = put(state.visits, v.every ? { ...v, marks, ex: only(v.ex, x.d, asUsual(v, x.d, cleanEx({ ...x.s, who: y.s.who }))) } : { ...v, marks, who: y.s.who });
+      }
+      const at = (who, s) => `${named(state, who, ours)}, ${dayText(s.on)}, ${timeText(s)}`; note('Swapped', `${at(b.s.who, a.s)}, and ${at(a.s.who, b.s)}`, a.s.on, a.v.id + a.d + b.v.id + b.d); return;
+    }
     case 'from': { // from one day on it's different: the old routine ends the day before, a new one starts. What's written down for single days ahead goes along
       const v = state.visits.find(x => x.id === id(op.id)), d = date(op.date), next = cleanVisit({ ...op.v, date: op.date }); if (!v?.every || !d || d <= v.date || !next.id || !next.who || state.visits.some(x => x.id === next.id)) return;
-      next.ex = Object.fromEntries(Object.entries(v.ex).filter(([k]) => k >= d));
+      next.ex = Object.fromEntries(Object.entries(v.ex).filter(([k]) => k >= d)); next.marks = Object.fromEntries(Object.entries(v.marks || {}).filter(([k]) => k >= d));
       state.visits = [...put(state.visits, { ...v, until: iso(num(d) - 1) }), next]; note('Changed', `${tell(next)}, from ${dayText(d)} on`, d, next.id); return;
     }
     case 'stop': { // a routine ends. until: its last day
@@ -188,6 +220,7 @@ function change(state, op, ours) {
     case 'undo': { // of, whose: which line of the log
       const l = state.log.find(l => l.at === Number(op.of) && l.who === op.whose); if (!canUndo(state, l)) return;
       for (const k of LISTS) state[k] = l.undo[k].reduce(put, state[k].filter(x => !l.undo.out[k].includes(x.id)));
+      for (const { id: i, date: d, ex, mark } of l.undo.days || []) { const v = state.visits.find(x => x.id === i); if (v) state.visits = put(state.visits, { ...v, ex: only(v.ex, d, ex), marks: only(v.marks, d, mark) }); }
       state.log = state.log.map(x => x === l ? (({ undo, ...rest }) => ({ ...rest, undone: 1 }))(l) : x);
       note(l.back ? 'Put back' : 'Took back', l.back ? l.text : `${l.what}: ${l.text}`, l.date, l.id + l.n);
       if (!l.back) state.log = state.log.map(x => x.n === state.n ? { ...x, back: 1 } : x);
