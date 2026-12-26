@@ -8,14 +8,14 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Care">
-<meta name="worker" content="/assets/care/sw.js?v=d14052f1">
+<meta name="worker" content="/assets/care/sw.js?v=08dc1f79">
 <meta name="theme-color" content="#b4523a">
-<link rel="icon" href="/assets/care/icon-192.png?v=1" type="image/png">
-<link rel="apple-touch-icon" href="/assets/care/icon-180.png?v=1">
+<link rel="icon" href="/assets/care/icon-192.png?v=2" type="image/png">
+<link rel="apple-touch-icon" href="/assets/care/icon-180.png?v=2">
 <link rel="modulepreload" href="/assets/care/ops.js?v=46ba451b">
 <link rel="modulepreload" href="/assets/care/faces.js?v=ee93f799">
 <script>
-const BUILD = 'f694237e'; window.CARE_BUILD = BUILD; // the page's own fingerprint, from scripts/bust_cache.py
+const BUILD = '1dd7b155'; window.CARE_BUILD = BUILD; // the page's own fingerprint, from scripts/bust_cache.py
 // Just after an update a first visit can be handed an old script that doesn't fit, and nothing starts: then it's loaded again, three times at most.
 addEventListener('error', () => { const n = +sessionStorage.getItem('care-again') || 0; if (window.CARE_ON || n > 2) return; sessionStorage.setItem('care-again', n + 1); setTimeout(() => window.CARE_ON || location.reload(), 1500 * (n + 1)); }, true);
 // The code is in the link, and it's the grocery list's. A phone that has opened either one remembers it, so the plain address works too.
@@ -67,7 +67,7 @@ h1 { font-size: min(1.6875rem, 6.6vw); line-height: 1.1; font-weight: 600; white
 #status { padding: 0 0 2px 2px; font-size: 1.0625rem; line-height: 1.2; } #status b { font-weight: 600; }
 /* the house: whoever is there now looks out of the window */
 #house { position: relative; flex: none; width: 84px; height: 78px; } #house > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-#house .face { position: absolute; left: 50%; top: 33px; width: 35px; height: 35px; padding: 0; margin-left: -17.5px; border-radius: 0; background: none; } #house .n2 { margin-left: -25px; width: 29px; height: 29px; top: 38px; } #house .n2 + .face { margin-left: -4px; }
+#house .face { position: absolute; left: 13.5px; top: 34px; width: 34px; height: 34px; padding: 0; border-radius: 0; background: none; } #house .n2 { left: 6px; top: 40px; width: 27px; height: 27px; } #house .n2 + .n2 { left: 28.5px; }
 #house .puff { transform-box: fill-box; transform-origin: center; animation: puff 5s infinite; opacity: 0; } #house .puff + .puff { animation-delay: 1.6s; } @keyframes puff { 15% { opacity: .85; } 60%, 100% { opacity: 0; transform: translate(5px, -9px) scale(1.7); } }
 .strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin-top: 5px; touch-action: pan-y; }
 .strip button { display: grid; justify-items: center; align-content: center; gap: 1px; height: 56px; border-radius: 14px; font-size: .875rem; line-height: 1.1; } .strip b { font-size: 1.1875rem; font-weight: 500; min-width: 27px; height: 26px; padding: 0 2px; border-radius: 13px; line-height: 26px; text-align: center; }
@@ -281,6 +281,6 @@ textarea.field { height: auto; min-height: 66px; padding: 9px 13px; font: inheri
 <dialog id="who" aria-labelledby="who-t"><h2 id="who-t" class="center">Which one are you?</h2><div class="pick" id="pick"></div></dialog>
 <dialog id="bell-box" class="center" aria-labelledby="bell-t"><div id="bell-pic"></div><h2 id="bell-t">Should this phone ring too?</h2><p id="bell-p" style="margin-top:8px"></p><button class="solid" id="bell-yes"></button><button class="link" id="bell-no" style="width:100%;justify-content:center">No thanks</button></dialog>
 <dialog id="ask" class="center" aria-labelledby="ask-t"><form method="dialog"><h2 id="ask-t"></h2><p id="ask-p" style="margin-top:8px"></p><button class="solid" value="yes" id="ask-yes"></button><button class="link" value="" style="width:100%;justify-content:center">Cancel</button></form></dialog>
-<script type="module" src="/assets/care/care.js?v=3fd56049"></script>
+<script type="module" src="/assets/care/care.js?v=a44897b2"></script>
 </body>
 </html>
