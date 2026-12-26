@@ -12,10 +12,10 @@
 <meta name="theme-color" content="#b4523a">
 <link rel="icon" href="/assets/care/icon-192.png?v=1" type="image/png">
 <link rel="apple-touch-icon" href="/assets/care/icon-180.png?v=1">
-<link rel="modulepreload" href="/assets/care/ops.js?v=531c4d1a">
+<link rel="modulepreload" href="/assets/care/ops.js?v=ff6982ba">
 <link rel="modulepreload" href="/assets/care/faces.js?v=ee93f799">
 <script>
-const BUILD = 'dae95fc4'; window.CARE_BUILD = BUILD; // the page's own fingerprint, from scripts/bust_cache.py
+const BUILD = '6d09f497'; window.CARE_BUILD = BUILD; // the page's own fingerprint, from scripts/bust_cache.py
 // The code is in the link, and it's the grocery list's. A phone that has opened either one remembers it, so the plain address works too.
 var KEY = new URLSearchParams(location.search).get('k') || '';
 try { KEY ? localStorage.setItem('groceries-key', KEY) : KEY = localStorage.getItem('groceries-key') || ''; } catch (e) {}
@@ -49,7 +49,7 @@ h1, h2, h3, p, ul { margin: 0; padding: 0; } ul { list-style: none; }
 /* Week, Month and People hang on the roof, so they take no row of their own */
 .tabs { position: relative; z-index: 3; height: 0; max-width: 38rem; margin: 0 auto; }
 .tabs > div { position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: 13px; display: flex; padding: 3px; border-radius: 13px; background: var(--paper); box-shadow: 0 2px 6px rgb(0 0 0 / .32); }
-.tabs button { position: relative; height: 32px; padding: 0 13px; border-radius: 10px; font-size: 1rem; font-weight: 500; white-space: nowrap; } .tabs button::after { content: ''; position: absolute; inset: -9px 0; } .tabs [aria-pressed=true] { background: var(--go); color: var(--go-ink); font-weight: 600; }
+.tabs button { position: relative; height: 32px; padding: 0 clamp(8px, 2.7vw, 13px); border-radius: 10px; font-size: min(1rem, 4.6vw); font-weight: 500; white-space: nowrap; } .tabs button::after { content: ''; position: absolute; inset: -9px 0; } .tabs [aria-pressed=true] { background: var(--go); color: var(--go-ink); font-weight: 600; }
 #self { position: absolute; left: max(12px, env(safe-area-inset-left)); bottom: 10px; height: 44px; padding: 0; } #self::after { inset: -6px; } #self .face { width: 44px; height: 44px; background: var(--paper); box-shadow: 0 2px 6px rgb(0 0 0 / .32); }
 .wrap { max-width: 38rem; margin: 0 auto; padding: 0 max(14px, env(safe-area-inset-right)) calc(110px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
 .top { position: sticky; top: 0; z-index: 2; margin: calc(-1 * env(safe-area-inset-top)) -4px 0; padding: calc(7px + env(safe-area-inset-top)) 4px 10px; background: var(--ground); }
@@ -123,7 +123,14 @@ dialog .solid { display: block; width: 100%; margin-top: 12px; }
 .lab { display: block; margin: 13px 0 5px; font-size: 1rem; color: var(--grey); }
 .field { display: block; width: 100%; min-width: 0; height: 50px; padding: 0 13px; font-size: 1.125rem; color: var(--ink); background: none; border: 2px solid var(--rule); border-radius: 14px; -webkit-appearance: none; appearance: none; text-align: left; } .field::-webkit-date-and-time-value { text-align: left; } ::placeholder { color: var(--grey); opacity: 1; }
 .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 10px; }
-.night { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 0 15px 10px 66px; } .night > span { flex: 1 1 auto; font-size: 1rem; } .night .seg { flex: 0 1 176px; }
+.checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); gap: 9px; align-items: start; margin-bottom: 9px; } .checks .paper { margin: 0; }
+.pay-head { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 64px; padding: 6px 15px; font-size: 1.25rem; font-weight: 600; } .pay-head .face { width: 46px; height: 46px; } .pay-head > span:not(.face) { flex: 1; min-width: 0; } .pay-head b { font-size: 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pay-line { display: flex; flex-wrap: wrap; align-items: center; border-top: 2px dotted var(--rule); padding-right: 15px; } .pay-line .check { width: 56px; min-height: 56px; margin: 0; padding-left: 13px; } .pay-line .check:disabled { opacity: .35; } .what { flex: 1; min-width: 0; padding: 8px 6px 8px 0; line-height: 1.25; } .what b { font-weight: 600; margin-right: 7px; } .what b, .what span { display: inline-block; } .what b { white-space: nowrap; } .what small { display: block; font-size: 1rem; color: var(--grey); } .what .need { color: var(--red); } .pay-line .sum { font-weight: 600; font-variant-numeric: tabular-nums; } .pay-line.left .what, .pay-line.left .sum { opacity: .6; } .pay-line.left .what:has(.need) { opacity: 1; }
+.awake { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; width: 100%; padding: 0 0 10px 56px; } .awake select { flex: 1; min-width: 0; height: 44px; padding: 0 10px; border: 2px solid var(--rule); border-radius: 12px; background: var(--paper); color: inherit; font: inherit; font-weight: 500; }
+.pay-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 15px 13px; border-top: 2px dotted var(--rule); } .pay-foot .solid { width: auto; margin: 0; padding: 0 20px; } .solid:disabled { opacity: .4; }
+.pay-bare { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 11px; padding: 9px 15px; border-top: 2px dotted var(--rule); } .pay-bare .face { width: 44px; height: 44px; } .pay-bare > span:not(.face) { flex: 1; min-width: 0; font-weight: 600; } .pay-bare small { display: block; font-size: 1rem; font-weight: 400; color: var(--grey); } .pay-bare .solid { width: auto; min-height: 44px; margin: 0; padding: 0 16px; } .pay-bare .link { margin-left: 55px; }
+.split { display: flex; justify-content: space-between; gap: 12px; } #k-words { margin-top: 6px; padding: 0 3px 6px; border-bottom: 2px solid var(--rule); font-size: 1.125rem; font-weight: 500; min-height: 1.6em; } .per { height: 50px; line-height: 50px; padding-left: 4px; } #check .pair { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); } #check input[type=date] { padding: 0 8px; }
+.tabs .due:not([aria-pressed=true]) { box-shadow: inset 0 -3px 0 light-dark(#f0a800, #ffc93c); }
 .seg { display: flex; gap: 4px; padding: 4px; border-radius: 15px; background: light-dark(#e9edf3, #2a363d); } .seg button { flex: 1 1 auto; min-width: 0; min-height: 42px; padding: 0 4px; border-radius: 11px; font-size: 1.0625rem; text-align: center; line-height: 1.1; } .seg [aria-pressed=true] { background: var(--go); color: var(--go-ink); font-weight: 600; }
 .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 8px; } .days button { height: 44px; border-radius: 13px; border: 2px solid var(--rule); text-align: center; font-weight: 500; } .days [aria-pressed=true] { background: var(--go); border-color: var(--go); color: var(--go-ink); font-weight: 600; }
 .faces { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.375rem, 1fr)); gap: 4px; margin: 12px -6px 0; } .faces button { display: grid; justify-items: center; align-content: start; gap: 3px; padding: 6px 2px; border-radius: 15px; font-size: .9375rem; line-height: 1.12; text-align: center; overflow-wrap: break-word; hyphens: auto; -webkit-hyphens: auto; min-width: 0; } .faces .face { width: 54px; height: 54px; } .faces [aria-pressed=true] { background: light-dark(var(--f), var(--n)); font-weight: 600; box-shadow: inset 0 0 0 3px light-dark(var(--c), var(--f)); } .faces .nobody { width: 54px; height: 54px; display: grid; place-items: center; } .faces .nobody svg { width: 24px; height: 24px; }
@@ -179,7 +186,7 @@ textarea.field { height: auto; min-height: 66px; padding: 9px 13px; font: inheri
 </head>
 <body>
 <div class="roof" aria-hidden="true"></div>
-<nav class="tabs" aria-label="View"><button id="self" aria-label="Settings and recent changes"></button><div><button data-view="week">Week</button><button data-view="month">Month</button><button data-view="people">People</button></div></nav>
+<nav class="tabs" aria-label="View"><button id="self" aria-label="Settings and recent changes"></button><div><button data-view="week">Week</button><button data-view="month">Month</button><button data-view="people">People</button><button data-view="pay">Pay</button></div></nav>
 <div class="wrap">
   <div class="top">
     <div class="bar">
@@ -196,6 +203,7 @@ textarea.field { height: auto; min-height: 66px; padding: 9px 13px; font: inheri
     <div id="side"><section class="paper" id="month"></section><section class="paper list" id="ahead"></section></div>
     <div id="week"></div>
     <div id="people"></div>
+    <div id="pay"></div>
   </main>
 </div>
 <div id="toast" role="status" hidden></div>
@@ -227,6 +235,12 @@ textarea.field { height: auto; min-height: 66px; padding: 9px 13px; font: inheri
   <div class="foot"><button type="button" class="link" id="a-drop">Remove</button></div>
 </form></dialog>
 <dialog id="card" aria-label="Person"><div id="c-in"></div></dialog>
+<dialog id="check" aria-labelledby="k-t"><form method="dialog" autocomplete="off">
+  <div class="center"><div id="k-face"></div><h2 id="k-t" tabindex="-1" autofocus></h2><p class="grey" id="k-for"></p></div>
+  <label><span class="lab">Amount, $</span><input class="field" id="k-sum" inputmode="decimal" maxlength="9"></label><p id="k-words"></p>
+  <div class="pair"><label><span class="lab">Date</span><input class="field" type="date" id="k-on" min="2020-01-01" max="2099-12-31"></label><label><span class="lab">Check number</span><input class="field" id="k-no" inputmode="numeric" maxlength="20"></label></div>
+  <button class="solid" id="k-save"></button>
+</form></dialog>
 <dialog id="person" aria-labelledby="p-t"><form method="dialog" autocomplete="off">
   <h2 id="p-t" tabindex="-1" autofocus></h2>
   <div class="center" style="margin-top:10px"><div id="p-face"></div><button type="button" class="link" id="p-make"></button></div>
@@ -239,17 +253,18 @@ textarea.field { height: auto; min-height: 66px; padding: 9px 13px; font: inheri
   <div id="p-usual-box"><span class="lab">Usually comes for</span><div class="seg" id="p-usual"></div></div>
   <label><span class="lab">Note</span><input class="field" id="p-note" maxlength="300" autocapitalize="sentences"></label>
   <button type="button" class="check" id="p-urgent" role="checkbox"><i></i>The one to call in an emergency</button>
+  <button type="button" class="check" id="p-else" role="checkbox"><i></i>Somebody else pays them</button>
   <button type="button" class="link" id="p-pay-open">Add what they’re paid</button>
   <div id="p-pay"><label><span class="lab">Pay by the hour, $</span><input class="field" id="p-rate" inputmode="decimal" maxlength="8"></label>
-    <div class="rate"><label><span class="lab">Overnight, he’s asleep, $</span><input class="field" id="p-night" inputmode="decimal" maxlength="8"></label><div class="seg" id="p-by"></div></div>
-    <div class="rate"><label><span class="lab">Overnight, he’s awake, $</span><input class="field" id="p-awake" inputmode="decimal" maxlength="8"></label><div class="seg" id="p-awake-by"></div></div><label id="p-from-box"><span class="lab">New rate starts</span><input class="field" type="date" id="p-from" min="2020-01-01" max="2099-12-31"></label></div>
+    <div class="rate"><label><span class="lab">Overnight, asleep, $</span><input class="field" id="p-night" inputmode="decimal" maxlength="8"></label><div class="seg" id="p-by"></div></div>
+    <div class="rate"><label><span class="lab">Overnight, awake, $</span><input class="field" id="p-awake" inputmode="decimal" maxlength="8"></label><p class="grey per">an hour</p></div><label id="p-from-box"><span class="lab">New rate starts</span><input class="field" type="date" id="p-from" min="2020-01-01" max="2099-12-31"></label></div>
   <button class="solid">Save</button>
   <div class="foot"><button type="button" class="link" id="p-leave">No longer comes</button></div>
 </form></dialog>
-<dialog id="set" aria-labelledby="s-t"><div class="who"><span id="s-face"></span><h2 id="s-t" tabindex="-1" autofocus></h2><button class="link grey" id="me-too">Wrong face?</button></div><div class="rows"><a id="text"></a><button id="alerts">Alerts on this phone<b></b></button><button id="sounds">Sounds<b></b></button><a id="shop">Open the grocery list</a></div><h3>Recent changes</h3><ul class="log" id="log"></ul><h3>Quick ways</h3><p class="grey" style="padding:4px 0 10px">Swipe a visit left: not coming that day. Press and hold it: someone else, or late. Hold and drag it onto another: the two trade places.</p></dialog>
+<dialog id="set" aria-labelledby="s-t"><div class="who"><span id="s-face"></span><h2 id="s-t" tabindex="-1" autofocus></h2><button class="link grey" id="me-too">Wrong face?</button></div><div class="rows"><a id="text"></a><button id="alerts">Alerts on this phone<b></b></button><button id="sounds">Sounds<b></b></button><a id="shop">Open the grocery list</a></div><h3>Recent changes</h3><ul class="log" id="log"></ul><button class="link" id="log-all">Show more</button><h3>Quick ways</h3><p class="grey" style="padding:4px 0 10px">Swipe a visit left: not coming that day. Press and hold it: someone else, or late. Hold and drag it onto another: the two trade places. Pay has a check for each helper.</p></dialog>
 <dialog id="who" aria-labelledby="who-t"><h2 id="who-t" class="center">Which one are you?</h2><div class="pick" id="pick"></div></dialog>
 <dialog id="bell-box" class="center" aria-labelledby="bell-t"><div id="bell-pic"></div><h2 id="bell-t">Should this phone ring too?</h2><p id="bell-p" style="margin-top:8px"></p><button class="solid" id="bell-yes"></button><button class="link" id="bell-no" style="width:100%;justify-content:center">No thanks</button></dialog>
 <dialog id="ask" class="center" aria-labelledby="ask-t"><form method="dialog"><h2 id="ask-t"></h2><p id="ask-p" style="margin-top:8px"></p><button class="solid" value="yes" id="ask-yes"></button><button class="link" value="" style="width:100%;justify-content:center">Cancel</button></form></dialog>
-<script type="module" src="/assets/care/care.js?v=51d16f39"></script>
+<script type="module" src="/assets/care/care.js?v=ccc697aa"></script>
 </body>
 </html>
