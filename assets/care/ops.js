@@ -30,7 +30,7 @@ const money = x => { const m = Math.round(parseFloat(x) * 100) / 100; return m >
 const cleanPerson = p => ({
   id: id(p.id), name: tidy(p.name, 40), job: tidy(p.job, 40), via: tidy(p.via, 40), phone: String(p.phone ?? '').replace(/[^\d+*#,; ()x.-]/g, '').slice(0, 30), note: tidy(p.note, 300),
   kind: one(p.kind, KINDS), hue: Math.min(9, Math.max(0, p.hue | 0)), look: String(p.look ?? '').replace(/[^\w-]/g, '').slice(0, 30), urgent: p.urgent ? 1 : 0, usual: SHIFTS.includes(p.usual) ? p.usual : '',
-  pay: (Array.isArray(p.pay) ? p.pay : []).slice(-20).map(r => ({ from: date(r?.from), rate: money(r?.rate), night: money(r?.night), by: r?.by === 'night' ? 'night' : 'hour', awake: money(r?.awake) })).sort((a, b) => a.from < b.from ? -1 : 1), elsewhere: p.elsewhere ? 1 : 0, gone: p.gone ? 1 : 0,
+  pay: (Array.isArray(p.pay) ? p.pay : []).slice(-20).map(r => ({ from: date(r?.from), rate: money(r?.rate), night: money(r?.night), by: r?.by === 'night' && money(r?.night) ? 'night' : 'hour', awake: money(r?.awake) })).sort((a, b) => a.from < b.from ? -1 : 1), elsewhere: p.elsewhere ? 1 : 0, gone: p.gone ? 1 : 0,
 });
 const cleanEx = e => e?.off && !e.who ? { off: 1 } : { ...(e.off ? { off: 1 } : {}), on: date(e.on), who: id(e.who), start: time(e.start), end: time(e.end), shift: one(e.shift, SHIFTS), note: tidy(e.note, 200), with: heads(e.with) };
 const awake = m => Math.min(24, Math.max(0, Math.round((Number(m?.wake) || 0) * 4) / 4));
@@ -80,6 +80,8 @@ export function around(state, now) {
     next: (all.find(({ v, s }) => s ? s.from > at : v.on > now.date) || {}).v || null,
   };
 }
+// A day ahead without anybody to help: a nurse or a doctor's visit doesn't count, one of us or family does. all: that day's visits.
+export const nobodyOn = (state, day, all, today) => day >= today && !!state.visits.length && !all.some(v => !v.off && (FACE.test(v.who) || ['helper', 'family'].includes(personOf(state, v.who)?.kind)));
 export const awayOn = (state, day) => state.away.filter(a => a.from && a.from <= day && day <= a.to);
 
 /* ---- pay ---- */
@@ -125,7 +127,7 @@ export const dayText = d => `${dayName(d).slice(0, 3)}, ${monthDay(d)}`;
 export const and = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1);
 export const hourText = (t, bare) => { const m = mins(t), h = Math.floor(m / 60), q = m % 60; return (h % 12 || 12) + (q ? ':' + String(q).padStart(2, '0') : '') + (bare ? '' : h < 12 ? ' AM' : ' PM'); };
 export function timeText(v) {
-  if (!v.start && !v.end) return v.shift === 'night' ? 'Overnight' : v.shift === 'eve' ? 'Evening' : 'Time not set';
+  if (!v.start && !v.end) return v.shift === 'night' ? 'Overnight' : v.shift === 'eve' ? 'Evening' : FACE.test(v.who) ? 'All day' : 'Time not set';
   if (!v.start) return 'Until ' + hourText(v.end);
   if (!v.end) return hourText(v.start);
   return `${hourText(v.start, !nextDay(v) && (v.start < '12:00') === (v.end < '12:00'))} – ${hourText(v.end)}`;
@@ -211,7 +213,7 @@ function change(state, op, ours) {
       const v = state.visits.find(x => x.id === id(op.id)), d = date(op.date), k = one(op.k, ['late', 'star', 'said', 'wake']); if (!v || !d || (v.every ? !falls(v, num(d)) : d !== v.date)) return;
       const was = v.marks?.[d] || null, m = cleanMark({ ...was, [k]: op.to }); if (same(m, was)) return;
       state.visits = put(state.visits, { ...v, marks: only(v.marks, d, m) }); const s = shown(v, d, v.ex[d]), who = `${named(state, s.who, ours)}, ${dayText(s.on)}`;
-      note(k === 'late' ? m?.late ? 'Late' : 'On time after all' : k === 'wake' ? 'Overnight' : k === 'star' ? m?.star ? 'Star' : 'Star taken off' : 'Note', k === 'late' && m?.late ? `${who}, about ${lateText(m.late)}${s.start ? `, so ${hourText(clock(mins(s.start) + m.late))}` : ''}` : k === 'said' && m?.said ? `${who}: ${tidy(m.said, 90)}` : k === 'wake' ? `${who}, ${m?.wake ? hoursText(m.wake) + ' awake' : 'slept through'}` : who, s.on, v.id + d + k); return;
+      note(k === 'late' ? m?.late ? 'Late' : 'On time after all' : k === 'wake' ? 'Overnight' : k === 'star' ? m?.star ? 'Star' : 'Star taken off' : 'Note', k === 'late' && m?.late ? `${who}, about ${lateText(m.late)}${s.start ? `, so ${hourText(clock(mins(s.start) + m.late))}` : ''}` : k === 'said' && m?.said ? `${who}: ${tidy(m.said, 90)}` : k === 'wake' ? `${who}, ${m?.wake ? 'he was awake ' + hoursText(m.wake) : 'he slept through'}` : who, s.on, v.id + d + k); return;
     }
     case 'swap': { // two people trade places, for those days only. a, b: { id, date }
       const [a, b] = [op.a, op.b].map(x => { const v = state.visits.find(y => y.id === id(x?.id)), d = date(x?.date); return v && d && (v.every ? falls(v, num(d)) : d === v.date) ? { v, d, s: shown(v, d, v.ex[d]) } : null; });

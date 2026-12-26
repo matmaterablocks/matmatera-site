@@ -1,5 +1,5 @@
 // The care calendar's page. The rules are in ops.js, the faces in faces.js; names and visits come from /api/care.
-import { FACE, KINDS, cash, hoursText, inWords, owed, SHIFT, SHIFTS, and, apply, around, awayOn, blank, canUndo, clock, cost, dayName, dayText, daysText, happening, hourText, hours, iso, lateText, mins, monthDay, monthName, news, nextDay, num, paid, payFor, payOn, personOf, routineText, sunday, tidy, timeText, titleOf, weekday } from '/assets/care/ops.js?v=ff6982ba';
+import { FACE, KINDS, nobodyOn, cash, hoursText, inWords, owed, SHIFT, SHIFTS, and, apply, around, awayOn, blank, canUndo, clock, cost, dayName, dayText, daysText, happening, hourText, hours, iso, lateText, mins, monthDay, monthName, news, nextDay, num, paid, payFor, payOn, personOf, routineText, sunday, tidy, timeText, titleOf, weekday } from '/assets/care/ops.js?v=9b4bbe3e';
 import { HAIRS, HAIR_NAMES, HUES, SKINS, TONES, US, draw as drawFace, readLook, writeLook } from '/assets/care/faces.js?v=ee93f799';
 const KEY = window.KEY, $ = id => document.getElementById(id), API = '/api/care?k=' + encodeURIComponent(KEY), STORE = 'care-' + KEY;
 const recall = k => { try { return localStorage.getItem(k) || ''; } catch { return ''; } }, remember = (k, v) => { try { localStorage.setItem(k, v); } catch { /* storage off */ } };
@@ -65,14 +65,21 @@ const spanEnd = v => { const s = mins(v.start) ?? (v.shift === 'night' ? 1200 : 
 const awayText = (a, d) => `${a.name || 'Getaway'}${a.from === a.to ? '' : d === a.from ? ', leaving' : d === a.to ? ', back today' : ''}`;
 const bothAway = d => awayOn(state, d).find(a => a.who.length !== 1);
 // Nobody yet for these, on a day we're both away.
+// The one who jumps up and down on a day with nobody.
+const HELLO = '<svg viewBox="0 0 72 72" aria-hidden="true"><g class="hop"><g stroke="#5b1d00" stroke-width="5" stroke-linecap="round" fill="none"><path class="arm" d="M17 38 7 21"/><path class="arm two" d="M55 38l10-17"/></g><circle cx="36" cy="40" r="22" fill="#ffe08a" stroke="#5b1d00" stroke-width="3"/><circle cx="28.500" cy="35" r="5" fill="#fff"/><circle cx="43.500" cy="35" r="5" fill="#fff"/><g fill="#5b1d00"><circle cx="28.500" cy="34.200" r="2.600"/><circle cx="43.500" cy="34.200" r="2.600"/><ellipse cx="36" cy="49" rx="5.500" ry="6.500"/></g><path d="M31.500 52.500q4.500-3 9 0-1.500 3-4.500 3t-4.500-3z" fill="#ff7d6b"/><g stroke="#5b1d00" stroke-width="3" stroke-linecap="round"><path d="M24 26.500l5-2M48 26.500l-5-2"/></g></g><g stroke="#5b1d00" stroke-width="4" stroke-linecap="round"><path d="M36 3v7M24 5.500l2 5M48 5.500l-2 5"/></g></svg>'.replace(/(\.\d*?)0+(?=\D)/g, '$1');
+const alarm = (d, all, near) => {
+  const box = el('div', 'alarm' + (near ? ' near' : '')), words = el('span', '', el('b', '', all.some(v => !v.off) ? 'No caretaker yet!' : 'Nobody yet!'), el('small', '', bothAway(d) ? 'And we’re both away' : 'Who can come?')); box.innerHTML = HELLO; box.append(words);
+  if (!gaps(d, all).length) { const find = el('button', 'solid', 'Find someone'), mine = el('button', 'link', 'I’ve got it'); find.onclick = () => openVisit(null, { date: d, shift: 'day' }); mine.onclick = () => act({ op: 'visit', v: { id: newId(), who: me, date: d, shift: 'day' } }, { soon: d, slip: 1, say: `${dayText(d)} is yours` }); box.append(el('div', 'does', find, ...(me ? [mine] : []))); }
+  return box;
+};
 const gaps = (d, all) => bothAway(d) && d >= at.date ? SHIFTS.filter(s => !all.some(v => !v.off && v.shift === s && !(personOf(state, v.who)?.kind === 'doctor')) && !(s === 'night' && bothAway(d).to === d)) : [];
 function dayCard(d, all) {
-  const n = num(d) - num(at.date), sec = el('section', 'day' + (n === 0 ? ' today' : n < 0 ? ' gone' : '')), head = el('header'), add = el('button', 'plus'); sec.id = 'd' + d;
+  const n = num(d) - num(at.date), sec = el('section', 'day' + (n === 0 ? ' today' : n < 0 ? ' gone' : '')), head = el('header'), add = el('button', 'plus'); sec.id = 'd' + d; const bare = nobodyOn(state, d, all, at.date); if (bare) sec.classList.add('bare');
   add.innerHTML = ICON.plus; add.setAttribute('aria-label', 'Add to ' + dayText(d)); add.onclick = () => openVisit(null, { date: d });
-  head.append(el('h2', '', n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : dayName(d)), el('span', 'grey', (n === 0 || n === 1 ? dayName(d).slice(0, 3) + ', ' : '') + monthDay(d) + (all.length || awayOn(state, d).length ? '' : n < 0 ? '' : ' · nobody')), add); sec.append(head);
+  head.append(el('h2', '', n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : dayName(d)), el('span', 'grey', (n === 0 || n === 1 ? dayName(d).slice(0, 3) + ', ' : '') + monthDay(d) + ''), add); sec.append(head);
   for (const a of awayOn(state, d)) { const b = el('button', 'band'); b.innerHTML = CASE; b.append(el('span', '', awayText(a, d))); const h = el('span', 'heads'); h.append(...(a.who.length ? a.who : Object.keys(US)).map(w => face(w))); b.append(h); b.onclick = () => openTrip(a); sec.append(b); }
-  sec.append(...all.map(v => visitRow(v)));
-  const open = gaps(d, all); if (open.length) { const o = el('div', 'open', 'Nobody yet:'); o.append(...open.map(s => { const b = el('button', '', SHIFT[s]); b.onclick = () => openVisit(null, { date: d, shift: s }); return b; })); sec.append(o); }
+  if (bare) sec.append(alarm(d, all, n < 8)); sec.append(...all.map(v => visitRow(v)));
+  const open = gaps(d, all); if (open.length) { const o = el('div', 'open', bare ? 'Find someone for:' : 'Nobody yet:'); o.append(...open.map(s => { const b = el('button', '', SHIFT[s]); b.onclick = () => openVisit(null, { date: d, shift: s }); return b; })); sec.append(o); }
   return sec;
 }
 const byDay = (from, to) => { const m = new Map(); for (const v of happening(state, from, to)) m.has(v.on) ? m.get(v.on).push(v) : m.set(v.on, [v]); return m; };
@@ -95,8 +102,8 @@ function drawStrip() {
   if (view === 'week') $('title').textContent = w === 0 ? 'This week' : w === 1 ? 'Next week' : w === -1 ? 'Last week' : monthDay(first) + ' – ' + (first.slice(5, 7) === last.slice(5, 7) ? +last.slice(8) : monthDay(last)) + year;
   $('strip').replaceChildren(...Array.from({ length: 7 }, (_, n) => {
     const d = plusDays(first, n), all = (m.get(d) || []).filter(v => !v.off), b = el('button', (d === at.date ? 'today ' : d < at.date ? 'gone ' : '') + (d === topDay ? 'at' : '')), dots = el('span', 'dots');
-    dots.append(...all.slice(0, 4).map(v => tint(el('i'), colours(v.who)))); b.append('SMTWTFS'[n], el('b', '', +d.slice(8)), dots); if (awayOn(state, d).length) b.querySelector('b').style.boxShadow = '0 0 0 3px var(--gold)';
-    b.setAttribute('aria-label', `${dayText(d)}, ${all.length ? and(all.map(v => title(v.who))) : 'nobody'}`); b.onclick = () => go(d); return b;
+    const bare = nobodyOn(state, d, all, at.date); if (bare) b.classList.add('bare-day'); dots.append(...all.slice(0, 4).map(v => tint(el('i'), colours(v.who)))); b.append('SMTWTFS'[n], el('b', '', +d.slice(8)), dots); if (awayOn(state, d).length) b.querySelector('b').style.boxShadow = '0 0 0 3px var(--gold)';
+    b.setAttribute('aria-label', `${dayText(d)}, ${all.length ? and(all.map(v => title(v.who))) : 'nobody'}${bare && all.length ? ', no caretaker yet' : bare ? ' yet' : ''}`); b.onclick = () => go(d); return b;
   }));
 }
 function drawMonth() {
@@ -107,6 +114,7 @@ function drawMonth() {
   for (let n = 0; n < weeks * 7; n++) {
     const d = plusDays(start, n), all = (m.get(d) || []).filter(v => !v.off), a = awayOn(state, d)[0], who = [...new Set(all.map(v => v.who))];
     const c = el('button', 'cell' + (d === at.date ? ' today' : '') + (d.slice(0, 7) === month ? '' : ' out') + (a ? ' away' + (a.from === d ? ' first' : '') + (a.to === d ? ' last' : '') : '') + (view === 'week' && d === topDay ? ' at' : '')), w = el('span', 'who');
+    if (nobodyOn(state, d, all, at.date)) w.append(el('em', '', '!'));
     w.append(...who.slice(0, who.length > 4 ? 3 : 4).map(x => face(x, false)), ...(who.length > 4 ? [el('small', '', '+' + (who.length - 3))] : []));
     c.append(el('b', '', +d.slice(8)), w); c.setAttribute('aria-label', `${dayText(d)}, ${all.length ? and(who.map(title)) : 'nobody'}`); c.onclick = () => go(d); grid.append(c);
   }
@@ -141,8 +149,8 @@ function paySection() {
   return box;
 }
 /* ---- pay: a check for each helper ---- */
-const left = new Set(), LACK = { rate: 'Hourly rate missing', hours: 'Tap to add when they left', asleep: 'Rate for asleep missing', awake: 'Rate for awake missing' }; // left: days taken off a check on this phone, still owed
-const sumOf = lines => Math.round(lines.reduce((n, l) => n + (l.sum || 0), 0) * 100) / 100, madeOf = l => l.parts.map(x => x.h === undefined ? `the night, ${cash(x.rate)}` : `${hoursText(x.h)}${x.how ? ' ' + x.how : ''} × ${cash(x.rate)}`).join(' + ');
+const left = new Set(), LACK = { rate: 'Hourly rate missing', hours: 'Tap to add when they left', asleep: 'Rate while he’s asleep missing', awake: 'Rate while he’s awake missing' }; // left: days taken off a check on this phone, still owed
+const sumOf = lines => Math.round(lines.reduce((n, l) => n + (l.sum || 0), 0) * 100) / 100, madeOf = l => l.parts.map(x => x.h === undefined ? `the night, ${cash(x.rate)}` : `${hoursText(x.h)}${x.how ? ' he’s ' + x.how : ''} × ${cash(x.rate)}`).join(' + ');
 const linesOn = r => r.lines.filter(l => l.sum !== null && !left.has(l.v.id + l.v.key + l.v.who));
 function payLine(l) {
   const { v } = l, k = v.id + v.key + v.who, can = l.sum !== null, on = can && !left.has(k), row = el('div', 'pay-line' + (on ? '' : ' left')), tick = el('button', 'check'), what = el('button', 'what', el('b', '', dayText(v.on))), ends = mins(v.end), later = v.on === at.date && (nextDay(v) || ends === null || ends > at.min);
@@ -150,8 +158,8 @@ function payLine(l) {
   what.append(el('span', '', timeText(v) + (v.shift === 'night' && v.start ? ', overnight' : ''))); const more = [can ? madeOf(l) : LACK[l.need], later ? 'not over yet' : '', v.shift === 'night' && l.parts.some(x => !x.how) ? 'at the daytime rate' : '', v.late ? `came ${lateText(v.late)} late` : '', v.was ? 'for ' + title(v.was) : ''].filter(Boolean).join(' · '); what.append(el('small', can ? '' : 'need', more));
   what.onclick = () => ['rate', 'asleep', 'awake'].includes(l.need) ? openPerson(personOf(state, v.who), null, true) : openVisit(v); row.append(tick, what, el('b', 'sum', can ? cash(l.sum) : '–'));
   if (v.shift === 'night' && v.on < at.date) { // known only the morning after
-    const h = hours(v) ?? 12, lab = el('label', 'awake', 'Hours awake'), s = el('select'); s.append(...Array.from({ length: Math.floor(h * 2) + 1 }, (_, n) => n / 2).concat(h * 2 % 1 ? [h] : []).concat(v.wake && (v.wake > h || v.wake * 2 % 1) ? [v.wake] : []).map(n => { const o = el('option', '', n === 0 ? 'None' : hoursText(n) + (n === h && v.end ? ', all night' : '')); o.value = n; o.selected = n === v.wake; return o; }));
-    s.onchange = () => { const n = +s.value; s.blur(); act({ op: 'mark', id: v.id, date: v.key, k: 'wake', to: n }, { say: `${dayText(v.on)}: ${n ? hoursText(n) + ' awake' : 'slept through'}` }); }; lab.append(s); row.append(lab);
+    const h = hours(v) ?? 12, lab = el('label', 'awake', 'He was awake'), s = el('select'); s.append(...Array.from({ length: Math.floor(h * 2) + 1 }, (_, n) => n / 2).concat(h * 2 % 1 ? [h] : []).concat(v.wake && (v.wake > h || v.wake * 2 % 1) ? [v.wake] : []).map(n => { const o = el('option', '', n === 0 ? 'Not at all' : hoursText(n) + (n === h && v.end ? ', all night' : '')); o.value = n; o.selected = n === v.wake; return o; }));
+    s.onchange = () => { const n = +s.value; s.blur(); act({ op: 'mark', id: v.id, date: v.key, k: 'wake', to: n }, { say: `${dayText(v.on)}: ${n ? hoursText(n) + ' awake' : 'he slept through'}` }); }; lab.append(s); row.append(lab);
   }
   return row;
 }
@@ -182,7 +190,7 @@ $('check').querySelector('form').onsubmit = e => {
 };
 function openPaid(c) {
   const p = personOf(state, c.who), ul = el('ul', 'next'), box = $('c-in'), extra = Math.round((c.sum - sumOf(c.lines)) * 100) / 100, back = el('button', 'link', 'Not paid after all'), head = el('div', 'center', face(p), el('h2', '', `${titleOf(p)}, ${cash(c.sum)}`), el('p', 'grey', `Paid ${dayText(c.on)}${c.no ? ', check ' + c.no : ''}`));
-  ul.append(...c.lines.map(l => el('li', 'split', el('span', '', `${dayText(l.on)}, ${timeText(l)}${l.wake ? `, ${hoursText(l.wake)} awake` : ''}`), el('span', '', cash(l.sum)))), ...(extra ? [el('li', 'split', el('span', '', extra > 0 ? 'Added on the check' : 'Taken off on the check'), el('span', '', cash(Math.abs(extra))))] : []));
+  ul.append(...c.lines.map(l => el('li', 'split', el('span', '', `${dayText(l.on)}, ${timeText(l)}${l.wake ? `, he was awake ${hoursText(l.wake)}` : ''}`), el('span', '', cash(l.sum)))), ...(extra ? [el('li', 'split', el('span', '', extra > 0 ? 'Added on the check' : 'Taken off on the check'), el('span', '', cash(Math.abs(extra))))] : []));
   back.onclick = () => { $('card').close(); act({ op: 'unpay', id: c.id }, { slip: 1, say: `${titleOf(p)}’s days are owed again` }); }; box.replaceChildren(head, ul, el('div', 'foot', back)); show($('card'));
 }
 function drawPeople() {
@@ -427,14 +435,14 @@ function openCard(id) {
   const usual = usualText(p), ahead = happening(state, at.date, plusDays(at.date, 90)).filter(v => v.who === id).slice(0, 4), past = happening(state, plusDays(at.date, -190), at.date).filter(v => v.who === id && !v.off && (v.on < at.date || spanEnd(v) <= at.min || v.star || v.said)), ul = el('ul', 'next');
   ul.append(...usual.map(u => el('li', '', u)), ...ahead.map(v => el('li', v.off ? 'grey' : '', `${dayText(v.on)}, ${timeText(v)}${v.off ? ', not coming' : ''}`))); if (past.length) ul.append(el('li', 'grey', `Last here ${dayText(past.at(-1).on)}. ${past.length} ${past.length === 1 ? 'visit' : 'visits'} in the past six months.`));
   const good = past.filter(v => v.star).length, told = past.filter(v => v.said).slice(-4).reverse(); if (good) { const s = el('span', 'stars'); s.innerHTML = ICON.star; s.append(`${good} ${good === 1 ? 'star' : 'stars'}`); ul.append(el('li', '', s)); } ul.append(...told.map(v => el('li', '', el('span', 'grey', monthDay(v.on) + ': '), v.said)));
-  const r = payOn(p, at.date); if (r && p.kind === 'helper' && !p.elsewhere && (r.rate || r.night || r.awake)) ul.append(el('li', '', [r.rate ? cash(r.rate) + ' an hour' : '', r.night ? `overnight asleep ${cash(r.night)} ${r.by === 'night' ? 'a night' : 'an hour'}` : '', r.awake ? `overnight awake ${cash(r.awake)} an hour` : ''].filter(Boolean).join(', ').replace(/^o/, 'O'))); if (ul.children.length) parts.push(ul);
+  const r = payOn(p, at.date); if (r && p.kind === 'helper' && !p.elsewhere && (r.rate || r.night || r.awake)) ul.append(el('li', '', [r.rate ? cash(r.rate) + ' an hour' : '', r.night ? `overnight while he’s asleep ${cash(r.night)} ${r.by === 'night' ? 'a night' : 'an hour'}` : '', r.awake ? `while he’s awake ${cash(r.awake)} an hour` : ''].filter(Boolean).join(', ').replace(/^o/, 'O'))); if (ul.children.length) parts.push(ul);
   const add = el('button', 'solid', 'Add a visit'), edit = el('button', 'link', 'Edit'); add.onclick = () => { $('card').close(); openVisit(null, { who: id, date: view === 'week' && topDay > at.date ? topDay : at.date }); }; edit.onclick = () => { $('card').close(); openPerson(p); }; parts.push(add, el('div', 'foot', edit));
   box.replaceChildren(...parts); show($('card'));
 }
 let P = null, done = null;
 function openPerson(p, then, forPay) {
   const used = present().map(x => x.hue); P = p ? { ...p } : { id: newId(), name: '', job: '', via: '', phone: '', note: '', kind: 'helper', hue: HUES.findIndex((_, n) => !used.includes(n)) < 0 ? present().length % HUES.length : HUES.findIndex((_, n) => !used.includes(n)), look: '', urgent: 0, usual: '', pay: [] }; done = then || null;
-  for (const k of ['name', 'job', 'via', 'phone', 'note']) $('p-' + k).value = P[k]; const r = P.pay.at(-1) || {}; $('p-rate').value = r.rate || ''; $('p-night').value = r.night || ''; $('p-awake').value = r.awake || ''; P.by = r.by || 'hour'; P.payOpen = !!P.pay.length || !!forPay; $('p-from').value = iso(sunday(num(at.date))); $('p-t').textContent = p ? 'Edit card' : 'Add someone'; $('p-leave').hidden = !p; $('p-maker').hidden = true; drawPerson(); show($('person')); if (forPay) { $('p-pay').scrollIntoView({ block: 'center' }); $('p-rate').focus({ preventScroll: true }); }
+  for (const k of ['name', 'job', 'via', 'phone', 'note']) $('p-' + k).value = P[k]; const r = P.pay.at(-1) || {}; $('p-rate').value = r.rate || ''; $('p-night').value = r.night || ''; $('p-awake').value = r.awake || ''; P.by = r.night && r.by || 'hour'; P.payOpen = !!P.pay.length || !!forPay; $('p-from').value = iso(sunday(num(at.date))); $('p-t').textContent = p ? 'Edit card' : 'Add someone'; $('p-leave').hidden = !p; $('p-maker').hidden = true; drawPerson(); show($('person')); if (forPay) { $('p-pay').scrollIntoView({ block: 'center' }); $('p-rate').focus({ preventScroll: true }); }
 }
 const oldPay = () => P.pay.at(-1);
 function drawPerson() {
