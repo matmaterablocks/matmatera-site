@@ -1,5 +1,5 @@
 // The care calendar's page. The rules are in ops.js, the faces in faces.js; names and visits come from /api/care.
-import { FACE, clipNap, guessNap, nightSplit, sleepText, KINDS, nobodyOn, cash, hoursText, inWords, owed, SHIFT, SHIFTS, and, apply, around, awayOn, blank, canUndo, clock, cost, dayName, dayText, daysText, happening, hourText, hours, iso, lateText, mins, monthDay, monthName, news, nextDay, num, paid, payFor, payOn, personOf, routineText, sunday, tidy, timeText, titleOf, weekday } from '/assets/care/ops.js?v=f8a38147';
+import { FACE, clipNap, guessNap, nightSplit, sleepText, KINDS, nobodyOn, cash, hoursText, inWords, owed, SHIFT, SHIFTS, and, apply, around, awayOn, blank, canUndo, clock, cost, dayName, dayText, daysText, happening, hourText, hours, iso, lateText, mins, monthDay, monthName, news, nextDay, num, paid, payFor, payOn, personOf, routineText, sunday, tidy, timeText, titleOf, weekday } from '/assets/care/ops.js?v=f3e3fb89';
 import { HAIRS, HAIR_NAMES, HUES, SKINS, TONES, US, draw as drawFace, readLook, writeLook } from '/assets/care/faces.js?v=ee93f799';
 window.CARE_ON = 1; sessionStorage.removeItem('care-again'); // it has started: see the page's own script
 const KEY = window.KEY, $ = id => document.getElementById(id), API = '/api/care?k=' + encodeURIComponent(KEY), STORE = 'care-' + KEY;
@@ -86,7 +86,7 @@ function dayCard(d, all) {
 const byDay = (from, to) => { const m = new Map(); for (const v of happening(state, from, to)) m.has(v.on) ? m.get(v.on).push(v) : m.set(v.on, [v]); return m; };
 function drawWeek() {
   const m = byDay(anchor, plusDays(anchor, days - 1)), box = $('week'), out = [];
-  if (me && state.visits.length && !recall('care-tips')) { const b = el('section', 'paper new-box'), ok = el('button', 'solid', 'Got it'), h = el('div', 'head', el('span', '', 'Quick ways')); ok.style.cssText = 'min-height:44px;padding:0 15px'; ok.onclick = () => { remember('care-tips', 1); draw(); }; h.append(ok); const p = el('p', 'pad', 'Swipe a visit left: not coming that day. Press and hold it: someone else, or late. Hold and drag it onto another: the two trade places.'); b.append(h, p); out.push(b); }
+  if (me && state.visits.length && !recall('care-tips')) { const b = el('section', 'paper new-box'), ok = el('button', 'solid', 'Got it'), h = el('div', 'head', el('span', '', 'Quick ways')); ok.style.cssText = 'min-height:44px;padding:0 15px'; ok.onclick = () => { remember('care-tips', 1); draw(); }; h.append(ok); const p = el('p', 'pad', 'Swipe a visit left: not coming that day. Press and hold it: someone else, or late. Hold and drag it onto another: the two trade places. Each asks if it’s just this time or every time.'); b.append(h, p); out.push(b); }
   const fresh = me ? news(state, other(), +recall('care-seen') || 0) : [];
   if (fresh.length) {
     const b = el('section', 'paper new-box'), h = el('div', 'head', face(other()), el('span', '', `New from ${them()}`)), ok = el('button', 'solid', 'Got it'), ul = el('ul'); ok.style.cssText = 'min-height:44px;padding:0 15px';
@@ -326,7 +326,7 @@ function drawVisit() {
     $('v-rates').hidden = !!p.elsewhere || !!(r?.night && (r.awake || r.rate)); $('v-rates').textContent = r?.rate && !r.night ? 'Add a rate for asleep' : 'Add their rates'; $('v-rates').onclick = () => { keep(); openPerson(p, () => drawVisit(), true); };
   }
   $('v-went').hidden = !v || v.off || v.on > at.date; const b = $('v-star'); b.hidden = !v || US[v.who] || personOf(state, v.who)?.kind === 'doctor'; b.innerHTML = ICON.star; b.append('Good job'); b.setAttribute('aria-checked', !!F.star); b.onclick = () => { keep(); F.star = F.star ? 0 : 1; drawVisit(); };
-  $('v-scope-box').hidden = !rule || v.off; choose($('v-scope'), [['day', 'Just this day'], ['on', 'From now on']], F.scope, s => { keep(); F.scope = s; drawVisit(); });
+  $('v-scope-box').hidden = !rule || v.off; choose($('v-scope'), [['day', 'Just this day'], ['on', rule && F.who !== rule.who ? each(rule, v) : 'From now on']], F.scope, s => { keep(); F.scope = s; drawVisit(); });
   $('v-date-box').hidden = lasting; $('v-date-t').textContent = !rule && F.every ? 'Starting' : 'Day';
   $('v-every-box').hidden = rule && !lasting; choose($('v-every'), [...(rule ? [] : [[0, 'Once']]), [1, 'Weekly'], [2, '2 wks'], [3, '3 wks'], [4, '4 wks']], F.every, e => { keep(); F.every = e; drawVisit(); });
   if (rule && !F.picked) F.days = lasting && F.who !== rule.who ? [weekday(num(v.key))] : rule.days; // somebody else takes just this weekday, until more are picked
@@ -354,7 +354,7 @@ $('visit').querySelector('form').onsubmit = e => {
     op = { op: 'day', id: rule.id, date: v.key, ex: { ...base, on: d } }; lightUp(rule.id, d);
   } else if (rule) {
     const next = { ...rule, ...base, every: F.every, days: F.days, until: F.until }, rest = F.who !== rule.who && rule.days.some(x => !F.days.includes(x)); d = v.key;
-    op = v.key <= rule.date && !rest ? { op: 'visit', v: next } : { op: 'from', id: rule.id, date: v.key, v: { ...next, id: newId() }, ...(rest ? { rest: newId() } : {}) };
+    op = v.key <= rule.date && F.who === rule.who ? { op: 'visit', v: { ...next, ex: Object.fromEntries(Object.entries(rule.ex || {}).filter(([k]) => k !== v.key)) } } : { op: 'from', id: rule.id, date: v.key, v: { ...next, id: newId() }, ...(rest ? { rest: newId() } : {}) };
   } else { const id = v?.id || newId(); op = { op: 'visit', v: { ...(v ? state.visits.find(x => x.id === id) : {}), ...base, id, date: d, every: F.every, days: F.every ? F.days : [], until: F.every ? F.until : '', ex: {} } }; lightUp(id, d); }
   if (!act(op, { soon: d, say: `${title(F.who)}, ${op.op === 'day' || !F.every ? dayText(d) : 'saved'}${op.op === 'day' || !F.every ? ', ' + timeText({ ...base }) : ''}` })) { mark(); return; } mark();
   sound('plop'); if (!$('d' + d) || view !== 'week') return; const r = $('d' + d).getBoundingClientRect(); if (r.top < 120 || r.bottom > innerHeight) go(d);
@@ -365,6 +365,8 @@ $('v-drop').onclick = () => { const { v } = F; $('visit').close(); act({ op: 'dr
 $('v-trip').onclick = () => { $('visit').close(); openTrip(null, F.date); };
 
 /* ---- the quick sheet, from holding a card: someone else for that day, or running late ---- */
+const each = (rule, v) => rule.every === 1 ? `Every ${dayName(v.key)}` : rule.every === 2 ? `Every other ${dayName(v.key)}` : 'From now on', low = t => t.replace(/^./, x => x.toLowerCase());
+const giveOn = (v, who, rule) => act({ op: 'from', id: rule.id, date: v.key, v: { ...rule, id: newId(), who, days: [weekday(num(v.key))] }, rest: newId() }, { soon: v.on, slip: 1, say: `${title(who)}, ${low(each(rule, v))}, for ${title(rule.who)}` }); // the other weekdays stay as they are
 const setWho = (v, who) => { const x = state.visits.find(y => y.id === v.id); if (!x) return; lightUp(v.id, v.on); const about = { soon: v.on, say: `${title(who)} for ${title(v.who)}, ${dayText(v.on)}` }; return act(x.every ? { op: 'day', id: x.id, date: v.key, ex: { who, on: v.on, start: v.start, end: v.end, shift: v.shift, note: v.note, with: v.with } } : { op: 'visit', v: { ...x, who } }, about); };
 function openQuick(v) {
   const p = personOf(state, v.who), nurse = plain(p), over = v.on < at.date;
@@ -372,8 +374,17 @@ function openQuick(v) {
   $('q-late').hidden = $('q-late-t').hidden = over; choose($('q-late'), [[15, '15 min'], [30, '30 min'], [60, '1 hour'], ...(v.late ? [[0, 'Not late']] : [])], v.late || -1, n => { $('quick').close(); act({ op: 'mark', id: v.id, date: v.key, k: 'late', to: n }, { soon: v.on, say: n ? `${title(v.who)} is late, about ${lateText(n)}` : `${title(v.who)} is on time after all` }); });
   const often = new Map(); for (const x of happening(state, plusDays(at.date, -45), plusDays(at.date, 14))) if (x.shift === v.shift) often.set(x.who, (often.get(x.who) || 0) + 1);
   const list = present().filter(x => x.id !== v.who && (nurse ? x.kind === p.kind : ['helper', 'family'].includes(x.kind))).sort((a, b) => (b.usual === v.shift) - (a.usual === v.shift) || (often.get(b.id) || 0) - (often.get(a.id) || 0)).map(x => x.id);
-  $('q-who').replaceChildren(...[...list, ...(nurse ? [] : Object.keys(US).filter(w => w !== v.who))].map(who => { const b = tint(el('button', '', face(who), title(who)), colours(who)); b.onclick = () => { $('quick').close(); setWho(v, who); sound('plop'); }; return b; }));
+  const rule = v.every ? state.visits.find(x => x.id === v.id) : null; let scope = 'day'; const pick = () => choose($('q-scope'), [['day', 'Just this day'], ['on', each(rule, v)]], scope, s => { scope = s; pick(); }); if (rule) pick(); $('q-scope').hidden = !rule;
+  $('q-who').replaceChildren(...[...list, ...(nurse ? [] : Object.keys(US).filter(w => w !== v.who))].map(who => { const b = tint(el('button', '', face(who), title(who)), colours(who)); b.onclick = () => { $('quick').close(); if (scope === 'on' && who !== rule.who) giveOn(v, who, rule); else setWho(v, who); sound('plop'); }; return b; }));
   $('q-who-t').hidden = !$('q-who').children.length; show($('quick'));
+}
+
+/* ---- one card dropped on another: the two trade places, just then or from now on ---- */
+const trade = (v, to, always) => { lightUp(v.id, v.on); lightUp(to.id, to.on); if (act({ op: 'swap', a: { id: v.id, date: v.key }, b: { id: to.id, date: to.key }, ...(always ? { always: 1, ids: [newId(), newId(), newId(), newId()] } : {}) }, { soon: v.on < to.on ? v.on : to.on, slip: 1, say: `${title(v.who)} and ${title(to.who)} trade places${always ? ' from now on' : ''}` })) sound('plop'); };
+function openTrade(v, to) {
+  const then = (who, x) => { const r = x.every && state.visits.find(y => y.id === x.id); return `${title(who)}, ${r ? r.every > 2 ? `every ${r.every} weeks on ${dayName(x.key)}` : low(each(r, x)) : dayText(x.on)}`; };
+  $('x-day').replaceChildren('Just this time', el('small', '', `${title(to.who)}, ${dayText(v.on)}`), el('small', '', `${title(v.who)}, ${dayText(to.on)}`)); $('x-on').replaceChildren('From now on', el('small', '', then(to.who, v)), el('small', '', then(v.who, to)));
+  $('x-day').onclick = () => { $('trade').close(); trade(v, to); }; $('x-on').onclick = () => { $('trade').close(); trade(v, to, true); }; show($('trade'));
 }
 
 /* ---- a card in hand. Sideways: not coming that day. Held: let go for the quick sheet, or drop it on another card and the two trade places ---- */
@@ -387,7 +398,7 @@ function letGo(done) {
   if (h.how === 'drag') {
     const { v, over, moved } = h; h.how = 'over'; h.row.classList.remove('held'); over?.classList.remove('over'); const to = over && rowVisit.get(over);
     if (to || !moved) { h.ghost.remove(); free(); } else { h.ghost.classList.add('settle'); setTimeout(() => { h.ghost.remove(); free(); }, STILL.matches ? 0 : 180); }
-    if (done && to) { lightUp(v.id, v.on); lightUp(to.id, to.on); if (act({ op: 'swap', a: { id: v.id, date: v.key }, b: { id: to.id, date: to.key } }, { soon: v.on < to.on ? v.on : to.on, slip: 1, say: `${title(v.who)} and ${title(to.who)} trade places` })) sound('plop'); } else if (done && !moved) openQuick(v);
+    if (done && to) { if ((v.every || to.every) && v.id !== to.id) openTrade(v, to); else trade(v, to); } else if (done && !moved) openQuick(v);
     return;
   }
   free();

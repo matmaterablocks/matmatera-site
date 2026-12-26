@@ -173,6 +173,18 @@ const only = (map, d, x) => { const { [d]: _, ...rest } = map || {}; return x ? 
 // A single day of a routine as it should be written: nothing at all when it's just the usual.
 const PLAN = ['who', 'start', 'end', 'shift', 'note'], asUsual = (v, d, e) => !e || !e.off && (!e.on || e.on === d) && PLAN.every(k => (e[k] || '') === (v[k] || '')) && same(e.with, v.with) ? null : e;
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+// From one day on a routine is different: the old one ends the day before and a new one starts, or takes its place if it hadn't started. What's written down for single days ahead goes along.
+// rest: an id for a routine with the weekdays the new one doesn't take. Without it they end.
+function onward(state, v, d, next, rest) {
+  const days = v.days.filter(x => !next.days.includes(x)), first = d <= v.date, other = next.who !== v.who; if (!days.length) rest = ''; if (first && !rest) next = { ...next, id: v.id };
+  if (rest === next.id || state.visits.some(x => x !== v && (x.id === next.id || x.id === rest)) || !first && next.id === v.id) return null;
+  const theirs = k => rest && days.includes(weekday(num(k))), pick = (map, ok, make = x => x) => Object.fromEntries(Object.entries(map || {}).filter(([k]) => k >= d && ok(k)).map(([k, x]) => [k, make(x, k)]).filter(([, x]) => x));
+  next.ex = pick(v.ex, k => k !== d && !theirs(k), (e, k) => asUsual(next, k, other && e.who === v.who ? { ...e, who: next.who } : e)); next.marks = pick(v.marks, k => !theirs(k), m => other ? nightOnly(m) : m);
+  const kept = rest ? { ...v, id: first ? v.id : rest, date: d, days, ex: pick(v.ex, theirs), marks: pick(v.marks, theirs) } : null;
+  state.visits = first ? [...put(state.visits, kept || next), ...(kept ? [next] : [])] : [...put(state.visits, { ...v, until: iso(num(d) - 1) }), ...(kept ? [kept] : []), next];
+  const onto = l => l.v === v.id && l.d >= d ? { ...l, v: theirs(l.d) ? kept.id : next.id } : l; state.checks = state.checks.map(c => c.lines.some(l => !same(onto(l), l)) ? { ...c, lines: c.lines.map(onto) } : c); // what was paid stays paid
+  return { next, kept };
+}
 const LISTS = ['people', 'visits', 'away', 'checks'];
 // What undoes the step from one state to the next: what was there before, and what wasn't. byDay: only single days of routines changed, so only
 // those days are put back, and taking back one Monday doesn't depend on the other Mondays.
@@ -194,7 +206,7 @@ export function canUndo(state, l) {
 }
 // Changes `state` in place. op.by: which of us, op.t: when. ours: our names, for the words in the log.
 export function apply(state, op, ours = {}) {
-  state.checks ||= []; const before = { ...state }, n = state.n, byDay = ['day', 'mark', 'swap'].includes(op.op) || op.op === 'undo' && !!state.log.find(l => l.at === Number(op.of) && l.who === op.whose)?.undo?.days; change(state, op, ours);
+  state.checks ||= []; const before = { ...state }, n = state.n, byDay = ['day', 'mark', 'swap'].includes(op.op) && !op.always || op.op === 'undo' && !!state.log.find(l => l.at === Number(op.of) && l.who === op.whose)?.undo?.days; change(state, op, ours);
   if (state.n !== n) state.log = state.log.map(l => l.n === state.n ? { ...l, undo: undoing(before, state, byDay) } : l.undo && l.n <= state.n - 60 ? (({ undo, ...rest }) => rest)(l) : l);
 }
 function change(state, op, ours) {
@@ -237,24 +249,28 @@ function change(state, op, ours) {
       state.visits = put(state.visits, { ...v, marks: only(v.marks, d, m) }); const s = shown(v, d, v.ex[d]), who = `${named(state, s.who, ours)}, ${dayText(s.on)}`;
       note(k === 'late' ? m?.late ? 'Late' : 'On time after all' : k === 'wake' || k === 'slept' ? 'Overnight' : k === 'star' ? m?.star ? 'Star' : 'Star taken off' : 'Note', k === 'late' && m?.late ? `${who}, about ${lateText(m.late)}${s.start ? `, so ${hourText(clock(mins(s.start) + m.late))}` : ''}` : k === 'said' && m?.said ? `${who}: ${tidy(m.said, 90)}` : k === 'slept' ? `${who}, ${m?.guess ? 'a guess: ' : ''}${sleepText(m?.slept || [])}` : k === 'wake' ? `${who}, ${m?.wake ? 'he’s awake ' + hoursText(m.wake) : 'he’s asleep all night'}` : who, s.on, v.id + d + k); return;
     }
-    case 'swap': { // two people trade places, for those days only. a, b: { id, date }
+    case 'swap': { // two people trade places, for those days only. a, b: { id, date }. always: from now on, each on the other's weekday; ids: four, for the routines that makes
       const [a, b] = [op.a, op.b].map(x => { const v = state.visits.find(y => y.id === id(x?.id)), d = date(x?.date); return v && d && (v.every ? falls(v, num(d)) : d === v.date) ? { v, d, s: shown(v, d, v.ex[d]) } : null; });
       if (!a || !b || a.s.off || b.s.off || a.s.who === b.s.who) return;
+      if (op.always) {
+        const ids = (Array.isArray(op.ids) ? op.ids : []).map(id); if (a.v.id === b.v.id || !a.v.every && !b.v.every || new Set(ids).size !== 4 || ids.some(i => !i || state.visits.some(x => x.id === i))) return;
+        for (const [x, who, n] of [[a, b.s.who, 0], [b, a.s.who, 2]]) {
+          if (!x.v.every) state.visits = put(state.visits, { ...x.v, who, marks: only(x.v.marks, x.d, nightOnly(x.v.marks?.[x.d])) });
+          else if (who === x.v.who) state.visits = put(state.visits, { ...x.v, ex: only(x.v.ex, x.d, null) }); // it was theirs already, somebody stood in
+          else onward(state, x.v, x.d, cleanVisit({ ...x.v, id: ids[n], who, date: x.d, days: [weekday(num(x.d))], ex: {}, marks: {} }), ids[n + 1]);
+        }
+        const now = (who, x) => `${named(state, who, ours)}, ${x.v.every ? routineText({ ...x.v, days: [weekday(num(x.d))] }) : dayText(x.s.on)}, ${timeText(x.v)}`; note('Swapped', `from now on ${now(b.s.who, a)}, and ${now(a.s.who, b)}`, a.s.on, a.v.id + a.d + b.v.id + b.d); return;
+      }
       for (const [x, y] of [[a, b], [b, a]]) {
         const v = state.visits.find(z => z.id === x.v.id), marks = only(v.marks, x.d, nightOnly(v.marks?.[x.d])); // late or a star was about the one who isn't coming now
         state.visits = put(state.visits, v.every ? { ...v, marks, ex: only(v.ex, x.d, asUsual(v, x.d, cleanEx({ ...x.s, who: y.s.who }))) } : { ...v, marks, who: y.s.who });
       }
       const at = (who, s) => `${named(state, who, ours)}, ${dayText(s.on)}, ${timeText(s)}`; note('Swapped', `${at(b.s.who, a.s)}, and ${at(a.s.who, b.s)}`, a.s.on, a.v.id + a.d + b.v.id + b.d); return;
     }
-    case 'from': { // from one day on it's different: the old routine ends the day before, a new one starts. What's written down for single days ahead goes along.
-      // rest: an id. Somebody else took only some of the weekdays, so whoever came before keeps the others, as a routine of its own (or the old one, if it hadn't started)
-      const v = state.visits.find(x => x.id === id(op.id)), d = date(op.date), next = cleanVisit({ ...op.v, date: op.date }), days = v?.days?.filter(x => !next.days.includes(x)) || [], rest = days.length ? id(op.rest) : '', first = d && v && d <= v.date;
-      if (!v?.every || !d || first && !rest || !next.id || !next.who || rest === next.id || state.visits.some(x => x.id === next.id || x.id === rest)) return;
-      const on = (k, all) => all.includes(weekday(num(k))), pick = (map, ok) => Object.fromEntries(Object.entries(map || {}).filter(([k]) => k >= d && ok(k))), mine = k => !rest || !on(k, days);
-      next.ex = pick(v.ex, mine); next.marks = pick(v.marks, mine); const kept = rest && { ...v, id: first ? v.id : rest, date: d, days, ex: pick(v.ex, k => on(k, days)), marks: pick(v.marks, k => on(k, days)) };
-      state.visits = [...put(state.visits, first ? kept : { ...v, until: iso(num(d) - 1) }), ...(kept && !first ? [kept] : []), next];
-      const onto = l => l.v === v.id && l.d >= d ? { ...l, v: mine(l.d) ? next.id : kept.id } : l; state.checks = state.checks.map(c => c.lines.some(l => !same(onto(l), l)) ? { ...c, lines: c.lines.map(onto) } : c); // what was paid stays paid
-      note('Changed', `${tell(next)}, from ${dayText(d)} on${kept ? `. ${named(state, v.who, ours)} keeps ${daysText(days)}` : ''}`, d, next.id); return;
+    case 'from': { // from one day on it's different. rest: an id, when somebody else took only some of the weekdays and whoever came before keeps the others
+      const v = state.visits.find(x => x.id === id(op.id)), d = date(op.date), next = cleanVisit({ ...op.v, date: op.date }); if (!v?.every || !d || !next.id || !next.who || d <= v.date && v.who === next.who) return;
+      const got = onward(state, v, d, next, id(op.rest)); if (!got) return;
+      note('Changed', `${tell(got.next)}, from ${dayText(d)} on${got.kept ? `. ${named(state, v.who, ours)} keeps ${daysText(got.kept.days)}` : ''}`, d, got.next.id); return;
     }
     case 'stop': { // a routine ends. until: its last day
       const v = state.visits.find(x => x.id === id(op.id)), d = date(op.until); if (!v?.every || !d || v.until && v.until <= d) return;
