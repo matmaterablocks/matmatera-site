@@ -1,5 +1,5 @@
 // The care calendar's page. The rules are in ops.js, the faces in faces.js; names and visits come from /api/care.
-import { FACE, KINDS, SHIFT, SHIFTS, and, apply, around, awayOn, blank, canUndo, clock, cost, dayName, dayText, daysText, happening, hourText, hours, iso, lateText, mins, monthDay, monthName, news, nextDay, num, paid, payFor, payOn, personOf, routineText, sunday, tidy, timeText, titleOf, weekday } from '/assets/care/ops.js?v=17c3a5b9';
+import { FACE, KINDS, SHIFT, SHIFTS, and, apply, around, awayOn, blank, canUndo, clock, cost, dayName, dayText, daysText, happening, hourText, hours, iso, lateText, mins, monthDay, monthName, news, nextDay, num, paid, payFor, payOn, personOf, routineText, sunday, tidy, timeText, titleOf, weekday } from '/assets/care/ops.js?v=531c4d1a';
 import { HAIRS, HAIR_NAMES, HUES, SKINS, TONES, US, draw as drawFace, readLook, writeLook } from '/assets/care/faces.js?v=ee93f799';
 const KEY = window.KEY, $ = id => document.getElementById(id), API = '/api/care?k=' + encodeURIComponent(KEY), STORE = 'care-' + KEY;
 const recall = k => { try { return localStorage.getItem(k) || ''; } catch { return ''; } }, remember = (k, v) => { try { localStorage.setItem(k, v); } catch { /* storage off */ } };
@@ -50,7 +50,7 @@ function visitRow(v, { dated } = {}) {
   if (v.shift !== 'day') when.innerHTML = v.shift === 'night' ? ICON.moon : ''; when.append((dated ? dayText(v.on) + ', ' : '') + timeText(v) + (nextDay(v) && v.end ? (v.shift === 'night' ? '' : ' the next day') : ''));
   words.append(el('b', '', title(v.who)), when);
   const lateNow = v.late && !v.off && v.on === now && !end && !here, late = v.late && !v.off ? lateNow || v.on > now ? `Running late${v.start ? ', around ' + hourText(clock(mins(v.start) + v.late)) : ` by ${lateText(v.late)}`}` : `${lateText(v.late).replace(/^a/, 'A')} late` : '';
-  const about = [here ? 'Here now' : '', v.off ? 'Not coming' + (dated ? '' : ' today'.repeat(v.on === now)) : '', v.was ? 'for ' + title(v.was) : '', v.shift === 'night' && !v.off && v.wake ? 'he’s awake' : '', p?.name ? p.kind === 'helper' ? '' : p.job : '', v.note].filter(Boolean);
+  const about = [here ? 'Here now' : '', v.off ? 'Not coming' + (dated ? '' : ' today'.repeat(v.on === now)) : '', v.was ? 'for ' + title(v.was) : '', p?.name ? p.kind === 'helper' ? '' : p.job : '', v.note].filter(Boolean);
   if (late) words.append(el('small', 'late', late)); if (about.length) words.append(el('small', '', about.join(' · '))); if (v.said && !v.off) words.append(el('small', 'said', v.said));
   row.append(face(v.who), words);
   if (!v.off && (v.with.length || p?.kind === 'doctor')) { const h = el('span', 'heads'); if (v.with.length) h.append(...v.with.map(w => face(w))); else h.innerHTML = NOBODY; row.append(h); }
@@ -135,6 +135,8 @@ function paySection() {
   for (const r of rows) {
     const some = [r.hours ? round(r.hours) + (r.hours === 1 ? ' hour' : ' hours') : '', r.nights ? r.nights + (r.nights === 1 ? ' overnight' : ' overnights') : '', !r.hours && !r.nights ? r.visits + (r.visits === 1 ? ' visit' : ' visits') : '', r.unknown ? `${r.unknown} not counted: hours or rate missing` : ''].filter(Boolean).join(', ');
     const e = el('button', 'pay-row', face(r.p, false), el('span', '', titleOf(r.p), el('small', '', some)), any ? el('b', '', paid(r.p) ? cash(r.cost) : '–') : ''); e.style.width = '100%'; e.onclick = () => openCard(r.p.id); box.append(e);
+    // Asleep or awake is only known the morning after, and only matters for the pay, so it's asked here and nowhere else.
+    for (const v of r.past) { const n = el('div', 'night', el('span', '', `${dayText(v.on)}, overnight`)), s = el('div', 'seg'); s.setAttribute('role', 'group'); s.setAttribute('aria-label', `The night of ${dayText(v.on)}`); choose(s, [[0, 'Asleep'], [1, 'Awake']], v.wake, w => { if (act({ op: 'mark', id: v.id, date: v.key, k: 'wake', to: w }, { say: `${dayText(v.on)}: ${w ? 'awake' : 'asleep'}` })) sound('plop'); }); n.append(s); box.append(n); }
   }
   const all = rows.reduce((n, r) => n + r.cost, 0), so = rows.reduce((n, r) => n + r.sofar, 0);
   if (all) box.append(el('div', 'pay-row sum', el('span', '', 'Together', so && so < all ? el('small', '', cash(so) + ' of it before today') : ''), el('b', '', cash(all)))); else if (rows.length && !any) box.append(el('p', 'pad grey', 'To see the cost too, open someone’s card, tap Edit and add what they’re paid.'));
@@ -238,7 +240,7 @@ function suggest(who, shift) {
 const plain = p => p && (p.kind === 'nurse' || p.kind === 'doctor'); // no shifts, just a time
 function openVisit(v, given = {}) {
   const date = given.date || at.date;
-  F = v ? { v, who: v.who, shift: v.shift, wake: v.wake, star: v.star, start: v.start, end: v.end, note: v.note, with: v.with, date: v.on, scope: 'day', every: 0, days: [], until: '' } : { v: null, wake: 0, who: given.who || '', shift: given.shift || '', start: '', end: '', note: '', with: [], date, every: 0, days: [weekday(num(date))], until: '', given: !!given.shift };
+  F = v ? { v, who: v.who, shift: v.shift, wake: v.wake, star: v.star, start: v.start, end: v.end, note: v.note, with: v.with, date: v.on, scope: 'day', every: 0, days: [], until: '' } : { v: null, who: given.who || '', shift: given.shift || '', start: '', end: '', note: '', with: [], date, every: 0, days: [weekday(num(date))], until: '', given: !!given.shift };
   const rule = v?.every ? state.visits.find(x => x.id === v.id) : null; if (rule) Object.assign(F, { rule, every: rule.every, days: rule.days, until: rule.until });
   if (!v) { if (!F.shift) F.shift = personOf(state, F.who)?.usual || (happening(state, date, date).some(x => x.shift === 'day' && !x.off) ? 'eve' : 'day'); [F.start, F.end] = suggest(F.who, F.shift); }
   $('v-note').value = F.note; $('v-said').value = v?.said || ''; $('v-date').value = F.date; $('v-until').value = F.until; drawVisit(); show($('visit'));
@@ -251,7 +253,6 @@ function drawVisit() {
   row.replaceChildren(...[...list.map(p => p.id), ...Object.keys(US)].map(who => { const b = tint(el('button', '', face(who), title(who)), colours(who)); b.setAttribute('aria-pressed', who === F.who); b.onclick = () => { const was = F.who; F.who = who; if (!v && was !== who) { const p = personOf(state, who); if (!F.given && p?.usual) F.shift = p.usual; [F.start, F.end] = suggest(who, F.shift); } drawVisit(); }; return b; }), (() => { const b = el('button'); b.innerHTML = `<span class="nobody">${ICON.plus}</span>`; b.append('New'); b.onclick = () => { keep(); openPerson(null, id => { F.who = id; const p = personOf(state, id); if (!v) { if (!F.given && p.usual) F.shift = p.usual; [F.start, F.end] = suggest(id, F.shift); } drawVisit(); }); }; return b; })()); row.scrollLeft = slid;
   $('v-shift-box').hidden = plain(p); choose($('v-shift'), SHIFTS.map(s => [s, SHIFT[s]]), F.shift, s => { keep(); if (s !== F.shift) { F.shift = s; [F.start, F.end] = suggest(F.who, s); } drawVisit(); });
   for (const k of ['start', 'end']) if ($('v-' + k).value !== F[k]) $('v-' + k).value = F[k]; $('v-clear').hidden = !F.end && !(F.shift === 'night' && F.start);
-  $('v-wake-box').hidden = plain(p) || F.shift !== 'night'; choose($('v-wake'), [[0, 'Asleep'], [1, 'Awake']], F.wake ? 1 : 0, w => { keep(); F.wake = w; drawVisit(); });
   $('v-went').hidden = !v || v.off || v.on > at.date; const b = $('v-star'); b.hidden = !v || US[v.who] || personOf(state, v.who)?.kind === 'doctor'; b.innerHTML = ICON.star; b.append('Good job'); b.setAttribute('aria-checked', !!F.star); b.onclick = () => { keep(); F.star = F.star ? 0 : 1; drawVisit(); };
   $('v-scope-box').hidden = !rule || v.off; choose($('v-scope'), [['day', 'Just this day'], ['on', 'From now on']], F.scope, s => { keep(); F.scope = s; drawVisit(); });
   $('v-date-box').hidden = lasting; $('v-date-t').textContent = !rule && F.every ? 'Starting' : 'Day';
@@ -264,7 +265,7 @@ function drawVisit() {
 const keep = () => { F.start = $('v-start').value; F.end = $('v-end').value; F.note = $('v-note').value; F.date = $('v-date').value || F.date; F.until = $('v-until').value; };
 function sum() {
   const p = personOf(state, F.who), v = { ...F, on: F.date }, h = hours(v), lasting = F.every && (!F.rule || F.scope === 'on'), c = p && !plain(p) ? cost(p, v) : 0;
-  $('v-sum').textContent = !F.who ? '' : [`${title(F.who)}, ${lasting ? routineText(F).replace(/^E/, 'e') : dayText(F.date)}, ${timeText(v)}${v.shift === 'night' && !plain(p) ? v.wake ? ', he’s awake' : ', he’s asleep' : ''}`, h ? `${round(h)} ${h === 1 ? 'hour' : 'hours'}${nextDay(v) ? ', until the next morning' : ''}` : '', c ? cash(c) + (lasting ? ' each time' : '') : ''].filter(Boolean).join(' · ');
+  $('v-sum').textContent = !F.who ? '' : [`${title(F.who)}, ${lasting ? routineText(F).replace(/^E/, 'e') : dayText(F.date)}, ${timeText(v)}`, h ? `${round(h)} ${h === 1 ? 'hour' : 'hours'}${nextDay(v) ? ', until the next morning' : ''}` : '', c ? cash(c) + (lasting ? ' each time' : '') : ''].filter(Boolean).join(' · ');
   $('v-save').disabled = !F.who; $('v-save').style.opacity = F.who ? '' : .45; $('v-save').textContent = F.who ? 'Save' : 'Pick who’s coming';
 }
 for (const id of ['v-start', 'v-end', 'v-date', 'v-until']) $(id).onchange = () => { const was = F.date; keep(); if (id === 'v-date' && !F.rule && F.days.length === 1 && F.days[0] === weekday(num(was))) F.days = [weekday(num(F.date))]; drawVisit(); };
@@ -272,7 +273,7 @@ $('visit').querySelectorAll('[data-step]').forEach(b => { b.onclick = () => { ke
 $('v-clear').onclick = () => { keep(); F.end = ''; if (F.shift === 'night') F.start = ''; drawVisit(); };
 const lightUp = (id, d) => lit.set(id + d, Date.now());
 $('visit').querySelector('form').onsubmit = e => {
-  e.preventDefault(); keep(); if (!F.who) return; const { v, rule } = F, p = personOf(state, F.who), note = tidy(F.note, 200), shift = plain(p) ? mins(F.start) >= 960 ? 'eve' : 'day' : F.shift, base = { who: F.who, start: F.start, end: F.end, shift, wake: shift === 'night' && F.wake ? 1 : 0, note, with: plain(p) ? F.with : [] };
+  e.preventDefault(); keep(); if (!F.who) return; const { v, rule } = F, p = personOf(state, F.who), note = tidy(F.note, 200), shift = plain(p) ? mins(F.start) >= 960 ? 'eve' : 'day' : F.shift, base = { who: F.who, start: F.start, end: F.end, shift, note, with: plain(p) ? F.with : [] };
   $('visit').close(); let op, d = F.date;
   const went = v && !$('v-went').hidden, marks = went ? [['star', F.star ? 1 : 0, v.star], ['said', tidy($('v-said').value, 300), v.said]].filter(([, a, b]) => a !== b) : [], mark = () => marks.map(([k, to]) => act({ op: 'mark', id: op.v?.id || rule?.id || v.id, date: op.op === 'visit' && !op.v.every ? d : v.key, k, to }, { say: k === 'star' ? to ? `A star for ${title(F.who)}` : 'Star taken off' : 'Noted' }));
   if (rule && F.scope === 'day') {
@@ -284,13 +285,13 @@ $('visit').querySelector('form').onsubmit = e => {
   if (!act(op, { soon: d, say: `${title(F.who)}, ${op.op === 'day' || !F.every ? dayText(d) : 'saved'}${op.op === 'day' || !F.every ? ', ' + timeText({ ...base }) : ''}` })) { mark(); return; } mark();
   sound('plop'); if (!$('d' + d) || view !== 'week') return; const r = $('d' + d).getBoundingClientRect(); if (r.top < 120 || r.bottom > innerHeight) go(d);
 };
-$('v-off').onclick = () => { const { v, rule } = F; $('visit').close(); if (v.off) return act({ op: 'day', id: rule.id, date: v.key, ex: { who: v.who, on: v.on, start: v.start, end: v.end, shift: v.shift, wake: v.wake, note: v.note, with: v.with } }, { soon: v.key, say: `${title(v.who)} is coming ${dayText(v.key)}` }); F.scope === 'on' ? act({ op: 'stop', id: rule.id, until: plusDays(v.key, -1) }, { soon: v.key, say: `${title(rule.who)} no longer comes ${daysText(rule.days)}` }) : act({ op: 'day', id: rule.id, date: v.key, ex: { off: 1 } }, { soon: v.on, say: `${title(v.who)} isn’t coming ${dayText(v.on)}` }); };
+$('v-off').onclick = () => { const { v, rule } = F; $('visit').close(); if (v.off) return act({ op: 'day', id: rule.id, date: v.key, ex: { who: v.who, on: v.on, start: v.start, end: v.end, shift: v.shift, note: v.note, with: v.with } }, { soon: v.key, say: `${title(v.who)} is coming ${dayText(v.key)}` }); F.scope === 'on' ? act({ op: 'stop', id: rule.id, until: plusDays(v.key, -1) }, { soon: v.key, say: `${title(rule.who)} no longer comes ${daysText(rule.days)}` }) : act({ op: 'day', id: rule.id, date: v.key, ex: { off: 1 } }, { soon: v.on, say: `${title(v.who)} isn’t coming ${dayText(v.on)}` }); };
 $('v-usual').onclick = () => { const { v, rule } = F; $('visit').close(); act({ op: 'day', id: rule.id, date: v.key, ex: null }, { soon: v.on, say: 'Back to the usual' }); };
 $('v-drop').onclick = () => { const { v } = F; $('visit').close(); act({ op: 'drop', id: v.id }, { soon: v.on, say: `Removed ${title(v.who)}, ${dayText(v.on)}` }); };
 $('v-trip').onclick = () => { $('visit').close(); openTrip(null, F.date); };
 
 /* ---- the quick sheet, from holding a card: someone else for that day, or running late ---- */
-const setWho = (v, who) => { const x = state.visits.find(y => y.id === v.id); if (!x) return; lightUp(v.id, v.on); const about = { soon: v.on, say: `${title(who)} for ${title(v.who)}, ${dayText(v.on)}` }; return act(x.every ? { op: 'day', id: x.id, date: v.key, ex: { who, on: v.on, start: v.start, end: v.end, shift: v.shift, wake: v.wake, note: v.note, with: v.with } } : { op: 'visit', v: { ...x, who } }, about); };
+const setWho = (v, who) => { const x = state.visits.find(y => y.id === v.id); if (!x) return; lightUp(v.id, v.on); const about = { soon: v.on, say: `${title(who)} for ${title(v.who)}, ${dayText(v.on)}` }; return act(x.every ? { op: 'day', id: x.id, date: v.key, ex: { who, on: v.on, start: v.start, end: v.end, shift: v.shift, note: v.note, with: v.with } } : { op: 'visit', v: { ...x, who } }, about); };
 function openQuick(v) {
   const p = personOf(state, v.who), nurse = plain(p), over = v.on < at.date;
   $('q-t').textContent = title(v.who); $('q-when').textContent = `${dayText(v.on)}, ${timeText(v)}`;

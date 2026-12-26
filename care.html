@@ -12,10 +12,10 @@
 <meta name="theme-color" content="#b4523a">
 <link rel="icon" href="/assets/care/icon-192.png?v=1" type="image/png">
 <link rel="apple-touch-icon" href="/assets/care/icon-180.png?v=1">
-<link rel="modulepreload" href="/assets/care/ops.js?v=17c3a5b9">
+<link rel="modulepreload" href="/assets/care/ops.js?v=531c4d1a">
 <link rel="modulepreload" href="/assets/care/faces.js?v=ee93f799">
 <script>
-const BUILD = 'b6aa3e25'; window.CARE_BUILD = BUILD; // the page's own fingerprint, from scripts/bust_cache.py
+const BUILD = 'dae95fc4'; window.CARE_BUILD = BUILD; // the page's own fingerprint, from scripts/bust_cache.py
 // The code is in the link, and it's the grocery list's. A phone that has opened either one remembers it, so the plain address works too.
 var KEY = new URLSearchParams(location.search).get('k') || '';
 try { KEY ? localStorage.setItem('groceries-key', KEY) : KEY = localStorage.getItem('groceries-key') || ''; } catch (e) {}
@@ -123,6 +123,7 @@ dialog .solid { display: block; width: 100%; margin-top: 12px; }
 .lab { display: block; margin: 13px 0 5px; font-size: 1rem; color: var(--grey); }
 .field { display: block; width: 100%; min-width: 0; height: 50px; padding: 0 13px; font-size: 1.125rem; color: var(--ink); background: none; border: 2px solid var(--rule); border-radius: 14px; -webkit-appearance: none; appearance: none; text-align: left; } .field::-webkit-date-and-time-value { text-align: left; } ::placeholder { color: var(--grey); opacity: 1; }
 .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 10px; }
+.night { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 0 15px 10px 66px; } .night > span { flex: 1 1 auto; font-size: 1rem; } .night .seg { flex: 0 1 176px; }
 .seg { display: flex; gap: 4px; padding: 4px; border-radius: 15px; background: light-dark(#e9edf3, #2a363d); } .seg button { flex: 1 1 auto; min-width: 0; min-height: 42px; padding: 0 4px; border-radius: 11px; font-size: 1.0625rem; text-align: center; line-height: 1.1; } .seg [aria-pressed=true] { background: var(--go); color: var(--go-ink); font-weight: 600; }
 .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 8px; } .days button { height: 44px; border-radius: 13px; border: 2px solid var(--rule); text-align: center; font-weight: 500; } .days [aria-pressed=true] { background: var(--go); border-color: var(--go); color: var(--go-ink); font-weight: 600; }
 .faces { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.375rem, 1fr)); gap: 4px; margin: 12px -6px 0; } .faces button { display: grid; justify-items: center; align-content: start; gap: 3px; padding: 6px 2px; border-radius: 15px; font-size: .9375rem; line-height: 1.12; text-align: center; overflow-wrap: break-word; hyphens: auto; -webkit-hyphens: auto; min-width: 0; } .faces .face { width: 54px; height: 54px; } .faces [aria-pressed=true] { background: light-dark(var(--f), var(--n)); font-weight: 600; box-shadow: inset 0 0 0 3px light-dark(var(--c), var(--f)); } .faces .nobody { width: 54px; height: 54px; display: grid; place-items: center; } .faces .nobody svg { width: 24px; height: 24px; }
@@ -203,7 +204,6 @@ textarea.field { height: auto; min-height: 66px; padding: 9px 13px; font: inheri
   <div class="faces hue" id="v-who" ></div>
   <div id="v-went"><button type="button" class="check" id="v-star" role="checkbox"></button><label><span class="lab">What happened</span><textarea class="field" id="v-said" maxlength="300" rows="2" autocapitalize="sentences" placeholder="Anything to remember about this visit"></textarea></label></div>
   <div id="v-shift-box"><span class="lab">Shift</span><div class="seg" id="v-shift"></div></div>
-  <div id="v-wake-box"><span class="lab">That night he’s</span><div class="seg" id="v-wake"></div></div>
   <div class="time"><label for="v-start">Comes</label><button type="button" data-step="start,-30" aria-label="Half an hour earlier">−</button><input class="field" type="time" id="v-start"><button type="button" data-step="start,30" aria-label="Half an hour later">+</button></div>
   <div class="time"><span><label for="v-end">Leaves</label><button type="button" class="link" id="v-clear">clear</button></span><button type="button" data-step="end,-30" aria-label="Half an hour earlier">−</button><input class="field" type="time" id="v-end"><button type="button" data-step="end,30" aria-label="Half an hour later">+</button></div>
   <div id="v-scope-box"><span class="lab">Change</span><div class="seg" id="v-scope"></div></div>
@@ -250,6 +250,6 @@ textarea.field { height: auto; min-height: 66px; padding: 9px 13px; font: inheri
 <dialog id="who" aria-labelledby="who-t"><h2 id="who-t" class="center">Which one are you?</h2><div class="pick" id="pick"></div></dialog>
 <dialog id="bell-box" class="center" aria-labelledby="bell-t"><div id="bell-pic"></div><h2 id="bell-t">Should this phone ring too?</h2><p id="bell-p" style="margin-top:8px"></p><button class="solid" id="bell-yes"></button><button class="link" id="bell-no" style="width:100%;justify-content:center">No thanks</button></dialog>
 <dialog id="ask" class="center" aria-labelledby="ask-t"><form method="dialog"><h2 id="ask-t"></h2><p id="ask-p" style="margin-top:8px"></p><button class="solid" value="yes" id="ask-yes"></button><button class="link" value="" style="width:100%;justify-content:center">Cancel</button></form></dialog>
-<script type="module" src="/assets/care/care.js?v=c545b2a1"></script>
+<script type="module" src="/assets/care/care.js?v=51d16f39"></script>
 </body>
 </html>
