@@ -103,7 +103,7 @@ function drawStrip() {
   if (view === 'week') $('title').textContent = w === 0 ? 'This week' : w === 1 ? 'Next week' : w === -1 ? 'Last week' : monthDay(first) + ' – ' + (first.slice(5, 7) === last.slice(5, 7) ? +last.slice(8) : monthDay(last)) + year;
   $('strip').replaceChildren(...Array.from({ length: 7 }, (_, n) => {
     const d = plusDays(first, n), all = (m.get(d) || []).filter(v => !v.off), b = el('button', (d === at.date ? 'today ' : d < at.date ? 'gone ' : '') + (d === topDay ? 'at' : '')), dots = el('span', 'dots');
-    const bare = nobodyOn(state, d, all, at.date); if (bare) b.classList.add('bare-day'); dots.append(...all.slice(0, 4).map(v => tint(el('i'), colours(v.who)))); b.append('SMTWTFS'[n], el('b', '', +d.slice(8)), dots); if (awayOn(state, d).length) b.querySelector('b').style.boxShadow = '0 0 0 3px var(--gold)';
+    const bare = nobodyOn(state, d, all, at.date); if (bare) b.classList.add('bare-day'); dots.append(...all.slice(0, 4).map(v => tint(el('i'), colours(v.who)))); b.append('SMTWTFS'[n], el('b', '', +d.slice(8)), dots); if (awayOn(state, d).length) b.querySelector('b').style.boxShadow = '0 0 0 3px var(--ring)';
     b.setAttribute('aria-label', `${dayText(d)}, ${all.length ? and(all.map(v => title(v.who))) : 'nobody'}${bare && all.length ? ', no caretaker yet' : bare ? ' yet' : ''}`); b.onclick = () => go(d); return b;
   }));
 }

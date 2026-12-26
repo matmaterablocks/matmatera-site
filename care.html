@@ -15,7 +15,7 @@
 <link rel="modulepreload" href="/assets/care/ops.js?v=f3e3fb89">
 <link rel="modulepreload" href="/assets/care/faces.js?v=ee93f799">
 <script>
-const BUILD = '9173dbec'; window.CARE_BUILD = BUILD; // the page's own fingerprint, from scripts/bust_cache.py
+const BUILD = 'da24d578'; window.CARE_BUILD = BUILD; // the page's own fingerprint, from scripts/bust_cache.py
 // Just after an update a first visit can be handed an old script that doesn't fit, and nothing starts: then it's loaded again, three times at most.
 addEventListener('error', () => { const n = +sessionStorage.getItem('care-again') || 0; if (window.CARE_ON || n > 2) return; sessionStorage.setItem('care-again', n + 1); setTimeout(() => window.CARE_ON || location.reload(), 1500 * (n + 1)); }, true);
 // The code is in the link, and it's the grocery list's. A phone that has opened either one remembers it, so the plain address works too.
@@ -35,8 +35,8 @@ if (KEY) {
 /* The grocery list's sibling: a house instead of a shop. A shingled roof, each day on a sheet of paper, and a window that shows who's there now.
    --c, --f and --n (strong, pale, night) are the page's own; each person has three of their own (HUES in faces.js). */
 @font-face { font-family: Fredoka; src: url(/assets/groceries/fredoka.woff2) format("woff2"); font-weight: 300 700; font-display: swap; }
-:root { color-scheme: light dark; --c: #2a5da8; --f: #cbdcf6; --n: #24508f; --paper: light-dark(#fff, #1b2429); --ink: light-dark(#1d2226, #f1efe9); --grey: light-dark(#5a6268, #aeb8bd); --rule: light-dark(#e3e5e6, #343f45); --gold: light-dark(#ffe28c, #6b4d08); --red: light-dark(#b3261e, #ffb4a8); }
-:root, .hue { --ground: light-dark(var(--f), var(--n)); --go: light-dark(var(--c), var(--f)); --go-ink: light-dark(#fff, var(--n)); }
+:root { color-scheme: light dark; --c: #2a5da8; --f: #cbdcf6; --n: #24508f; --paper: light-dark(#fff, #1b2429); --ink: light-dark(#1d2226, #f1efe9); --grey: light-dark(#5a6268, #aeb8bd); --rule: light-dark(#e3e5e6, #343f45); --gold: light-dark(#ffe28c, #6b4d08); --ring: light-dark(#ffe28c, #e3b23c); --red: light-dark(#b3261e, #ffb4a8); }
+:root, .hue { --ground: light-dark(var(--f), var(--n)); --go: light-dark(var(--c), var(--f)); --go-ink: light-dark(#fff, var(--n)); --disc: light-dark(var(--f), color-mix(in oklab, var(--f) 80%, var(--n))); }
 *, ::before, ::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; touch-action: pan-y; }
 body { margin: 0; min-height: 100dvh; background: var(--ground); color: var(--ink); font: 400 1.1875rem/1.3 Fredoka, "Helvetica Neue", Helvetica, Arial, sans-serif; -webkit-tap-highlight-color: transparent; overflow-x: clip; }
@@ -47,7 +47,8 @@ h1, h2, h3, p, ul { margin: 0; padding: 0; } ul { list-style: none; }
 :focus-visible { outline: 3px solid var(--go); outline-offset: 2px; }
 .grey { color: var(--grey); }
 .roof { position: relative; height: 56px; background: #b4523a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='36'%3E%3Crect width='28' height='36' fill='%23a5462f'/%3E%3Cg stroke='%238d3823' stroke-width='1.5'%3E%3Cpath d='M0 28h28v8a14 12 0 0 1-28 0z' fill='%23bd5a40'/%3E%3Cpath d='M-14 10h28v8a14 12 0 0 1-28 0zM14 10h28v8a14 12 0 0 1-28 0z' fill='%23ad4c34'/%3E%3Cpath d='M0-8h28v8a14 12 0 0 1-28 0z' fill='%23bd5a40'/%3E%3C/g%3E%3C/svg%3E") 50% 0/28px 36px; -webkit-mask: linear-gradient(#000 0 0) top/100% calc(100% - 13px) no-repeat, radial-gradient(circle at 50% 0, #000 13.5px, #0000 14px) 50% 100%/28px 14px repeat-x; mask: linear-gradient(#000 0 0) top/100% calc(100% - 13px) no-repeat, radial-gradient(circle at 50% 0, #000 13.5px, #0000 14px) 50% 100%/28px 14px repeat-x; }
-@media (prefers-color-scheme: dark) { .roof { filter: brightness(.8); } }
+/* Dark mode only. The faces are drawn for a light circle: on a dark one, dark hair and the plain smiles disappear (--disc is the light circle, toned down a little) */
+@media (prefers-color-scheme: dark) { .roof { filter: brightness(.8); } .strip .gone { color: #ced8e4 !important; } .cell.out { opacity: .62 !important; } .visit.past { opacity: .78 !important; } .day.gone { opacity: .85 !important; } .sw.hair button { background: var(--disc) !important; } #self .face { background: var(--disc) !important; } .field, .us button, .days-on button { border-color: #62717a !important; } .us [aria-pressed=true] { border-color: var(--go) !important; } }
 /* Week, Month and People hang on the roof, so they take no row of their own */
 .tabs { position: relative; z-index: 3; height: 0; max-width: 38rem; margin: 0 auto; }
 .tabs > div { position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: 13px; display: flex; padding: 3px; border-radius: 13px; background: var(--paper); box-shadow: 0 2px 6px rgb(0 0 0 / .32); }
@@ -91,7 +92,7 @@ h1 { font-size: min(1.6875rem, 6.6vw); line-height: 1.1; font-weight: 600; white
 .near .hop { transform-origin: 36px 64px; animation: hop 2.6s infinite; } .near .arm { transform-origin: 17px 38px; animation: wave .5s infinite alternate ease-in-out; } .near .arm.two { transform-origin: 55px 38px; animation-direction: alternate-reverse; } @keyframes hop { 0%, 44%, 100% { transform: none; } 6%, 28% { transform: scale(1.07, .9); } 14%, 36% { transform: translateY(-7px) scale(.96, 1.05); } 22% { transform: scale(1.07, .9); } } @keyframes wave { from { rotate: -9deg; } to { rotate: 12deg; } }
 .who em { display: grid; place-items: center; width: 19px; height: 19px; border-radius: 50%; background: #ff8a4c; color: #351000; font-size: 14px; font-weight: 700; font-style: normal; line-height: 1; } .strip .bare-day b { background: #ff8a4c !important; color: #351000 !important; font-weight: 700; }
 .visit.lit { animation: lit 2.4s; } @keyframes lit { 0%, 60% { background: var(--gold); } }
-.face { display: block; flex: none; width: 48px; height: 48px; padding: 1px; border-radius: 50%; background: light-dark(var(--f), var(--n)); } .face svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.face { display: block; flex: none; width: 48px; height: 48px; padding: 1px; border-radius: 50%; background: var(--disc); } .face svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .heads { display: flex; flex: none; } .heads .face, .nobody { width: 34px; height: 34px; } .heads .face + .face { margin-left: -10px; } .heads .face { box-shadow: 0 0 0 2px var(--paper); }
 .nobody { display: block; flex: none; border: 2px dashed var(--go); border-radius: 50%; color: var(--go); } .nobody svg { display: block; width: 100%; height: 100%; }
 .band { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 46px; padding: 5px 13px 5px 15px; background: var(--gold); font-weight: 500; overflow-wrap: anywhere; } .band > span:nth-child(2) { flex: 1; min-width: 0; } .band .heads .face { width: 30px; height: 30px; box-shadow: none; } .band:last-child { border-radius: 0 0 18px 18px; }
@@ -279,6 +280,6 @@ textarea.field { height: auto; min-height: 66px; padding: 9px 13px; font: inheri
 <dialog id="who" aria-labelledby="who-t"><h2 id="who-t" class="center">Which one are you?</h2><div class="pick" id="pick"></div></dialog>
 <dialog id="bell-box" class="center" aria-labelledby="bell-t"><div id="bell-pic"></div><h2 id="bell-t">Should this phone ring too?</h2><p id="bell-p" style="margin-top:8px"></p><button class="solid" id="bell-yes"></button><button class="link" id="bell-no" style="width:100%;justify-content:center">No thanks</button></dialog>
 <dialog id="ask" class="center" aria-labelledby="ask-t"><form method="dialog"><h2 id="ask-t"></h2><p id="ask-p" style="margin-top:8px"></p><button class="solid" value="yes" id="ask-yes"></button><button class="link" value="" style="width:100%;justify-content:center">Cancel</button></form></dialog>
-<script type="module" src="/assets/care/care.js?v=fe159ff3"></script>
+<script type="module" src="/assets/care/care.js?v=1441ca94"></script>
 </body>
 </html>
