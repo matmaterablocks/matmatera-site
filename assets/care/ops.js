@@ -61,13 +61,16 @@ export function nightSplit(v, naps) {
   const h = down.reduce((n, x) => n + x, 0) / 60; return { asleep: h, awake: all / 60 - h, out };
 }
 // Nobody has said yet when he slept: a guess (Mat, 2026-12-26), the times of the last night they did, or else 10 to 6, within the visit's own hours.
+export function clipNap(v, [f, t]) { // kept within the visit's own hours
+  const all = hours(v) * 60, a = mins(v.start), at = t => { const m = (mins(t) - a + 1440) % 1440; return m <= all ? m : m > (all + 1440) / 2 ? 0 : all; }, x = at(f); let y = at(t); if (y < x || y === 0 && f !== t) y = all; return [clock(a + x), clock(a + y)];
+}
 export function guessNap(state, v) {
   let last = '', nap = ['22:00', '06:00']; if (!v.start || !v.end) return null;
-  for (const x of state.visits) for (const [d, m] of Object.entries(x.marks || {})) if (m.slept?.length && d < v.on && d > last) { last = d; nap = m.slept[0]; }
-  const all = hours(v) * 60, a = mins(v.start); let [x, y] = nap.map(t => (mins(t) - a + 1440) % 1440); if (y <= x) { if (x >= all) x = 0; else y = all; } return x >= all ? [[v.start, v.end]] : [[clock(a + x), clock(a + Math.min(y, all))]];
+  for (const x of state.visits) for (const [d, m] of Object.entries(x.marks || {})) if (m.slept?.length && m.slept[0][0] !== m.slept[0][1] && d < v.on && d > last) { last = d; nap = m.slept[0]; }
+  return [clipNap(v, nap)];
 }
 const guessed = (state, x) => { if (x.shift !== 'night' || x.slept || x.wake) return x; const nap = guessNap(state, x); return nap ? { ...x, slept: nap, guess: 1, auto: 1, wake: nightSplit(x, nap).awake } : x; };
-export const sleepText = naps => !naps.length ? 'he’s awake all night' : `he’s asleep ${timeText({ start: naps[0][0], end: naps[0][1] })}${naps.length > 1 ? ', up ' + and(naps.slice(1).map(([start, end]) => timeText({ start, end }))) : ''}`;
+export const sleepText = naps => !naps.length || naps[0][0] === naps[0][1] ? 'he’s awake all night' : `he’s asleep ${timeText({ start: naps[0][0], end: naps[0][1] })}${naps.length > 1 ? ', up ' + and(naps.slice(1).map(([start, end]) => timeText({ start, end }))) : ''}`;
 const shown = (v, day, e) => { const x = planned(v, day, e); if (x.slept && x.start && x.end) x.wake = nightSplit(x, x.slept).awake; return x; };
 const planned = (v, day, e) => ({ id: v.id, key: day, on: day, who: v.who, start: v.start, end: v.end, shift: v.shift, note: v.note, with: v.with, every: v.every, off: 0, changed: 0, was: '', late: 0, star: 0, said: '', slept: null, guess: 0, auto: 0, ...v.marks?.[day], ...(e ? e.off && !e.who ? { off: 1 } : { ...e, on: e.on || day, changed: 1, was: e.who !== v.who ? v.who : '' } : {}), wake: v.marks?.[day]?.wake || 0 });
 const order = v => mins(v.start) ?? { day: 540, eve: 1050, night: 1200 }[v.shift];
@@ -106,7 +109,7 @@ export const awayOn = (state, day) => state.away.filter(a => a.from && a.from <=
 export const payOn = (p, day) => (p?.pay || []).filter(r => !r.from || r.from <= day).at(-1) || null;
 export const paid = p => p?.kind === 'helper' && (p.pay || []).some(r => r.rate || r.night || r.awake);
 // How one visit's pay is worked out. parts: [{ h, rate, how }] (no h: a flat price for the night). sum null: something is missing, and need says what:
-// better not counted than wrong. An overnight has hours asleep and hours awake (v.wake), each at its own rate; without either, it's paid like the day.
+// better not counted than wrong. An overnight has hours asleep and hours awake (v.wake), each at its own rate. Awake is the usual rate by the hour unless it has its own; with no rate for asleep either, it's all paid like the day.
 export function reckon(p, v) {
   const r = payOn(p, v.on), h = hours(v); if (!r || v.off) return { sum: 0, parts: [], need: 'rate' };
   const parts = [], lack = need => ({ sum: null, parts: [], need });
@@ -114,7 +117,7 @@ export function reckon(p, v) {
     const up = h === null ? v.wake || 0 : Math.min(v.wake || 0, h), flat = r.by === 'night';
     if (h === null && !flat) return lack('hours');
     if (h === null || h > up) { if (!r.night) return lack('asleep'); parts.push(flat ? { rate: r.night, how: 'night' } : { h: h - up, rate: r.night, how: 'asleep' }); } else if (flat && r.night) parts.push({ rate: r.night, how: 'night' });
-    if (up && !(flat && !r.awake && v.auto)) { if (!r.awake) return lack('awake'); parts.push({ h: up, rate: r.awake, how: 'awake' }); }
+    if (up && !(flat && !r.awake && v.auto)) { if (!(r.awake || r.rate)) return lack('awake'); parts.push({ h: up, rate: r.awake || r.rate, how: 'awake' }); }
   } else { if (!r.rate) return lack('rate'); if (h === null) return lack('hours'); parts.push({ h, rate: r.rate, how: '' }); }
   return { sum: Math.round(parts.reduce((n, x) => n + (x.h ?? 1) * x.rate, 0) * 100) / 100, parts, need: '' };
 }
