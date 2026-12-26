@@ -1,5 +1,5 @@
 // The care calendar's page. The rules are in ops.js, the faces in faces.js; names and visits come from /api/care.
-import { FACE, clipNap, guessNap, nightSplit, sleepText, KINDS, nobodyOn, cash, hoursText, inWords, owed, SHIFT, SHIFTS, and, apply, around, awayOn, blank, canUndo, clock, cost, dayName, dayText, daysText, happening, hourText, hours, iso, lateText, mins, monthDay, monthName, news, nextDay, num, paid, payFor, payOn, personOf, routineText, sunday, tidy, timeText, titleOf, weekday } from '/assets/care/ops.js?v=fe3ed3f3';
+import { FACE, clipNap, guessNap, nightSplit, sleepText, KINDS, nobodyOn, cash, hoursText, inWords, owed, SHIFT, SHIFTS, and, apply, around, awayOn, blank, canUndo, clock, cost, dayName, dayText, daysText, happening, hourText, hours, iso, lateText, mins, monthDay, monthName, news, nextDay, num, paid, payFor, payOn, personOf, routineText, sunday, tidy, timeText, titleOf, weekday } from '/assets/care/ops.js?v=f8a38147';
 import { HAIRS, HAIR_NAMES, HUES, SKINS, TONES, US, draw as drawFace, readLook, writeLook } from '/assets/care/faces.js?v=ee93f799';
 window.CARE_ON = 1; sessionStorage.removeItem('care-again'); // it has started: see the page's own script
 const KEY = window.KEY, $ = id => document.getElementById(id), API = '/api/care?k=' + encodeURIComponent(KEY), STORE = 'care-' + KEY;
@@ -319,18 +319,20 @@ function drawVisit() {
   $('v-shift-box').hidden = plain(p); choose($('v-shift'), SHIFTS.map(s => [s, SHIFT[s]]), F.shift, s => { keep(); if (s !== F.shift) { F.shift = s; [F.start, F.end] = suggest(F.who, s); } drawVisit(); });
   const h = sheetHours(), night = F.shift === 'night', split = night && !!h && p?.kind === 'helper' && !v?.off && !(F.every && (!rule || lasting)), nap = night && h ? napNow() : null, put = (id, t) => { if ($(id).value !== t && !wheel($(id))) $(id).value = t; };
   put('v-start', F.start); put('v-end', F.end); $('v-clear').hidden = !F.end || night; F.auto = !F.slept; F.wake = nap ? nightSplit({ ...F, on: F.date }, [nap]).awake : 0;
-  $('v-split').hidden = !split; document.querySelectorAll('#visit .nap').forEach(r => { r.hidden = !split; }); for (const s of ['v-h1', 'v-h2', 'v-h3']) $(s).textContent = '';
+  $('v-split').hidden = !split; $('v-nap').hidden = !split; for (const s of ['v-h1', 'v-h2', 'v-h3']) $(s).textContent = '';
   if (split) {
     const slept = h - F.wake, before = ((mins(nap[0]) - mins(F.start) + 1440) % 1440) / 60, r = payOn(p, F.date), up = r?.awake || r?.rate, down = r?.night || (r?.awake ? 0 : r?.rate), at$ = (x, rate) => !x && x !== 0 ? '' : `${hoursText(x)}${rate && !p.elsewhere ? ` × ${cash(rate)}` : ''}`;
     put('v-sleep', nap[0]); put('v-woke', nap[1]); $('v-h1').textContent = before ? at$(before, up) : ''; $('v-h2').textContent = r?.night && r.by === 'night' && slept && !p.elsewhere ? `${cash(r.night)} a night` : at$(slept, down); $('v-h3').textContent = at$(round(h - before - slept), up);
-    $('v-split-sum').textContent = F.guess ? 'Asleep and awake are a guess for now.' : ''; $('v-split-sum').hidden = !F.guess;
+    $('v-split-sum').textContent = F.guess ? 'Asleep and awake are a guess.' : ''; $('v-split-sum').hidden = !F.guess;
     $('v-rates').hidden = !!p.elsewhere || !!(r?.night && (r.awake || r.rate)); $('v-rates').textContent = r?.rate && !r.night ? 'Add a rate for asleep' : 'Add their rates'; $('v-rates').onclick = () => { keep(); openPerson(p, () => drawVisit(), true); };
   }
   $('v-went').hidden = !v || v.off || v.on > at.date; const b = $('v-star'); b.hidden = !v || US[v.who] || personOf(state, v.who)?.kind === 'doctor'; b.innerHTML = ICON.star; b.append('Good job'); b.setAttribute('aria-checked', !!F.star); b.onclick = () => { keep(); F.star = F.star ? 0 : 1; drawVisit(); };
   $('v-scope-box').hidden = !rule || v.off; choose($('v-scope'), [['day', 'Just this day'], ['on', 'From now on']], F.scope, s => { keep(); F.scope = s; drawVisit(); });
   $('v-date-box').hidden = lasting; $('v-date-t').textContent = !rule && F.every ? 'Starting' : 'Day';
   $('v-every-box').hidden = rule && !lasting; choose($('v-every'), [...(rule ? [] : [[0, 'Once']]), [1, 'Weekly'], [2, '2 wks'], [3, '3 wks'], [4, '4 wks']], F.every, e => { keep(); F.every = e; drawVisit(); });
-  $('v-days-box').hidden = !F.every; $('v-days').replaceChildren(...[...'SMTWTFS'].map((x, n) => { const b = el('button', '', x); b.setAttribute('aria-pressed', F.days.includes(n)); b.setAttribute('aria-label', dayName(iso(n + 3))); b.onclick = () => { keep(); const d = F.days.includes(n) ? F.days.filter(y => y !== n) : [...F.days, n].sort(); if (d.length) F.days = d; drawVisit(); }; return b; }));
+  if (rule && !F.picked) F.days = lasting && F.who !== rule.who ? [weekday(num(v.key))] : rule.days; // somebody else takes just this weekday, until more are picked
+  const keeps = lasting && F.who !== rule.who ? rule.days.filter(d => !F.days.includes(d)) : []; $('v-keeps').textContent = keeps.length ? `${title(rule.who)} keeps ${daysText(keeps)}.` : '';
+  $('v-days-box').hidden = !F.every; $('v-days').replaceChildren(...[...'SMTWTFS'].map((x, n) => { const b = el('button', '', x); b.setAttribute('aria-pressed', F.days.includes(n)); b.setAttribute('aria-label', dayName(iso(n + 3))); b.onclick = () => { keep(); const d = F.days.includes(n) ? F.days.filter(y => y !== n) : [...F.days, n].sort(); if (d.length) { F.days = d; F.picked = 1; } drawVisit(); }; return b; }));
   $('v-with-box').hidden = !plain(p); heads($('v-with'), F.with, w => { keep(); F.with = w; drawVisit(); });
   const off = $('v-off'); off.hidden = !rule; off.textContent = v?.off ? 'Coming after all' : lasting ? `Stop coming from ${monthDay(v.key)} on` : 'Not coming this day'; $('v-usual').hidden = !v?.changed || lasting; $('v-save').hidden = !!v?.off; $('v-drop').hidden = !v || !!rule; $('v-trip').hidden = !!v;
   sum();
@@ -352,8 +354,8 @@ $('visit').querySelector('form').onsubmit = e => {
   if (rule && F.scope === 'day') {
     op = { op: 'day', id: rule.id, date: v.key, ex: { ...base, on: d } }; lightUp(rule.id, d);
   } else if (rule) {
-    const next = { ...rule, ...base, every: F.every, days: F.days, until: F.until }; d = v.key;
-    op = v.key <= rule.date ? { op: 'visit', v: next } : { op: 'from', id: rule.id, date: v.key, v: { ...next, id: newId() } };
+    const next = { ...rule, ...base, every: F.every, days: F.days, until: F.until }, rest = F.who !== rule.who && rule.days.some(x => !F.days.includes(x)); d = v.key;
+    op = v.key <= rule.date && !rest ? { op: 'visit', v: next } : { op: 'from', id: rule.id, date: v.key, v: { ...next, id: newId() }, ...(rest ? { rest: newId() } : {}) };
   } else { const id = v?.id || newId(); op = { op: 'visit', v: { ...(v ? state.visits.find(x => x.id === id) : {}), ...base, id, date: d, every: F.every, days: F.every ? F.days : [], until: F.every ? F.until : '', ex: {} } }; lightUp(id, d); }
   if (!act(op, { soon: d, say: `${title(F.who)}, ${op.op === 'day' || !F.every ? dayText(d) : 'saved'}${op.op === 'day' || !F.every ? ', ' + timeText({ ...base }) : ''}` })) { mark(); return; } mark();
   sound('plop'); if (!$('d' + d) || view !== 'week') return; const r = $('d' + d).getBoundingClientRect(); if (r.top < 120 || r.bottom > innerHeight) go(d);
