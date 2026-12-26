@@ -319,11 +319,10 @@ function drawVisit() {
   $('v-shift-box').hidden = plain(p); choose($('v-shift'), SHIFTS.map(s => [s, SHIFT[s]]), F.shift, s => { keep(); if (s !== F.shift) { F.shift = s; [F.start, F.end] = suggest(F.who, s); } drawVisit(); });
   const h = sheetHours(), night = F.shift === 'night', split = night && !!h && p?.kind === 'helper' && !v?.off && !(F.every && (!rule || lasting)), nap = night && h ? napNow() : null, put = (id, t) => { if ($(id).value !== t && !wheel($(id))) $(id).value = t; };
   put('v-start', F.start); put('v-end', F.end); $('v-clear').hidden = !F.end || night; F.auto = !F.slept; F.wake = nap ? nightSplit({ ...F, on: F.date }, [nap]).awake : 0;
-  $('v-split').hidden = !split; $('v-nap').hidden = !split; for (const s of ['v-h1', 'v-h2', 'v-h3']) $(s).textContent = '';
+  $('v-split').hidden = !split; $('v-nap').hidden = !split;
   if (split) {
-    const slept = h - F.wake, before = ((mins(nap[0]) - mins(F.start) + 1440) % 1440) / 60, r = payOn(p, F.date), up = r?.awake || r?.rate, down = r?.night || (r?.awake ? 0 : r?.rate), at$ = (x, rate) => !x && x !== 0 ? '' : `${hoursText(x)}${rate && !p.elsewhere ? ` × ${cash(rate)}` : ''}`;
-    put('v-sleep', nap[0]); put('v-woke', nap[1]); $('v-h1').textContent = before ? at$(before, up) : ''; $('v-h2').textContent = r?.night && r.by === 'night' && slept && !p.elsewhere ? `${cash(r.night)} a night` : at$(slept, down); $('v-h3').textContent = at$(round(h - before - slept), up);
-    $('v-split-sum').textContent = F.guess ? 'Asleep and awake are a guess.' : ''; $('v-split-sum').hidden = !F.guess;
+    const r = payOn(p, F.date); put('v-sleep', nap[0]); put('v-woke', nap[1]);
+    $('v-split-sum').textContent = F.guess ? 'His bed and wake times are a guess.' : ''; $('v-split-sum').hidden = !F.guess;
     $('v-rates').hidden = !!p.elsewhere || !!(r?.night && (r.awake || r.rate)); $('v-rates').textContent = r?.rate && !r.night ? 'Add a rate for asleep' : 'Add their rates'; $('v-rates').onclick = () => { keep(); openPerson(p, () => drawVisit(), true); };
   }
   $('v-went').hidden = !v || v.off || v.on > at.date; const b = $('v-star'); b.hidden = !v || US[v.who] || personOf(state, v.who)?.kind === 'doctor'; b.innerHTML = ICON.star; b.append('Good job'); b.setAttribute('aria-checked', !!F.star); b.onclick = () => { keep(); F.star = F.star ? 0 : 1; drawVisit(); };
@@ -340,7 +339,7 @@ function drawVisit() {
 const keep = () => { for (const k of ['start', 'end']) { const t = $('v-' + k).value; F[k] = F.shift === 'night' && t !== F.v?.[k] ? quarter(t) : t; } F.note = $('v-note').value; F.date = $('v-date').value || F.date; F.until = $('v-until').value; };
 function sum() {
   const p = personOf(state, F.who), v = { ...F, on: F.date }, h = hours(v), lasting = F.every && (!F.rule || F.scope === 'on'), c = p?.kind === 'helper' && !p.elsewhere ? cost(p, v) : 0;
-  $('v-sum').textContent = !F.who ? '' : [`${title(F.who)}, ${lasting ? routineText(F).replace(/^E/, 'e') : dayText(F.date)}, ${timeText(v)}`, h ? `${round(h)} ${h === 1 ? 'hour' : 'hours'}${nextDay(v) && F.shift !== 'night' ? ', until the next morning' : ''}` : '', c ? cash(c) + (lasting ? ' each time' : '') : ''].filter(Boolean).join(' · ');
+  $('v-sum').textContent = !F.who ? '' : [`${title(F.who)}, ${lasting ? routineText(F).replace(/^E/, 'e') : dayText(F.date)}, ${timeText(v)}`, h && !$('v-nap').hidden ? `${hoursText(h - F.wake)} asleep, ${hoursText(F.wake)} awake` : h ? `${round(h)} ${h === 1 ? 'hour' : 'hours'}${nextDay(v) && F.shift !== 'night' ? ', until the next morning' : ''}` : '', c ? cash(c) + (lasting ? ' each time' : '') : ''].filter(Boolean).join(' · ');
   $('v-save').disabled = !F.who; $('v-save').style.opacity = F.who ? '' : .45; $('v-save').textContent = F.who ? 'Save' : 'Pick who’s coming';
 }
 for (const id of ['v-start', 'v-end', 'v-date', 'v-until']) $(id).onchange = () => { const was = F.date; keep(); if (id === 'v-date' && !F.rule && F.days.length === 1 && F.days[0] === weekday(num(was))) F.days = [weekday(num(F.date))]; drawVisit(); };
