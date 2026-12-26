@@ -12,10 +12,10 @@
 <meta name="theme-color" content="#b4523a">
 <link rel="icon" href="/assets/care/icon-192.png?v=1" type="image/png">
 <link rel="apple-touch-icon" href="/assets/care/icon-180.png?v=1">
-<link rel="modulepreload" href="/assets/care/ops.js?v=7060b352">
+<link rel="modulepreload" href="/assets/care/ops.js?v=4448c442">
 <link rel="modulepreload" href="/assets/care/faces.js?v=ee93f799">
 <script>
-const BUILD = '67988ffd'; window.CARE_BUILD = BUILD; // the page's own fingerprint, from scripts/bust_cache.py
+const BUILD = 'c20f330f'; window.CARE_BUILD = BUILD; // the page's own fingerprint, from scripts/bust_cache.py
 // Just after an update a first visit can be handed an old script that doesn't fit, and nothing starts: then it's loaded again, three times at most.
 addEventListener('error', () => { const n = +sessionStorage.getItem('care-again') || 0; if (window.CARE_ON || n > 2) return; sessionStorage.setItem('care-again', n + 1); setTimeout(() => window.CARE_ON || location.reload(), 1500 * (n + 1)); }, true);
 // The code is in the link, and it's the grocery list's. A phone that has opened either one remembers it, so the plain address works too.
@@ -134,8 +134,10 @@ dialog .solid { display: block; width: 100%; margin-top: 12px; }
 .checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); gap: 9px; align-items: start; margin-bottom: 9px; } .checks .paper { margin: 0; }
 .pay-head { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 64px; padding: 6px 15px; font-size: 1.25rem; font-weight: 600; } .pay-head .face { width: 46px; height: 46px; } .pay-head > span:not(.face) { flex: 1; min-width: 0; } .pay-head b { font-size: 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .pay-line { display: flex; flex-wrap: wrap; align-items: center; border-top: 2px dotted var(--rule); padding-right: 15px; } .pay-line .check { width: 56px; min-height: 56px; margin: 0; padding-left: 13px; } .pay-line .check:disabled { opacity: .35; } .what { flex: 1; min-width: 0; padding: 8px 6px 8px 0; line-height: 1.25; } .what b { font-weight: 600; margin-right: 7px; } .what b, .what span { display: inline-block; } .what b { white-space: nowrap; } .what small { display: block; font-size: 1rem; color: var(--grey); } .what .need { color: var(--red); } .pay-line .sum { font-weight: 600; font-variant-numeric: tabular-nums; } .pay-line.left .what, .pay-line.left .sum { opacity: .6; } .pay-line.left .what:has(.need) { opacity: 1; }
-#v-split { margin-top: 10px; } #v-split .time label { line-height: 1.2; } #v-split small { display: block; font-size: .9375rem; font-weight: 400; color: var(--grey); } #v-split select { appearance: none; -webkit-appearance: none; text-align-last: center; } #v-split-no { padding: 10px 3px 0; }
-.awake { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; width: 100%; padding: 0 0 10px 56px; } .awake select { flex: 1; min-width: 7rem; height: 44px; padding: 0 10px; border: 2px solid var(--rule); border-radius: 12px; background: var(--paper); color: inherit; font: inherit; font-weight: 500; }
+#v-split { margin-top: 10px; } .nap { display: flex; align-items: center; gap: 8px; margin-top: 6px; } .nap .field { flex: 1 1 0; min-width: 0; max-width: 9rem; text-align: center; padding: 0 4px; font-weight: 500; } .nap button { flex: none; width: 44px; height: 44px; margin-left: auto; color: var(--grey); font-size: 1.375rem; } .nap-t { display: block; } @media (pointer: coarse) { .nap .field::-webkit-calendar-picker-indicator { display: none; } } #v-split .links { display: flex; flex-wrap: wrap; gap: 0 20px; } #v-split-sum { font-weight: 500; line-height: 1.3; } #v-split-sum small { display: block; font-size: .9375rem; font-weight: 400; color: var(--grey); }
+.days-on button { display: block; width: 100%; min-height: 52px; padding: 7px 14px; margin-top: 6px; border: 2px solid var(--rule); border-radius: 14px; text-align: left; font-weight: 500; line-height: 1.25; } .days-on small { display: block; font-size: 1rem; font-weight: 400; color: var(--grey); }
+#v-split-no { padding: 10px 3px 0; }
+.awake { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; width: 100%; padding: 0 0 10px 56px; }
 .pay-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 15px 13px; border-top: 2px dotted var(--rule); } .pay-foot .solid { width: auto; margin: 0; padding: 0 20px; } .solid:disabled { opacity: .4; }
 .pay-bare { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 11px; padding: 9px 15px; border-top: 2px dotted var(--rule); } .pay-bare .face { width: 44px; height: 44px; } .pay-bare > span:not(.face) { flex: 1; min-width: 0; font-weight: 600; } .pay-bare small { display: block; font-size: 1rem; font-weight: 400; color: var(--grey); } .pay-bare .solid { width: auto; min-height: 44px; margin: 0; padding: 0 16px; } .pay-bare .link { margin-left: 55px; }
 .split { display: flex; justify-content: space-between; gap: 12px; } #k-words { margin-top: 6px; padding: 0 3px 6px; border-bottom: 2px solid var(--rule); font-size: 1.125rem; font-weight: 500; min-height: 1.6em; } .per { height: 50px; line-height: 50px; padding-left: 4px; } #check .pair { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); } #check input[type=date] { padding: 0 8px; }
@@ -222,11 +224,10 @@ textarea.field { height: auto; min-height: 66px; padding: 9px 13px; font: inheri
   <div id="v-shift-box"><span class="lab">Shift</span><div class="seg" id="v-shift"></div></div>
   <div class="time"><label for="v-start">Comes</label><button type="button" data-step="start,-30" aria-label="Half an hour earlier">−</button><input class="field" type="time" id="v-start"><button type="button" data-step="start,30" aria-label="Half an hour later">+</button></div>
   <div class="time"><span><label for="v-end">Leaves</label><button type="button" class="link" id="v-clear">clear</button></span><button type="button" data-step="end,-30" aria-label="Half an hour earlier">−</button><input class="field" type="time" id="v-end"><button type="button" data-step="end,30" aria-label="Half an hour later">+</button></div>
-  <div id="v-split"><span class="lab" id="v-split-t"></span>
-    <div class="time"><label for="v-asleep">Asleep<small id="v-asleep-pay"></small></label><button type="button" data-wake=".5" aria-label="Half an hour less asleep">−</button><select class="field" id="v-asleep"></select><button type="button" data-wake="-.5" aria-label="Half an hour more asleep">+</button></div>
-    <div class="time"><label for="v-awake">Awake<small id="v-awake-pay"></small></label><button type="button" data-wake="-.5" aria-label="Half an hour less awake">−</button><select class="field" id="v-awake"></select><button type="button" data-wake=".5" aria-label="Half an hour more awake">+</button></div>
-    <button type="button" class="link" id="v-rates"></button></div>
-  <p class="grey" id="v-split-no">Add when they come and leave to split the night into hours asleep and awake.</p>
+  <div id="v-split"><span class="lab" id="v-split-t">He’s asleep from</span><div id="v-naps"></div>
+    <div class="links"><button type="button" class="link" id="v-up">Up in the night</button><button type="button" class="link" id="v-none"></button></div>
+    <p id="v-split-sum"></p><button type="button" class="link" id="v-rates"></button></div>
+  <p class="grey" id="v-split-no">Add when they come and leave, and you can say when he’s asleep.</p>
   <div id="v-went"><button type="button" class="check" id="v-star" role="checkbox"></button><label><span class="lab">What happened</span><textarea class="field" id="v-said" maxlength="300" rows="2" autocapitalize="sentences" placeholder="Anything to remember about this visit"></textarea></label></div>
   <div id="v-scope-box"><span class="lab">Change</span><div class="seg" id="v-scope"></div></div>
   <label id="v-date-box"><span class="lab" id="v-date-t">Day</span><input class="field" type="date" id="v-date" min="2020-01-01" max="2099-12-31"></label>
@@ -279,6 +280,6 @@ textarea.field { height: auto; min-height: 66px; padding: 9px 13px; font: inheri
 <dialog id="who" aria-labelledby="who-t"><h2 id="who-t" class="center">Which one are you?</h2><div class="pick" id="pick"></div></dialog>
 <dialog id="bell-box" class="center" aria-labelledby="bell-t"><div id="bell-pic"></div><h2 id="bell-t">Should this phone ring too?</h2><p id="bell-p" style="margin-top:8px"></p><button class="solid" id="bell-yes"></button><button class="link" id="bell-no" style="width:100%;justify-content:center">No thanks</button></dialog>
 <dialog id="ask" class="center" aria-labelledby="ask-t"><form method="dialog"><h2 id="ask-t"></h2><p id="ask-p" style="margin-top:8px"></p><button class="solid" value="yes" id="ask-yes"></button><button class="link" value="" style="width:100%;justify-content:center">Cancel</button></form></dialog>
-<script type="module" src="/assets/care/care.js?v=6f464a87"></script>
+<script type="module" src="/assets/care/care.js?v=65428980"></script>
 </body>
 </html>
