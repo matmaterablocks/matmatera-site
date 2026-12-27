@@ -287,13 +287,16 @@ function change(state, op, ours) {
       const who = id(op.who), d0 = date(op.date), live = new Map(), was = JSON.stringify(state.visits); if (!who || !d0) return;
       for (const p of (Array.isArray(op.parts) ? op.parts : []).slice(0, 30)) {
         const from = id(p.from), v = from ? state.visits.find(x => x.id === (live.get(from) || from)) : null, old = from ? null : state.visits.find(x => x.id === id(p.id)); if (from && !v?.every || old?.every) continue;
-        const d = v && v.date > d0 ? v.date : d0, next = cleanVisit({ ...(p.off ? v : p.v), id: p.id, who: p.off ? v.who : who, date: d, every: 1, days: p.days, until: v?.until || '', ex: {}, marks: old?.marks || {} }); if (!next.id || !next.days.length || state.visits.length > 8000) continue;
+        const d = v && v.date > d0 ? v.date : d0, next = cleanVisit({ ...(p.off ? v : p.v), id: p.id, who: p.off ? v.who : who, date: d, every: 1, days: p.days, until: p.off ? v.until : '', ex: {}, marks: old?.marks || {} }); if (!next.id || !next.days.length || state.visits.length > 8000) continue;
         // The same visit, put in by hand for one of those days before, would only show twice.
         if (!p.off) state.visits = state.visits.filter(x => x.every || x.who !== who || x.id === next.id || x.date < d || !next.days.includes(weekday(num(x.date))) || x.start !== next.start || x.end !== next.end || x.note || Object.keys(x.marks || {}).length);
         if (!v) { state.visits = put(state.visits, next); continue; }
-        const got = onward(state, v, d, next, id(p.rest)); if (!got) continue; if (got.kept) live.set(from, got.kept.id); if (p.off) state.visits = state.visits.filter(x => x !== got.next);
+        const got = onward(state, v, d, next, id(p.rest)); if (!got) continue; if (got.kept) live.set(from, got.kept.id); const own = v.ex?.[d];
+        // A single day already given to somebody else, or called off, stays that way: this is about the regular days only.
+        if (!p.off) { if (own && next.days.includes(weekday(num(d))) && own.who !== who && (own.who || v.who === who)) got.next.ex = { ...got.next.ex, [d]: own }; continue; }
+        state.visits = state.visits.filter(x => x !== got.next); for (const [k, e] of Object.entries(v.ex || {})) if (k >= d && next.days.includes(weekday(num(k))) && e.who && e.who !== v.who) { const one = cleanVisit({ ...e, id: next.id + k.slice(5).replace('-', ''), date: e.on || k, every: 0, marks: v.marks?.[k] ? { [e.on || k]: v.marks[k] } : {} }); if (one.id) state.visits = put(state.visits, one); }
       }
-      if (JSON.stringify(state.visits) === was) return; const all = state.visits.filter(v => v.who === who && v.every && (!v.until || v.until > d0)).sort((a, b) => a.days[0] - b.days[0]);
+      if (JSON.stringify(state.visits) === was) return; const all = state.visits.filter(v => v.who === who && v.every && !v.until).sort((a, b) => a.days[0] - b.days[0]);
       note('Changed', `${named(state, who, ours)}, regular days from ${dayText(d0)} on: ${all.map(v => `${routineText(v)}, ${timeText(v)}`).join('; ') || 'none'}`, d0, who + 'week'); return;
     }
     case 'stop': { // a routine ends. until: its last day
