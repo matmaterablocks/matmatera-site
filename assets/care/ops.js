@@ -223,7 +223,7 @@ function change(state, op, ours) {
   const tell = (v, day) => `${named(state, v.who, ours)}, ${v.every && !day ? routineText(v) : dayText(day || v.date)}, ${timeText(v)}`;
   switch (op.op) {
     case 'person': {
-      const p = cleanPerson(op.p || {}), was = personOf(state, p.id); if (!p.id || FACE.test(p.id) || !(p.name || p.job) || was && same(p, cleanPerson(was)) || (!was && state.people.length > 200)) return;
+      const was = personOf(state, id(op.p?.id)); if (op.some && !was) return; const p = cleanPerson(op.some ? { ...was, ...op.p } : op.p || {}); if (!p.id || FACE.test(p.id) || !(p.name || p.job) || was && same(p, cleanPerson(was)) || (!was && state.people.length > 200)) return;
       state.people = put(state.people, p); note(was ? 'Changed' : 'Added', titleOf(p) + (was ? '’s card' : ''), '', p.id); return;
     }
     case 'leave': { // no longer comes: their card and what's still ahead go, what's past stays

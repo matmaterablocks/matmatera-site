@@ -12,10 +12,10 @@
 <meta name="theme-color" content="#b4523a">
 <link rel="icon" href="/assets/care/icon-192.png?v=3" type="image/png">
 <link rel="apple-touch-icon" href="/assets/care/icon-180.png?v=3">
-<link rel="modulepreload" href="/assets/care/ops.js?v=88bfc5fb">
+<link rel="modulepreload" href="/assets/care/ops.js?v=aa09640f">
 <link rel="modulepreload" href="/assets/care/faces.js?v=ee93f799">
 <script>
-const BUILD = '058be9de'; window.CARE_BUILD = BUILD; // the page's own fingerprint, from scripts/bust_cache.py
+const BUILD = '72ffbcde'; window.CARE_BUILD = BUILD; // the page's own fingerprint, from scripts/bust_cache.py
 // Just after an update a first visit can be handed an old script that doesn't fit, and nothing starts: then it's loaded again, three times at most.
 addEventListener('error', () => { const n = +sessionStorage.getItem('care-again') || 0; if (window.CARE_ON || n > 2) return; sessionStorage.setItem('care-again', n + 1); setTimeout(() => window.CARE_ON || location.reload(), 1500 * (n + 1)); }, true);
 // The code is in the link, and it's the grocery list's. A phone that has opened either one remembers it, so the plain address works too.
@@ -151,6 +151,12 @@ dialog h2:focus-visible { outline: none; } #v-scope-box { margin-top: 10px; } #v
 .us { display: flex; gap: 8px; } .us button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 52px; border-radius: 15px; border: 2px solid var(--rule); } .us .face { width: 38px; height: 38px; } .us [aria-pressed=false] .face { filter: grayscale(1); opacity: .5; } .us [aria-pressed=true] { border-color: var(--go); font-weight: 600; background: var(--ground); }
 .center { text-align: center; } .center .face { width: 104px; height: 104px; margin: 0 auto 8px; } .sheet-calls { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin-top: 14px; } .sheet-calls a { border: 2px solid var(--go); border-radius: 14px; min-height: 50px; }
 .next { margin-top: 12px; text-align: left; } .next li { padding: 8px 0; border-top: 2px dotted var(--rule); font-size: 1.0625rem; }
+/* somebody's card: whatever is tapped opens right there to change it */
+.c-face { position: relative; display: block; margin: 0 auto 4px; border-radius: 50%; } .center .c-face .face { margin: 0; } .c-face i { position: absolute; right: -2px; bottom: -2px; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--go); color: var(--go-ink); box-shadow: 0 0 0 3px var(--paper); } .c-face svg { display: block; } .c-face i svg { width: 18px; height: 18px; }
+.c-name { min-height: 44px; padding: 0 10px; } .c-sub { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; color: var(--grey); } .c-sub button { min-height: 44px; padding: 0 6px; text-decoration: underline; text-decoration-color: var(--rule); text-decoration-thickness: 2px; text-underline-offset: .25em; } .c-sub [aria-expanded=true] { color: var(--ink); font-weight: 600; }
+.c-rows { margin-top: 14px; border-bottom: 2px dotted var(--rule); } .c-row { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); align-items: center; width: 100%; min-height: 50px; padding: 8px 0; border-top: 2px dotted var(--rule); text-align: left; line-height: 1.25; overflow-wrap: anywhere; } .c-row span { color: var(--grey); } .c-row b { font-weight: 500; } .c-row b.add { font-weight: 600; color: var(--go); }
+.c-open { margin: 6px 0 12px; padding: 12px; border-radius: 18px; background: light-dark(#f1f4f8, #232e34); text-align: left; } .c-open .maker { margin: 0; padding: 0; } .c-open > div > .lab:first-child, .c-open > div > label:first-child .lab { margin-top: 0; } #person #p-kind { margin-top: 12px; } .c-open .field { background: var(--paper); } .c-open .check:first-child { margin-top: 0; }
+.picks { display: flex; flex-wrap: wrap; gap: 7px; } .picks button { min-height: 46px; padding: 0 14px; border: 2px solid var(--rule); border-radius: 14px; background: var(--paper); font-weight: 500; } .picks [aria-pressed=true] { background: var(--go); border-color: var(--go); color: var(--go-ink); } .picks:not(:empty) + .field { margin-top: 8px; }
 .rate { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 0 10px; align-items: end; }
 /* the little X in the corner of every sheet */
 .x { position: sticky; top: -10px; z-index: 2; float: right; display: grid; place-items: center; width: 44px; height: 44px; margin: -10px -10px 0 6px; border-radius: 50%; background: var(--paper); color: var(--grey); } .x svg { width: 20px; height: 20px; }
@@ -250,7 +256,7 @@ textarea.field { height: auto; min-height: 66px; padding: 9px 13px; font: inheri
   <button class="solid" id="a-save">Save</button>
   <div class="foot"><button type="button" class="link" id="a-drop">Remove</button></div>
 </form></dialog>
-<dialog id="card" aria-label="Person"><div id="c-in"></div></dialog>
+<dialog id="card" aria-label="Person"><form method="dialog" autocomplete="off" id="c-in"></form></dialog>
 <dialog id="check" aria-labelledby="k-t"><form method="dialog" autocomplete="off">
   <div class="center"><div id="k-face"></div><h2 id="k-t" tabindex="-1" autofocus></h2><p class="grey" id="k-for"></p></div>
   <label><span class="lab">Amount, $</span><input class="field" id="k-sum" inputmode="decimal" maxlength="9"></label><p id="k-words"></p>
@@ -258,29 +264,31 @@ textarea.field { height: auto; min-height: 66px; padding: 9px 13px; font: inheri
   <button class="solid" id="k-save"></button>
 </form></dialog>
 <dialog id="person" aria-labelledby="p-t"><form method="dialog" autocomplete="off">
-  <h2 id="p-t" tabindex="-1" autofocus></h2>
+  <h2 id="p-t" tabindex="-1" autofocus>Add someone</h2>
   <div class="center" style="margin-top:10px"><div id="p-face"></div><button type="button" class="link" id="p-make"></button></div>
-  <div class="maker" id="p-maker" hidden></div>
-  <div class="seg" id="p-kind" style="margin-top:10px"></div>
-  <label><span class="lab">Name</span><input class="field" id="p-name" maxlength="40" autocapitalize="words" placeholder="Not known yet? Leave it empty"></label>
-  <label><span class="lab">What they come for</span><input class="field" id="p-job" maxlength="40" autocapitalize="sentences"></label>
-  <label><span class="lab">Phone</span><input class="field" id="p-phone" type="tel" inputmode="tel" maxlength="30"></label>
-  <label><span class="lab">Comes through (an agency, say)</span><input class="field" id="p-via" maxlength="40" autocapitalize="words"></label>
-  <div id="p-usual-box"><span class="lab">Usually comes for</span><div class="seg" id="p-usual"></div></div>
-  <label><span class="lab">Note</span><input class="field" id="p-note" maxlength="300" autocapitalize="sentences"></label>
-  <button type="button" class="check" id="p-urgent" role="checkbox"><i></i>The one to call in an emergency</button>
-  <button type="button" class="check" id="p-else" role="checkbox"><i></i>Somebody else pays them</button>
-  <button type="button" class="link" id="p-pay-open">Add what they’re paid</button>
-  <div id="p-pay"><label><span class="lab">Pay by the hour, $</span><input class="field" id="p-rate" inputmode="decimal" maxlength="8"></label>
-    <div class="rate"><label><span class="lab">Overnight, while he’s asleep, $</span><input class="field" id="p-night" inputmode="decimal" maxlength="8"></label><div class="seg" id="p-by"></div></div>
-    <div class="rate"><label><span class="lab">Overnight, while he’s awake, if it’s not the usual, $</span><input class="field" id="p-awake" inputmode="decimal" maxlength="8"></label><p class="grey per">an hour</p></div><label id="p-from-box"><span class="lab">New rate starts</span><input class="field" type="date" id="p-from" min="2020-01-01" max="2099-12-31"></label></div>
+  <!-- each of these also opens on somebody's card, right where it's tapped (panel in care.js) -->
+  <div id="p-parts">
+    <div class="maker" id="p-maker" hidden></div>
+    <div id="p-name-box"><label><span class="lab">Name</span><input class="field" id="p-name" maxlength="40" autocapitalize="words" placeholder="Not known yet? Leave it empty"></label></div>
+    <div id="p-kind-box"><div class="seg" id="p-kind"></div>
+      <label><span class="lab">What they come for</span><input class="field" id="p-job" maxlength="40" autocapitalize="sentences"></label>
+      <div id="p-usual-box"><span class="lab">Usually comes for</span><div class="seg" id="p-usual"></div></div>
+      <button type="button" class="check" id="p-urgent" role="checkbox"><i></i>The one to call in an emergency</button></div>
+    <div id="p-via-box"><span class="lab">Comes through</span><div class="picks" id="p-vias"></div><input class="field" id="p-via" maxlength="40" autocapitalize="words" aria-label="Agency" placeholder="Its name"></div>
+    <div id="p-phone-box"><label><span class="lab">Phone</span><input class="field" id="p-phone" type="tel" inputmode="tel" maxlength="30"></label></div>
+    <div id="p-note-box"><label><span class="lab">Note</span><input class="field" id="p-note" maxlength="300" autocapitalize="sentences"></label></div>
+    <div id="p-pay-box"><button type="button" class="check" id="p-else" role="checkbox"><i></i>Somebody else pays them</button>
+      <button type="button" class="link" id="p-pay-open">Add what they’re paid</button>
+      <div id="p-pay"><label><span class="lab">Pay by the hour, $</span><input class="field" id="p-rate" inputmode="decimal" maxlength="8"></label>
+        <div class="rate"><label><span class="lab">Overnight, while he’s asleep, $</span><input class="field" id="p-night" inputmode="decimal" maxlength="8"></label><div class="seg" id="p-by"></div></div>
+        <div class="rate"><label><span class="lab">Overnight, while he’s awake, if it’s not the usual, $</span><input class="field" id="p-awake" inputmode="decimal" maxlength="8"></label><p class="grey per">an hour</p></div><label id="p-from-box"><span class="lab">New rate starts</span><input class="field" type="date" id="p-from" min="2020-01-01" max="2099-12-31"></label></div></div>
+  </div>
   <button class="solid">Save</button>
-  <div class="foot"><button type="button" class="link" id="p-leave">No longer comes</button></div>
 </form></dialog>
 <dialog id="set" aria-labelledby="s-t"><div class="who"><span id="s-face"></span><h2 id="s-t" tabindex="-1" autofocus></h2><button class="link grey" id="me-too">Wrong face?</button></div><div class="rows"><a id="text"></a><button id="alerts">Alerts on this phone<b></b></button><button id="sounds">Sounds<b></b></button><a id="shop">Open the grocery list</a></div><h3>Recent changes</h3><ul class="log" id="log"></ul><button class="link" id="log-all">Show more</button><h3>Quick ways</h3><p class="grey" style="padding:4px 0 10px">Swipe a visit left: not coming that day. Press and hold it: someone else, or late. Hold and drag it onto another: the two trade places. Pay has a check for each helper.</p></dialog>
 <dialog id="who" aria-labelledby="who-t"><h2 id="who-t" class="center">Which one are you?</h2><div class="pick" id="pick"></div></dialog>
 <dialog id="bell-box" class="center" aria-labelledby="bell-t"><div id="bell-pic"></div><h2 id="bell-t">Should this phone ring too?</h2><p id="bell-p" style="margin-top:8px"></p><button class="solid" id="bell-yes"></button><button class="link" id="bell-no" style="width:100%;justify-content:center">No thanks</button></dialog>
 <dialog id="ask" class="center" aria-labelledby="ask-t"><form method="dialog"><h2 id="ask-t"></h2><p id="ask-p" style="margin-top:8px"></p><button class="solid" value="yes" id="ask-yes"></button><button class="link" value="" style="width:100%;justify-content:center">Cancel</button></form></dialog>
-<script type="module" src="/assets/care/care.js?v=b852abe6"></script>
+<script type="module" src="/assets/care/care.js?v=19e9f7a3"></script>
 </body>
 </html>
