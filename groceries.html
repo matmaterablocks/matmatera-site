@@ -288,7 +288,7 @@ import { drawn, picture, words } from '/assets/groceries/emoji.js?v=d2f15b21';
 const $ = id => document.getElementById(id), API = '/api/groceries?k=' + encodeURIComponent(KEY), STORE = 'groceries-' + KEY;
 const STORES = { // strong, pale and night colours (night: rich enough to stand out from the near-black page and the dark paper); our own picks, not the stores' branding
   'Lee’s': ['#0f6b7c', '#bfe3ea', '#12505e'], 'Market Basket': ['#c02f2b', '#fbcfc7', '#7c2522'], 'Trader Joe’s': ['#b04a08', '#ffd8ab', '#7d3c10'],
-  'Whole Foods': ['#2f6d2b', '#cfe6b8', '#2b5a26'], 'Stop & Shop': ['#6a3f98', '#dfd0f3', '#4d2f78'], '': ['#8f5300', '#ffe28c', '#6b4700'],
+  'Whole Foods': ['#2f6d2b', '#cfe6b8', '#2b5a26'], 'Stop & Shop': ['#6a3f98', '#dfd0f3', '#4d2f78'], 'BJ’s': ['#2c55bd', '#cbd8fb', '#29468f'], '': ['#8f5300', '#ffe28c', '#6b4700'],
 };
 let server = [], store = '', orders = {}, bell = null, more = [], going = {}, called = {}, rev = -1, queue = [], items = new Map(), pastOpen = false, fresh = new Set(), editing = null, undoOps = null, undoTimer, bad = '', drag = null;
 let doubt = null; // { from, to, box }: a spelling to ask about, shown under the Add box
@@ -1103,7 +1103,7 @@ async function sync() {
 }
 // An app left open for days would never get an update. So when it's looked at again, it asks for the page, and if there's a newer one
 // it opens that: only when nothing is being typed, held or waiting to be sent, and once for each version.
-const BUILD = 'f8296057'; // the page's own fingerprint, from scripts/bust_cache.py
+const BUILD = '8e0ad848'; // the page's own fingerprint, from scripts/bust_cache.py
 let looked = Date.now();
 async function renew() {
   if (document.hidden || Date.now() - looked < 60000) return; looked = Date.now();
