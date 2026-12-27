@@ -2,7 +2,7 @@
 // because an odd word can be a real thing (Ghia). Add words freely; a word listed here is never questioned.
 const NAMES = `Annie's Caesar Cheez-It Cheez-Its Lee’s Barilla Bertolli Bonne Boursin Cabot Campbell's Cheerios Chex Chobani Clorox Colgate Crest Dawn DiGiorno Dijon Doritos Dove Eggo Fage Folgers
  Ghia Goya Greek Hellmann's Heinz Hershey's Hillshire Italian Jell-O Kalamata Kashi Kayem Kellogg's Keebler Kleenex Kraft Lay's Lactaid Mexican Nutella Oreo Oreos Ortega
- Pam Pepperidge Perrier Powerade Powerades Gatorade Philadelphia Polish Poland Portuguese Prego Pringles Progresso Quaker Rao's Ritz Siggi's Skippy Stonyfield Swiss Tide Tostitos Triscuits Tropicana
+ Pam Pepperidge Perrier Powerade Powerades Gatorade Philadelphia Polish Polar Poland Portuguese Prego Pringles Progresso Quaker Rao's Ritz Siggi's Skippy Stonyfield Swiss Tide Tostitos Triscuits Tropicana
  Tylenol Velveeta Wheaties Windex Worcestershire Ziploc French Spanish Asian Thai Indian`.split(/\s+/);
 const MORE = `about added aged also amount and any apple aluminum artichoke assorted baby bag bagged bags baked barley bars basket big birthday bite black bleached blend block blue boil boiled
  bone boneless bottle bottles bouillon bowl bowls box boxed boxes break breakfast breast breasts broken brown buns bunch bunches bundle caesar caffeine can canned cans canola carton cartons case chai chip chipotle

@@ -282,10 +282,10 @@ dialog .solid { width: 100%; margin-top: 4px; }
 </dialog>
 <script type="module">
 import { ANY, goingTo, seenBy, apply, inOrder, news, norm, open, shopOf, short, tidy } from '/assets/groceries/ops.js?v=276e2f60';
-import { drawing } from '/assets/groceries/art.js?v=f37e8b92';
-import { capitals, suggestion, teach } from '/assets/groceries/spell.js?v=55561ce7';
+import { drawing } from '/assets/groceries/art.js?v=38aa7fe8';
+import { capitals, suggestion, teach } from '/assets/groceries/spell.js?v=9d9cf61c';
 import { back, burst, climb, drive, fanfare, honk, land, look, plop, rest, settle, setup, squish, swoosh, thud, tick, touch, twinkle, whirl } from '/assets/groceries/fun.js?v=0d228f81';
-import { drawn, picture, words } from '/assets/groceries/emoji.js?v=16f15060';
+import { drawn, picture, words } from '/assets/groceries/emoji.js?v=cf291518';
 const $ = id => document.getElementById(id), API = '/api/groceries?k=' + encodeURIComponent(KEY), STORE = 'groceries-' + KEY;
 const STORES = { // strong, pale and night colours (night: rich enough to stand out from the near-black page and the dark paper); our own picks, not the stores' branding. A fourth one is the awning's other stripe, else white
   'Lee’s': ['#0f6b7c', '#bfe3ea', '#12505e'], 'Market Basket': ['#c02f2b', '#fbcfc7', '#7c2522'], 'Trader Joe’s': ['#b04a08', '#ffd8ab', '#7d3c10'],
@@ -1105,7 +1105,7 @@ async function sync() {
 }
 // An app left open for days would never get an update. So when it's looked at again, it asks for the page, and if there's a newer one
 // it opens that: only when nothing is being typed, held or waiting to be sent, and once for each version.
-const BUILD = '88439133'; // the page's own fingerprint, from scripts/bust_cache.py
+const BUILD = '653dfab3'; // the page's own fingerprint, from scripts/bust_cache.py
 let looked = Date.now();
 async function renew() {
   if (document.hidden || Date.now() - looked < 60000) return; looked = Date.now();

@@ -23,7 +23,7 @@ fruitcup/🍓 fruit, fruit combo, fruit cup, fruit salad, fruit tray, mixed frui
 🍍 pineapple
 🥝 kiwi
 🍈 melon, cantaloupe, honeydew
-🥥 coconut, coconut milk
+🥥 coconut, coconut milk, coconut water
 🥑 avocado, guacamole
 🍅 tomato, salsa
 grapetomatoes/🍅 grape tomato, cherry tomato
@@ -146,8 +146,8 @@ pudding/🍮 pudding
 🍵 tea, matcha, kombucha
 🧃 juice, juice box, cider, apple juice, apple cider
 🥤 soda, cola, coke, ginger ale, soft drink
-seltzer/🥤 seltzer, sparkling water, club soda, tonic
-💧 water, bottled water
+seltzer/🥤 seltzer, polar, polar seltzer, seltzer water, soda water, tonic water, mineral water, sparkling water, club soda, tonic
+waterbottle/💧 water, bottled water, water bottle, poland spring, poland spring water
 waterjug/💧 distilled water, spring water, gallon water
 powerade/🥤 powerade, power ade
 sportdrink/🥤 vitamin water, vitaminwater, gatorade, sports drink
