@@ -138,8 +138,8 @@ li { display: flex; border-top: 2px dotted var(--rule); }
 .shop-top { display: none; }
 .many .shop-top { display: block; position: sticky; top: calc(var(--stuck, 0px) + env(safe-area-inset-top)); z-index: 1; margin: 0 -10px; padding: 0 10px 12px; border-radius: 20px 20px 0 0; background: var(--ground); }
 .shop:not(:has(.match:not([hidden]))) > .shop-top::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: env(safe-area-inset-top); background: var(--ground); } /* clear of the camera when stuck */
-/* One line for each store. Tap the name to fold it (no arrow, that was one icon too many); tap the head to say who's going; swipe the line left to remove the store, as with an item. */
-.shop-head { display: flex; align-items: center; min-height: 56px; padding: 4px 4px 2px 6px; touch-action: pan-y; } .shop-head > * { flex: none; }
+/* One line for each store. Tap it anywhere but on a button to fold it (no arrow, that was one icon too many); tap the head to say who's going; swipe the line left to remove the store, as with an item. */
+.shop-head { display: flex; align-items: center; min-height: 56px; margin: 0 -10px; padding: 4px 14px 2px 16px; touch-action: pan-y; cursor: pointer; -webkit-user-select: none; user-select: none; } .shop-head > * { flex: none; }
 .shop-head h2 { flex: 0 1 auto; min-width: 0; } .shop-fold { display: flex; align-items: center; min-height: 48px; font-size: 1.375rem; font-weight: 600; line-height: 1.1; white-space: nowrap; }
 .shop-n { margin-left: .4em; font-size: .8em; font-weight: 400; } .shop-n:empty { display: none; } .shop-head .bell { margin: 0 -10px 0 -4px; }
 .heads { display: flex; align-items: center; min-width: 48px; min-height: 48px; padding: 0 9px 0 5px; margin-left: -4px; } .heads .face, .nobody { flex: none; width: 34px; height: 34px; } .heads .face { background: light-dark(#fff, var(--f)); box-shadow: 0 0 0 2px var(--go); } .heads .face + .face { margin-left: -11px; }
@@ -354,7 +354,7 @@ function addBlock() {
   root.querySelector('.shop-head').append(cart); root.firstChild.append(box);
   const b = { root, store: '', q: c => root.querySelector('.' + c) }; blocks.push(b); $('shops').append(root); addBox(box, b);
   cart.onclick = () => { folded.delete(b.store); keepFolds(); draw(); toCart(b); };
-  b.q('shop-fold').onclick = () => { folded.has(b.store) ? folded.delete(b.store) : folded.add(b.store); keepFolds(); draw(); };
+  b.q('shop-head').onclick = e => { if (e.target.closest('button:not(.shop-fold)')) return; folded.has(b.store) ? folded.delete(b.store) : folded.add(b.store); keepFolds(); draw(); };
   b.q('bell').onclick = () => tapBell(b.q('bell'), b.store); b.q('heads').onclick = () => openShop(b.store);
   b.q('finish').onclick = () => finish(b.store); b.q('out-text').onclick = () => send();
   return b;
@@ -1105,7 +1105,7 @@ async function sync() {
 }
 // An app left open for days would never get an update. So when it's looked at again, it asks for the page, and if there's a newer one
 // it opens that: only when nothing is being typed, held or waiting to be sent, and once for each version.
-const BUILD = '63783171'; // the page's own fingerprint, from scripts/bust_cache.py
+const BUILD = '88439133'; // the page's own fingerprint, from scripts/bust_cache.py
 let looked = Date.now();
 async function renew() {
   if (document.hidden || Date.now() - looked < 60000) return; looked = Date.now();
