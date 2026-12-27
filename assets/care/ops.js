@@ -283,6 +283,19 @@ function change(state, op, ours) {
       const got = onward(state, v, d, next, id(op.rest)); if (!got) return;
       note('Changed', `${tell(got.next)}, from ${dayText(d)} on${got.kept ? `. ${named(state, v.who, ours)} keeps ${daysText(got.kept.days)}` : ''}`, d, got.next.id); return;
     }
+    case 'week': { // somebody's regular week, from one day on. parts: some weekdays of a routine get other hours (from), are new (no from), or go (off). A routine of somebody else's in from: they take those days over
+      const who = id(op.who), d0 = date(op.date), live = new Map(), was = JSON.stringify(state.visits); if (!who || !d0) return;
+      for (const p of (Array.isArray(op.parts) ? op.parts : []).slice(0, 30)) {
+        const from = id(p.from), v = from ? state.visits.find(x => x.id === (live.get(from) || from)) : null, old = from ? null : state.visits.find(x => x.id === id(p.id)); if (from && !v?.every || old?.every) continue;
+        const d = v && v.date > d0 ? v.date : d0, next = cleanVisit({ ...(p.off ? v : p.v), id: p.id, who: p.off ? v.who : who, date: d, every: 1, days: p.days, until: v?.until || '', ex: {}, marks: old?.marks || {} }); if (!next.id || !next.days.length || state.visits.length > 8000) continue;
+        // The same visit, put in by hand for one of those days before, would only show twice.
+        if (!p.off) state.visits = state.visits.filter(x => x.every || x.who !== who || x.id === next.id || x.date < d || !next.days.includes(weekday(num(x.date))) || x.start !== next.start || x.end !== next.end || x.note || Object.keys(x.marks || {}).length);
+        if (!v) { state.visits = put(state.visits, next); continue; }
+        const got = onward(state, v, d, next, id(p.rest)); if (!got) continue; if (got.kept) live.set(from, got.kept.id); if (p.off) state.visits = state.visits.filter(x => x !== got.next);
+      }
+      if (JSON.stringify(state.visits) === was) return; const all = state.visits.filter(v => v.who === who && v.every && (!v.until || v.until > d0)).sort((a, b) => a.days[0] - b.days[0]);
+      note('Changed', `${named(state, who, ours)}, regular days from ${dayText(d0)} on: ${all.map(v => `${routineText(v)}, ${timeText(v)}`).join('; ') || 'none'}`, d0, who + 'week'); return;
+    }
     case 'stop': { // a routine ends. until: its last day
       const v = state.visits.find(x => x.id === id(op.id)), d = date(op.until); if (!v?.every || !d || v.until && v.until <= d) return;
       const left = { ...v, until: d }, came = d >= v.date && happening({ ...state, visits: [left] }, v.date, iso(num(d) + 7)).some(x => !x.off); // never once came: it was a mistake, so nothing of it stays
