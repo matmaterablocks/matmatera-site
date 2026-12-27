@@ -10,7 +10,7 @@
 //   sender (id = 1, pair)  the key pair that signs those alerts. Made here on first use; it never leaves the database.
 //   items (list TEXT, norm TEXT, name TEXT, note TEXT, state TEXT, times INTEGER, at INTEGER,
 //          star INTEGER, who TEXT, shop TEXT, PRIMARY KEY (list, norm)) WITHOUT ROWID
-import { apply, inOrder, news, rang, open, shopOf, short } from '../../assets/groceries/ops.js';
+import { apply, inOrder, news, rang, open, shopOf, short, ANY } from '../../assets/groceries/ops.js';
 import { picture } from '../../assets/groceries/emoji.js';
 import { alertPhones, enlist, sender } from '../alerts.js';
 
@@ -36,7 +36,7 @@ export async function onRequest({ request, env }) {
   const url = new URL(request.url), db = env.GROCERIES, key = url.searchParams.get('k') || '';
   const answer = (results, list) => {
     const items = gather(results, list), base = { rev: list.rev, store: list.store };
-    return reply(url.searchParams.get('view') === 'widget' ? { ...base, store: items.more.length ? '' : list.store, items: forWidget(items) } : { ...base, more: items.more, going: items.going, names: parsed(list.names) || {}, orders: items.orders, bell: parsed(list.bell), items: results });
+    return reply(url.searchParams.get('view') === 'widget' ? { ...base, store: items.more.length || list.store === ANY ? '' : list.store, items: forWidget(items) } : { ...base, more: items.more, going: items.going, names: parsed(list.names) || {}, orders: items.orders, bell: parsed(list.bell), items: results });
   };
   const list = key && await db.prepare('SELECT rev, store, orders, bell, more, going, names FROM lists WHERE key = ?').bind(key).first();
   if (!list) return reply({ error: 'no such list' }, 404);

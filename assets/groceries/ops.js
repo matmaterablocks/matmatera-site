@@ -7,7 +7,8 @@ export const norm = s => tidy(s).toLowerCase();
 
 // Usually one store is open: items.store. When you split up, items.more lists the others: ['Market Basket', …], and an item's
 // `shop` says which of them it's for. No shop, or one that isn't open, means the first store.
-const SHORT = { 'Market Basket': 'MB', 'Whole Foods': 'W Foods', 'Stop & Shop': 'S&S', 'Trader Joe’s': 'TJ’s', '': 'Any' };
+export const ANY = 'Any store'; // things you can get anywhere. A store like the others, so it can be open beside them (a blank store is a list that never had one, and looks the same)
+const SHORT = { 'Market Basket': 'MB', 'Whole Foods': 'W Foods', 'Stop & Shop': 'S&S', 'Trader Joe’s': 'TJ’s', [ANY]: 'Any', '': 'Any' };
 export const short = store => SHORT[store] ?? store;
 export const open = items => [items.store || '', ...(items.more || [])];
 export const shopOf = (items, i) => (items.more || []).includes(i.shop) ? i.shop : items.store || '';

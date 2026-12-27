@@ -1,6 +1,6 @@
 // The end of a shopping trip, in 3D: what was bought flies from the cart into the car, the hatch slams, and off it goes, home
 // through a country of giant food. Drawn straight with WebGL, no library, so it also works with no signal.
-// ride(canvas, { color, pale, night, name, pics, driver, still, lift }, tell) starts it: pics are square canvases, one a grocery; tell(what, n) is
+// ride(canvas, { color, pale, cloth, night, name, pics, driver, still, lift }, tell) starts it: pics are square canvases, one a grocery; tell(what, n) is
 // called when something lands, the hatch shuts, it honks and it sets off, for the sounds. It returns { stop, honk }.
 
 /* ---- a little maths: 4 x 4 matrices, column by column ---- */
@@ -118,9 +118,9 @@ function trolley(c) {
   for (const s of [-1, 1]) out.push(bar([.42 * s, .62, -.55], [.4 * s, .2, -.5]), bar([.4 * s, .2, -.5], [.4 * s, .2, .5]), bar([.52 * s, 1.2, -.7], [.5 * s, 1.36, -.95]), [drum(.12, .07, 12), '#23282c', all(move(.4 * s, .12, .45), turnZ(Math.PI / 2))], [drum(.12, .07, 12), '#23282c', all(move(.4 * s, .12, -.45), turnZ(Math.PI / 2))]);
   return build([...out, bar([-.5, 1.36, -.95], [.5, 1.36, -.95], .055), [round(.84, .03, 1.05, .015, 1), c, move(0, .62, -.02)]]);
 }
-function shop(c, pale) {
+function shop(c, pale, cloth = '#ffffff') {
   const parts = [[round(9, 4.2, 4, .25, 3), pale, move(0, 2.1, 0)], [round(9.3, .4, 4.3, .15, 2), c, move(0, 4.3, 0)], [round(1.7, 2.3, .12, .05, 1), '#3b5561', move(0, 1.15, 2)], [round(2.5, 1.5, .12, .05, 1), '#a9dcec', move(-2.8, 1.35, 2)], [round(2.5, 1.5, .12, .05, 1), '#a9dcec', move(2.8, 1.35, 2)]];
-  for (let i = 0; i < 14; i++) parts.push([round(.645, .1, 1.35, .05, 1), i % 2 ? '#ffffff' : c, all(move((i - 6.5) * .64, 2.65, 2.5), turnX(.42))], [spin([[0, -.05], [.32, -.05], [.32, .05], [0, .05]], 14, false), i % 2 ? '#ffffff' : c, all(move((i - 6.5) * .64, 2.36, 3.1), turnX(Math.PI / 2))]);
+  for (let i = 0; i < 14; i++) parts.push([round(.645, .1, 1.35, .05, 1), i % 2 ? cloth : c, all(move((i - 6.5) * .64, 2.65, 2.5), turnX(.42))], [spin([[0, -.05], [.32, -.05], [.32, .05], [0, .05]], 14, false), i % 2 ? cloth : c, all(move((i - 6.5) * .64, 2.36, 3.1), turnX(Math.PI / 2))]);
   return build(parts);
 }
 function ground(c, road) {
@@ -148,7 +148,7 @@ function program(gl, [v, f]) {
 }
 const canvasOf = (w, h, paint) => { const c = document.createElement('canvas'); c.width = w; c.height = h; paint(c.getContext('2d')); return c; };
 
-export function ride(canvas, { color, pale, night, name, pics, driver, still, lift = 0 }, tell = () => {}) {
+export function ride(canvas, { color, pale, cloth, night, name, pics, driver, still, lift = 0 }, tell = () => {}) {
   const gl = canvas.getContext('webgl', { antialias: true, alpha: false, powerPreference: 'high-performance' }); if (!gl) throw new Error('no 3D here');
   const solid = program(gl, SOLID), flat = program(gl, FLAT), sky = program(gl, SKY);
   const buffer = data => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); return b; };
@@ -158,7 +158,7 @@ export function ride(canvas, { color, pale, night, name, pics, driver, still, li
   const outlined = pic => canvasOf(128, 128, g => { const w = canvasOf(128, 128, h => { h.drawImage(pic, 13, 13, 102, 102); h.globalCompositeOperation = 'source-in'; h.fillStyle = '#fff'; h.fillRect(0, 0, 128, 128); }); for (let i = 0; i < 16; i++) g.drawImage(w, 6 * Math.cos(i * .3927), 6 * Math.sin(i * .3927)); g.drawImage(pic, 13, 13, 102, 102); });
   const dark = night, low = dark ? mix(rgb(night), rgb(color), .45) : mix(rgb(pale), [1, 1, 1], .45), high = dark ? rgb(night).map(x => x * .55) : mix(rgb(pale), rgb(color), .24), dim = dark ? .82 : 1;
   const M = {
-    body: mesh(carBody(color, '#fffaf0')), wheel: mesh(wheel(color)), hatch: mesh(hatch(color, '#fffaf0')), cart: mesh(trolley('#c9d1d6')), shop: mesh(shop(color, '#fff3df')), cloud: mesh(cloud()),
+    body: mesh(carBody(color, cloth || '#fffaf0')), wheel: mesh(wheel(color)), hatch: mesh(hatch(color, cloth || '#fffaf0')), cart: mesh(trolley('#c9d1d6')), shop: mesh(shop(color, '#fff3df', cloth)), cloud: mesh(cloud()),
     ground: mesh(ground(dark ? '#3c7a5b' : '#a8dd8f', dark ? '#4a4d63' : '#7d8099')), dash: mesh(build([[round(.16, .03, 1.7, .015, 1), '#fff7ec']])), paper: mesh(build([[round(.13, .012, .2, .005, 1), '#ffffff']])), hill: mesh(hill(dark ? '#2f6650' : '#8fcf7c')),
     ...Object.fromEntries(CANDY.map((c, i) => ['bit' + i, mesh(build([[round(.13, .014, .2, .006, 1), c]]))])),
   };

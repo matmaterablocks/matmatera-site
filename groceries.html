@@ -43,7 +43,7 @@ button { background: none; border: 0; padding: 0; cursor: pointer; text-align: l
 h1, h2, p, ul { margin: 0; padding: 0; } ul { list-style: none; }
 [hidden] { display: none !important; }
 :focus-visible { outline: 3px solid var(--go); outline-offset: 2px; }
-.awning { position: relative; z-index: 3; height: 54px; background: linear-gradient(90deg, var(--stripes, var(--c) 0 26px, #fff 26px 52px)); background-size: 52px 100%; background-position: calc(50% + 13px) 0; -webkit-mask: linear-gradient(#000 0 0) top/100% calc(100% - 12px) no-repeat, radial-gradient(circle at 50% 0, #000 12.5px, #0000 13px) 50% 100%/26px 13px repeat-x; mask: linear-gradient(#000 0 0) top/100% calc(100% - 12px) no-repeat, radial-gradient(circle at 50% 0, #000 12.5px, #0000 13px) 50% 100%/26px 13px repeat-x; }
+.awning { position: relative; z-index: 3; height: 54px; background: linear-gradient(90deg, var(--stripes, var(--c) 0 26px, var(--cloth, #fff) 26px 52px)); background-size: 52px 100%; background-position: calc(50% + 13px) 0; -webkit-mask: linear-gradient(#000 0 0) top/100% calc(100% - 12px) no-repeat, radial-gradient(circle at 50% 0, #000 12.5px, #0000 13px) 50% 100%/26px 13px repeat-x; mask: linear-gradient(#000 0 0) top/100% calc(100% - 12px) no-repeat, radial-gradient(circle at 50% 0, #000 12.5px, #0000 13px) 50% 100%/26px 13px repeat-x; }
 @media (prefers-color-scheme: dark) { .awning { filter: brightness(.86); } }
 .wrap { max-width: 38rem; margin: 0 auto; padding: 0 max(14px, env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
 .top { position: sticky; top: 0; z-index: 2; margin-top: calc(-1 * env(safe-area-inset-top)); /* tucked under the awning, clear of the camera when stuck */ background: var(--ground); padding: calc(9px + env(safe-area-inset-top)) 0 14px; }
@@ -133,6 +133,7 @@ li { display: flex; border-top: 2px dotted var(--rule); }
 .many > .awning { --stripes: #f4ae1a 0 26px, #fff 26px 52px; }
 .many .top { padding: 0 0 10px; }
 .many .shop { position: relative; margin: 0 -10px 12px; padding: 0 10px 10px; border-radius: 20px; background: var(--ground); overflow: clip; }
+.many .shop.sunny { box-shadow: 0 0 0 2px light-dark(var(--c), #0000); } /* pale yellow on the yellow page: an outline sets it apart */
 .many .shop:has(.ghost) { z-index: 3; } .many .shop:has(.match:not([hidden])) { z-index: 3; overflow: visible; } /* its suggestions may hang below it */ .many .shop > .paper { margin-bottom: 10px; } .many .shop > .paper:not([hidden]):last-of-type { margin-bottom: 0; }
 .shop-top { display: none; }
 .many .shop-top { display: block; position: sticky; top: calc(var(--stuck, 0px) + env(safe-area-inset-top)); z-index: 1; margin: 0 -10px; padding: 0 10px 12px; border-radius: 20px 20px 0 0; background: var(--ground); }
@@ -280,16 +281,17 @@ dialog .solid { width: 100%; margin-top: 4px; }
   </form>
 </dialog>
 <script type="module">
-import { goingTo, seenBy, apply, inOrder, news, norm, open, shopOf, short, tidy } from '/assets/groceries/ops.js?v=2c797270';
+import { ANY, goingTo, seenBy, apply, inOrder, news, norm, open, shopOf, short, tidy } from '/assets/groceries/ops.js?v=276e2f60';
 import { drawing } from '/assets/groceries/art.js?v=be9f4b55';
 import { capitals, suggestion, teach } from '/assets/groceries/spell.js?v=99fe9e86';
 import { back, burst, climb, drive, fanfare, honk, land, look, plop, rest, settle, setup, squish, swoosh, thud, tick, touch, twinkle, whirl } from '/assets/groceries/fun.js?v=0d228f81';
 import { drawn, picture, words } from '/assets/groceries/emoji.js?v=d2f15b21';
 const $ = id => document.getElementById(id), API = '/api/groceries?k=' + encodeURIComponent(KEY), STORE = 'groceries-' + KEY;
-const STORES = { // strong, pale and night colours (night: rich enough to stand out from the near-black page and the dark paper); our own picks, not the stores' branding
+const STORES = { // strong, pale and night colours (night: rich enough to stand out from the near-black page and the dark paper); our own picks, not the stores' branding. A fourth one is the awning's other stripe, else white
   'Lee’s': ['#0f6b7c', '#bfe3ea', '#12505e'], 'Market Basket': ['#c02f2b', '#fbcfc7', '#7c2522'], 'Trader Joe’s': ['#b04a08', '#ffd8ab', '#7d3c10'],
-  'Whole Foods': ['#2f6d2b', '#cfe6b8', '#2b5a26'], 'Stop & Shop': ['#6a3f98', '#dfd0f3', '#4d2f78'], 'BJ’s': ['#2c55bd', '#cbd8fb', '#29468f'], '': ['#8f5300', '#ffe28c', '#6b4700'],
+  'Whole Foods': ['#2f6d2b', '#cfe6b8', '#2b5a26'], 'Stop & Shop': ['#6a3f98', '#dfd0f3', '#4d2f78'], 'BJ’s': ['#cc2a1c', '#fff0b4', '#8f2415', '#ffd457'], 'Any store': ['#8f5300', '#ffe28c', '#6b4700'],
 };
+STORES[''] = STORES[ANY];
 let server = [], store = '', orders = {}, bell = null, more = [], going = {}, called = {}, rev = -1, queue = [], items = new Map(), pastOpen = false, fresh = new Set(), editing = null, undoOps = null, undoTimer, bad = '', drag = null;
 let doubt = null; // { from, to, box }: a spelling to ask about, shown under the Add box
 const glow = new Map(); // just added, lit up for a moment so you see where it went
@@ -331,8 +333,8 @@ function sticker(name, spare = '') {
   s.setAttribute('aria-hidden', 'true'); return s;
 }
 const named = i => { const s = el('span', '', i.name + ' '); s.append(sticker(i.name)); return s; };
-const paint = (e, s) => { const c = STORES[s] || STORES['']; ['--c', '--f', '--n'].forEach((v, n) => e.style.setProperty(v, c[n])); return e; };
-const label = s => s || 'Any store', isMany = () => open(items).length > 1, inShop = (s, state) => [...items.values()].filter(i => i.state === state && shopOf(items, i) === s).sort((a, b) => a.at - b.at);
+const paint = (e, s) => { const c = STORES[s] || STORES['']; ['--c', '--f', '--n', '--cloth'].forEach((v, n) => e.style.setProperty(v, c[n] || '#fff')); e.classList.toggle('sunny', !!c[3] || c === STORES[ANY]); return e; };
+const label = s => s || ANY, isMany = () => open(items).length > 1, inShop = (s, state) => [...items.values()].filter(i => i.state === state && shopOf(items, i) === s).sort((a, b) => a.at - b.at);
 const view = () => isMany() ? seenBy(items, me) : open(items); // the stores in this phone's order: where you're going comes first
 const shopTag = s => s === open(items)[0] ? '' : s; // how an item's store is written down
 // Each store's section. One is always there; more are made as stores are added. Which ones are folded is this phone's own business.
@@ -457,14 +459,14 @@ function fit(h, name, row, others, brief) {
 }
 const besides = () => 34 + $('heads').offsetWidth; // the bell, less the slack around it, and the heads
 function fitTitle() {
-  const stores = view(), named = s => s ? s + ' list' : 'Grocery list';
+  const stores = view(), named = s => s && s !== ANY ? s + ' list' : 'Grocery list';
   if (stores.length < 2) return fit(document.querySelector('h1'), named(stores[0]), document.querySelector('.title'), besides(), short(stores[0]));
   stores.forEach((s, n) => { const b = blocks[n]; if (b && b.store === s) fit(b.q('shop-fold'), label(s), b.q('shop-fold').parentNode, 0, short(s)); });
 }
 addEventListener('resize', fitTitle); document.fonts?.ready.then(fitTitle);
 /* ---- a store's own sheet: who's going there, and taking the store off ---- */
 let sheet = null; // the store it's open for
-const goes = s => s ? `Who’s going to ${s}?` : 'Who’s going shopping?';
+const goes = s => s && s !== ANY ? `Who’s going to ${s}?` : 'Who’s going shopping?';
 const headsAt = s => Object.keys(FACES).filter(w => goingTo(items, w).includes(s));
 const leftAt = s => { // what's still on its list goes to the first store that's left
   const left = [...items.values()].filter(i => i.state !== 'past' && shopOf(items, i) === s);
@@ -500,9 +502,9 @@ function draw() {
   $('heads').hidden = many || !KEY; $('bell').setAttribute('aria-label', `Ring the bell for ${them()}`);
   if (FACES[me]) { $('me-t').hidden = !!called[me]; $('me-name').textContent = called[me] ? called[me] + '’s phone' : ''; $('me-name').hidden = !called[me]; $('me-face').replaceChildren(face(me)); }
   $('count').textContent = total && !many ? `${total} to get` : ''; $('count').hidden = many;
-  $('store').value = stores[0];
+  $('store').value = label(stores[0]);
   if (cur.b && (!many || !stores[blocks.indexOf(cur.b)] )) cur = boxes[many ? 1 : 0]; else if (many && !cur.b) cur = boxes[1];
-  $('shop-add').replaceChildren(new Option('Add a store', ''), ...Object.keys(STORES).filter(s => s && !stores.includes(s)).map(s => new Option(s, s))); $('shop-plus').hidden = !KEY || $('shop-add').length < 2;
+  $('shop-add').replaceChildren(new Option('Add a store', ''), ...Object.keys(STORES).filter(s => s && !stores.map(label).includes(s)).map(s => new Option(s, s))); $('shop-plus').hidden = !KEY || $('shop-add').length < 2;
   paint(document.documentElement, many ? '' : stores[0]); document.querySelector('meta[name=theme-color]').content = many ? '#f4ae1a' : (STORES[stores[0]] || STORES[''])[0];
   if (!many) heap($('trolley'), stores[0]);
   // when the stores change places, what's half typed stays with its store
@@ -834,13 +836,13 @@ async function scene(s, names, who) { // the drive itself, over the whole screen
   const canvas = fresh(); box.classList.remove('plain'); paint(box, s);
   if (!box.open) { box.showModal(); box.focus({ preventScroll: true }); }
   box.onclose = () => { fresh(); if (undoOps && $('undo-text').textContent === cleared) offerUndo(cleared); tell(); if (!me) $('who').showModal(); };
-  const [color, pale, dusk] = STORES[s] || STORES[''], night = matchMedia('(prefers-color-scheme: dark)').matches ? dusk : '';
+  const [color, pale, dusk, cloth] = STORES[s] || STORES[''], night = matchMedia('(prefers-color-scheme: dark)').matches ? dusk : '';
   try {
-    const [{ ride }, driver, pics] = await Promise.all([import('/assets/groceries/car.js?v=ae91995c'), FACES[who] ? painted(`<svg viewBox="0 0 64 64">${FACES[who].svg}</svg>`) : null,
+    const [{ ride }, driver, pics] = await Promise.all([import('/assets/groceries/car.js?v=c485f9ee'), FACES[who] ? painted(`<svg viewBox="0 0 64 64">${FACES[who].svg}</svg>`) : null,
       Promise.all(names.slice(-16).map(n => painted(drawing(drawn(n)) || picture(n) || '🛍️'))), document.fonts?.load('600 78px Fredoka').catch(() => {})]);
     if (!box.open || !canvas.isConnected) return;
     const side = matchMedia('(max-height: 520px) and (orientation: landscape)').matches;
-    trip = ride(canvas, { color, pale, night, name: s, pics, driver, still: STILL.matches, lift: side ? 0 : Math.min(.45, $('ride-end').offsetHeight / innerHeight) * .8 },
+    trip = ride(canvas, { color, pale, cloth, night, name: s === ANY ? '' : s, pics, driver, still: STILL.matches, lift: side ? 0 : Math.min(.45, $('ride-end').offsetHeight / innerHeight) * .8 },
       (what, n) => { if (what === 'land') climb(n); else if (what === 'shut') { thud(); touch(20); } else if (what === 'honk') honk(); else if (what === 'go') drive(); });
   } catch { box.classList.add('plain'); } // no 3D on this phone: the words are still there
 }
@@ -877,13 +879,13 @@ $('ride-form').onsubmit = async e => {
   } catch { note.textContent = 'No connection. Try again, or text it instead.'; go.disabled = false; }
 };
 $('ride-say').oninput = () => { $('ride-send').disabled = false; $('ride-send').textContent = SEND(); };
-$('store').append(...Object.keys(STORES).map(s => new Option(s || 'Any store', s)));
+$('store').append(...Object.keys(STORES).filter(s => s).map(s => new Option(s, s)));
 $('store').onchange = e => act([{ op: 'store', name: e.target.value }]);
 $('shop-add').onchange = e => {
   const s = e.target.value; if (!s) return;
   folded.delete(s); keepFolds(); e.target.blur(); act([{ op: 'open', name: s }]);
   blocks.find(b => b.store === s)?.root.scrollIntoView({ behavior: STILL.matches ? 'auto' : 'smooth', block: 'center' });
-  if (isMany()) openShop(s); // straight on to who's going there
+  if (isMany() && s !== ANY) openShop(s); // straight on to who's going there
 };
 const toCart = b => (b.q('cart-box').hidden ? b.root : b.q('cart-box')).scrollIntoView({ behavior: STILL.matches ? 'auto' : 'smooth', block: 'center' });
 $('trolley').onclick = () => toCart(blocks[0]);
@@ -1103,7 +1105,7 @@ async function sync() {
 }
 // An app left open for days would never get an update. So when it's looked at again, it asks for the page, and if there's a newer one
 // it opens that: only when nothing is being typed, held or waiting to be sent, and once for each version.
-const BUILD = '8e0ad848'; // the page's own fingerprint, from scripts/bust_cache.py
+const BUILD = '161ffa7e'; // the page's own fingerprint, from scripts/bust_cache.py
 let looked = Date.now();
 async function renew() {
   if (document.hidden || Date.now() - looked < 60000) return; looked = Date.now();
