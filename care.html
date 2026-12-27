@@ -15,7 +15,7 @@
 <link rel="modulepreload" href="/assets/care/ops.js?v=5e4f5444">
 <link rel="modulepreload" href="/assets/care/faces.js?v=ee93f799">
 <script>
-const BUILD = '62104337'; window.CARE_BUILD = BUILD; // the page's own fingerprint, from scripts/bust_cache.py
+const BUILD = '96b6b6f1'; window.CARE_BUILD = BUILD; // the page's own fingerprint, from scripts/bust_cache.py
 // Just after an update a first visit can be handed an old script that doesn't fit, and nothing starts: then it's loaded again, three times at most.
 addEventListener('error', () => { const n = +sessionStorage.getItem('care-again') || 0; if (window.CARE_ON || n > 2) return; sessionStorage.setItem('care-again', n + 1); setTimeout(() => window.CARE_ON || location.reload(), 1500 * (n + 1)); }, true);
 // The code is in the link, and it's the grocery list's. A phone that has opened either one remembers it, so the plain address works too.
@@ -139,7 +139,7 @@ dialog .solid { display: block; width: 100%; margin-top: 12px; }
 dialog h2:focus-visible { outline: none; } #v-scope-box { margin-top: 10px; } .dawn { position: relative; top: -1.5px; } #v-days, #v-twice { margin-top: 8px; } #v-which { margin-top: 14px; font-size: 1.1875rem; font-weight: 600; } #v-week-foot { flex-wrap: wrap; justify-content: space-between; gap: 0 18px; margin-top: 2px; } #v-nap { margin: 10px -10px 2px; padding: 1px 8px 8px; border: 2px solid light-dark(#b9c6ec, #40548a); border-radius: 20px; background: light-dark(#e8edfb, #1a2540); } #v-nap .field { background: var(--paper); } #v-nap .time button { background: light-dark(#fff, #2c3a5e); } #v-keeps:not(:empty) { padding: 8px 3px 0; } #v-split-sum { padding: 8px 3px 0; line-height: 1.3; }
 #v-did { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; } #v-did .check { min-height: 46px; margin: 0; line-height: 1.15; text-align: left; } #v-did:not(:empty) + .field { margin-top: 8px; } #k-list { list-style: none; padding: 0; margin: 8px 0 0; } #k-list li { display: flex; align-items: center; justify-content: space-between; min-height: 48px; border-bottom: 2px dotted var(--rule); } .days-on button { display: block; width: 100%; min-height: 52px; padding: 7px 14px; margin-top: 6px; border: 2px solid var(--rule); border-radius: 14px; text-align: left; font-weight: 500; line-height: 1.25; } .days-on small { display: block; font-size: 1rem; font-weight: 400; color: var(--grey); }
 .awake { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; width: 100%; padding: 0 0 10px 56px; }
-.pay-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 15px 13px; border-top: 2px dotted var(--rule); } .pay-foot .solid { width: auto; margin: 0; padding: 0 20px; } .solid:disabled { opacity: .4; }
+.pay-foot { display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 10px 15px 13px; border-top: 2px dotted var(--rule); } .pay-foot .solid { width: auto; margin: 0; padding: 0 20px; } .solid:disabled { opacity: .4; }
 .pay-bare { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 11px; padding: 9px 15px; border-top: 2px dotted var(--rule); } .pay-bare .face { width: 44px; height: 44px; } .pay-bare > span:not(.face) { flex: 1; min-width: 0; font-weight: 600; } .pay-bare small { display: block; font-size: 1rem; font-weight: 400; color: var(--grey); } .pay-bare .solid { width: auto; min-height: 44px; margin: 0; padding: 0 16px; } .pay-bare .link { margin-left: 55px; }
 .split { display: flex; justify-content: space-between; gap: 12px; } #k-words { margin-top: 6px; padding: 0 3px 6px; border-bottom: 2px solid var(--rule); font-size: 1.125rem; font-weight: 500; min-height: 1.6em; } .per { height: 50px; line-height: 50px; padding-left: 4px; } #check .pair { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); } #check input[type=date] { padding: 0 8px; }
 .tabs .due:not([aria-pressed=true]) { box-shadow: inset 0 -3px 0 light-dark(#f0a800, #ffc93c); }
@@ -290,6 +290,6 @@ textarea.field { height: auto; min-height: 66px; padding: 9px 13px; font: inheri
 <dialog id="who" aria-labelledby="who-t"><h2 id="who-t" class="center">Which one are you?</h2><div class="pick" id="pick"></div></dialog>
 <dialog id="bell-box" class="center" aria-labelledby="bell-t"><div id="bell-pic"></div><h2 id="bell-t">Should this phone ring too?</h2><p id="bell-p" style="margin-top:8px"></p><button class="solid" id="bell-yes"></button><button class="link" id="bell-no" style="width:100%;justify-content:center">No thanks</button></dialog>
 <dialog id="ask" class="center" aria-labelledby="ask-t"><form method="dialog"><h2 id="ask-t"></h2><p id="ask-p" style="margin-top:8px"></p><button class="solid" value="yes" id="ask-yes"></button><button class="link" value="" style="width:100%;justify-content:center">Cancel</button></form></dialog>
-<script type="module" src="/assets/care/care.js?v=bce0c801"></script>
+<script type="module" src="/assets/care/care.js?v=4de1a664"></script>
 </body>
 </html>
