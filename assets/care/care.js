@@ -1,5 +1,5 @@
 // The care calendar's page. The rules are in ops.js, the faces in faces.js; names and visits come from /api/care.
-import { FACE, clipNap, guessNap, nightSplit, sleepText, KINDS, nobodyOn, cash, hoursText, inWords, owed, SHIFT, SHIFTS, and, apply, around, awayOn, moot, blank, canUndo, clock, cost, dayName, dayText, daysText, happening, hourText, hours, iso, lateText, mins, monthDay, monthName, nthOf, unsure, news, nextDay, num, paid, payFor, payOn, personOf, routineText, sunday, tidy, timeText, titleOf, weekday } from '/assets/care/ops.js?v=ed90c0f0';
+import { FACE, clipNap, guessNap, nightSplit, sleepText, KINDS, nobodyOn, cash, hoursText, inWords, owed, ahead, SHIFT, SHIFTS, and, apply, around, awayOn, moot, blank, canUndo, clock, cost, dayName, dayText, daysText, happening, hourText, hours, iso, lateText, mins, monthDay, monthName, nthOf, unsure, news, nextDay, num, paid, payFor, payOn, personOf, routineText, sunday, tidy, timeText, titleOf, weekday } from '/assets/care/ops.js?v=5e4f5444';
 import { HAIRS, HAIR_NAMES, HUES, SKINS, TONES, US, draw as drawFace, readLook, writeLook } from '/assets/care/faces.js?v=ee93f799';
 window.CARE_ON = 1; sessionStorage.removeItem('care-again'); // it has started: see the page's own script
 const KEY = window.KEY, $ = id => document.getElementById(id), API = '/api/care?k=' + encodeURIComponent(KEY), STORE = 'care-' + KEY;
@@ -170,12 +170,19 @@ function payCard(r) {
   const box = el('section', 'paper'), on = linesOn(r), sum = sumOf(on), head = el('button', 'pay-head', face(r.p, false), el('span', '', titleOf(r.p)), el('b', '', cash(sum))); head.onclick = () => openCard(r.p.id); box.append(head, ...r.lines.map(payLine));
   const foot = el('div', 'pay-foot'), add = el('button', 'link', 'Add a day'), go = el('button', 'solid', 'Write the check'); add.onclick = () => openVisit(null, { who: r.p.id, date: at.date }); go.disabled = !sum; go.onclick = () => openCheck(r.p, on, sum); foot.append(add, go); box.append(foot); return box;
 }
+// The rest of the week, before it happens: an outline instead of paper, nothing to tick and no check to write.
+function soonBox() {
+  const { rows, next } = ahead(state, at.date); if (!rows.length) return []; const box = el('section', 'soon'), all = rows.reduce((n, r) => n + r.sum, 0); box.append(el('div', 'soon-head', el('span', '', next ? 'Next week' : 'Still to come this week'), all ? el('b', '', 'about ' + cash(all)) : ''));
+  for (const r of rows) { const days = [...new Set(r.lines.map(l => l.v.on))], h = sumHours(r.lines), row = el('button', 'pay-row', face(r.p, false), el('span', '', titleOf(r.p), el('small', '', [days.length === 1 ? dayName(days[0]) : and(days.map(d => dayName(d).slice(0, 3))), h ? hoursText(h) : '', r.lack ? r.lines.some(l => l.need && l.need !== 'hours') ? 'rate missing' : 'hours missing' : ''].filter(Boolean).join(' · '))), el('b', '', r.sum ? cash(r.sum) : '–')); row.onclick = () => openCard(r.p.id); box.append(row); }
+  return [box];
+}
 let allPaid = false;
 function drawPay() {
   $('title').textContent = 'Pay'; const all = owed(state, at.date), due = all.filter(r => paid(r.p)), bare = all.filter(r => !paid(r.p)), out = [], past = [...(state.checks || [])].sort((a, b) => a.on < b.on ? 1 : a.on > b.on ? -1 : 0).reverse().sort((a, b) => b.on.localeCompare(a.on));
   const cards = el('div', 'checks'); cards.append(...due.map(payCard)); if (due.length) out.push(cards);
   if (bare.length) { const box = el('section', 'paper'); box.append(el('div', 'head', el('span', '', 'What are they paid?'))); for (const r of bare) { const h = sumHours(r.lines), row = el('div', 'pay-bare', face(r.p, false), el('span', '', titleOf(r.p), el('small', '', `${r.lines.length} ${r.lines.length === 1 ? 'visit' : 'visits'}${h ? ', ' + hoursText(h) : ''}`))), a = el('button', 'solid', 'Add rate'), b = el('button', 'link', 'We don’t pay them'); a.onclick = () => openCard(r.p.id, 'pay'); b.onclick = () => act({ op: 'person', p: { ...r.p, elsewhere: 1 } }, { slip: 1, say: `${titleOf(r.p)} is paid by somebody else` }); row.append(a, b); box.append(row); } out.push(box); }
   if (!all.length) out.push(el('section', 'paper pad', past.length ? 'Everybody is paid.' : 'Nobody to pay yet. Visits show up here once their day comes.'));
+  out.push(...soonBox());
   if (past.length) { const box = el('section', 'paper'); box.append(el('div', 'head', el('span', '', 'Paid'))); for (const c of allPaid ? past : past.slice(0, 5)) { const p = personOf(state, c.who), b = el('button', 'pay-row', face(p, false), el('span', '', titleOf(p), el('small', '', dayText(c.on) + (c.no ? ', check ' + c.no : ''))), el('b', '', cash(c.sum))); b.style.width = '100%'; b.onclick = () => openPaid(c); box.append(b); } if (past.length > 5 && !allPaid) { const b = el('button', 'link pad', `Show all ${past.length}`); b.onclick = () => { allPaid = true; draw(); }; box.append(b); } out.push(box); }
   $('pay').replaceChildren(...out, paySection());
 }

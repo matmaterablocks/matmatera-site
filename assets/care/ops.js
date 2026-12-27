@@ -128,13 +128,19 @@ export function reckon(p, v) {
 }
 export const cost = (p, v) => reckon(p, v).sum;
 // Who is owed what: every visit up to today that no check covers yet, so it doesn't matter which day they're paid. Only helpers are paid; nurses, doctors and family never are, nor a helper somebody else pays (an agency).
-export function owed(state, today) {
+export const owed = (state, today) => unpaid(state, iso(num(today) - 200), today);
+function unpaid(state, from, to) {
   const done = new Set((state.checks || []).flatMap(c => c.lines.map(l => `${c.who}|${l.v}|${l.d}`))), rows = new Map();
-  for (const v of happening(state, iso(num(today) - 200), today)) {
+  for (const v of happening(state, from, to)) {
     const p = personOf(state, v.who); if (v.off || !p || p.elsewhere || p.kind !== 'helper' || done.has(`${p.id}|${v.id}|${v.key}`)) continue;
     const r = rows.get(p.id) || { p, lines: [] }; rows.set(p.id, r); r.lines.push({ v, ...reckon(p, v) });
   }
   return [...rows.values()];
+}
+// What the rest of this week will come to if everybody comes as the calendar has it, Sunday to Saturday like the calendar. On a Saturday it's the week after.
+export function ahead(state, today) {
+  const from = iso(num(today) + 1), to = iso(num(from) + 6 - weekday(num(from)));
+  return { from, to, next: weekday(num(from)) === 0, rows: unpaid(state, from, to).map(r => ({ ...r, sum: Math.round(r.lines.reduce((n, l) => n + (l.sum || 0), 0) * 100) / 100, lack: r.lines.filter(l => l.sum === null || l.need).length })) };
 }
 export function payFor(state, from, to, today) {
   const rows = new Map();
