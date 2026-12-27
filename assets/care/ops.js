@@ -107,6 +107,7 @@ export function around(state, now) {
 }
 // A day ahead without anybody to help: a nurse or a doctor's visit doesn't count, one of us or family does. all: that day's visits.
 export const nobodyOn = (state, day, all, today) => day >= today && !!state.visits.length && !all.some(v => !v.off && (FACE.test(v.who) || ['helper', 'family'].includes(personOf(state, v.who)?.kind)));
+export const moot = (v, all) => !!v.off && all.some(x => !x.off && x.on === v.on && x.who === v.who && x.shift === v.shift); // not coming, yet here that same part of the day anyway: nothing to say
 export const awayOn = (state, day) => state.away.filter(a => a.from && a.from <= day && day <= a.to);
 
 /* ---- pay ---- */
@@ -284,7 +285,8 @@ function change(state, op, ours) {
     }
     case 'stop': { // a routine ends. until: its last day
       const v = state.visits.find(x => x.id === id(op.id)), d = date(op.until); if (!v?.every || !d || v.until && v.until <= d) return;
-      state.visits = d < v.date ? state.visits.filter(x => x !== v) : put(state.visits, { ...v, until: d }); note('Stopped', tell(v), '', v.id); return;
+      const left = { ...v, until: d }, came = d >= v.date && happening({ ...state, visits: [left] }, v.date, iso(num(d) + 7)).some(x => !x.off); // never once came: it was a mistake, so nothing of it stays
+      state.visits = came ? put(state.visits, left) : state.visits.filter(x => x !== v); note('Stopped', tell(v), '', v.id); return;
     }
     case 'drop': {
       const v = state.visits.find(x => x.id === id(op.id)); if (!v) return;

@@ -1,5 +1,5 @@
 // The care calendar's page. The rules are in ops.js, the faces in faces.js; names and visits come from /api/care.
-import { FACE, clipNap, guessNap, nightSplit, sleepText, KINDS, nobodyOn, cash, hoursText, inWords, owed, SHIFT, SHIFTS, and, apply, around, awayOn, blank, canUndo, clock, cost, dayName, dayText, daysText, happening, hourText, hours, iso, lateText, mins, monthDay, monthName, nthOf, unsure, news, nextDay, num, paid, payFor, payOn, personOf, routineText, sunday, tidy, timeText, titleOf, weekday } from '/assets/care/ops.js?v=46ba451b';
+import { FACE, clipNap, guessNap, nightSplit, sleepText, KINDS, nobodyOn, cash, hoursText, inWords, owed, SHIFT, SHIFTS, and, apply, around, awayOn, moot, blank, canUndo, clock, cost, dayName, dayText, daysText, happening, hourText, hours, iso, lateText, mins, monthDay, monthName, nthOf, unsure, news, nextDay, num, paid, payFor, payOn, personOf, routineText, sunday, tidy, timeText, titleOf, weekday } from '/assets/care/ops.js?v=88bfc5fb';
 import { HAIRS, HAIR_NAMES, HUES, SKINS, TONES, US, draw as drawFace, readLook, writeLook } from '/assets/care/faces.js?v=ee93f799';
 window.CARE_ON = 1; sessionStorage.removeItem('care-again'); // it has started: see the page's own script
 const KEY = window.KEY, $ = id => document.getElementById(id), API = '/api/care?k=' + encodeURIComponent(KEY), STORE = 'care-' + KEY;
@@ -81,7 +81,7 @@ function dayCard(d, all) {
   add.innerHTML = ICON.plus; add.setAttribute('aria-label', 'Add to ' + dayText(d)); add.onclick = () => openVisit(null, { date: d });
   head.append(el('h2', '', n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : dayName(d)), el('span', 'grey', (n === 0 || n === 1 ? dayName(d).slice(0, 3) + ', ' : '') + monthDay(d) + ''), add); sec.append(head);
   for (const a of awayOn(state, d)) { const b = el('button', 'band'); b.innerHTML = CASE; b.append(el('span', '', awayText(a, d))); const h = el('span', 'heads'); h.append(...(a.who.length ? a.who : Object.keys(US)).map(w => face(w))); b.append(h); b.onclick = () => openTrip(a); sec.append(b); }
-  if (bare) sec.append(alarm(d, all, n < 8)); sec.append(...all.map(v => visitRow(v)));
+  if (bare) sec.append(alarm(d, all, n < 8)); sec.append(...all.filter(v => !moot(v, all)).map(v => visitRow(v)));
   const open = gaps(d, all); if (open.length) { const o = el('div', 'open', bare ? 'Find someone for:' : 'Nobody yet:'); o.append(...open.map(s => { const b = el('button', '', SHIFT[s]); b.onclick = () => openVisit(null, { date: d, shift: s }); return b; })); sec.append(o); }
   return sec;
 }
@@ -479,7 +479,7 @@ $('a-drop').onclick = () => { $('trip').close(); act({ op: 'home', id: G.id }, {
 /* ---- a person ---- */
 // The routines on somebody's card: tap one to change it from now on. One that's about to end says so.
 function regular(id) {
-  const box = el('div', '', el('span', 'lab', 'Regular days')), days = el('div', 'days-on'), mine = state.visits.filter(v => v.every && v.who === id && (!v.until || v.until >= at.date)).sort((a, b) => a.days[0] - b.days[0] || (a.start < b.start ? -1 : 1));
+  const box = el('div', '', el('span', 'lab', 'Regular days')), days = el('div', 'days-on'), left = v => !v.until || v.until >= at.date && happening({ ...state, visits: [v] }, at.date, plusDays(v.until, 7)).some(x => !x.off), mine = state.visits.filter(v => v.every && v.who === id && left(v)).sort((a, b) => a.days[0] - b.days[0] || (a.start < b.start ? -1 : 1));
   const go = open => { $('card').close(); open(); $('visit').addEventListener('close', () => setTimeout(() => { if (!document.querySelector('dialog[open]')) openCard(id); }), { once: true }); }; // and back to the card after it
   days.append(...mine.map(r => {
     const all = happening(state, at.date, plusDays(at.date > r.date ? at.date : r.date, 70)).filter(v => v.id === r.id), v = all.find(v => !v.off && !v.changed) || all[0], b = el('button', '', routineText(r).replace(/^./, x => x.toUpperCase()), el('small', '', [timeText(r) + (r.shift === 'night' && r.start ? ', overnight' : ''), r.date > at.date ? 'from ' + dayText(r.date) : '', r.until ? 'last day ' + dayText(r.until) : ''].filter(Boolean).join(' · ')));
@@ -490,7 +490,7 @@ function openCard(id) {
   const p = personOf(state, id); if (!p) return; const box = $('c-in'), c = el('div', 'center', face(p), el('h2', '', titleOf(p))), sub = [p.name ? p.job : '', KIND[p.kind] === p.job ? '' : KIND[p.kind], p.via].filter(Boolean).join(' · '), n = digits(p); c.append(el('p', 'grey', sub));
   if (p.note) { const t = el('p', '', p.note); t.style.marginTop = '8px'; c.append(t); } const parts = [c];
   if (n) { const calls = el('div', 'sheet-calls'), call = el('a'), text = el('a'); call.href = 'tel:' + n; call.innerHTML = ICON.phone; call.append('Call'); text.href = 'sms:' + n; text.innerHTML = ICON.text; text.append('Text'); calls.append(call, text); parts.push(calls); }
-  parts.push(regular(id)); const ahead = happening(state, at.date, plusDays(at.date, 90)).filter(v => v.who === id).slice(0, 4), past = happening(state, plusDays(at.date, -190), at.date).filter(v => v.who === id && !v.off && (v.on < at.date || spanEnd(v) <= at.min || v.star || v.said)), ul = el('ul', 'next');
+  parts.push(regular(id)); const ahead = happening(state, at.date, plusDays(at.date, 90)).filter((v, n, all) => v.who === id && !moot(v, all)).slice(0, 4), past = happening(state, plusDays(at.date, -190), at.date).filter(v => v.who === id && !v.off && (v.on < at.date || spanEnd(v) <= at.min || v.star || v.said)), ul = el('ul', 'next');
   if (ahead.length) parts.push(el('span', 'lab', 'Next visits')); ul.append(...ahead.map(v => el('li', v.off ? 'grey' : '', `${dayText(v.on)}, ${timeText(v)}${v.off ? ', not coming' : ''}`))); if (past.length) ul.append(el('li', 'grey', `Last here ${dayText(past.at(-1).on)}. ${past.length} ${past.length === 1 ? 'visit' : 'visits'} in the past six months.`));
   const good = past.filter(v => v.star).length, told = past.filter(v => toldOf(v)).slice(-4).reverse(); if (good) { const s = el('span', 'stars'); s.innerHTML = ICON.star; s.append(`${good} ${good === 1 ? 'star' : 'stars'}`); ul.append(el('li', '', s)); } ul.append(...told.map(v => el('li', '', el('span', 'grey', monthDay(v.on) + ': '), toldOf(v))));
   const r = payOn(p, at.date); if (r && p.kind === 'helper' && !p.elsewhere && (r.rate || r.night || r.awake)) ul.append(el('li', '', [r.rate ? cash(r.rate) + ' an hour' : '', r.night ? `overnight while he’s asleep ${cash(r.night)} ${r.by === 'night' ? 'a night' : 'an hour'}` : '', r.awake ? `while he’s awake ${cash(r.awake)} an hour` : ''].filter(Boolean).join(', ').replace(/^o/, 'O'))); if (ul.children.length) parts.push(ul);
