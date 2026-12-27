@@ -82,6 +82,7 @@ mayo/🥪 mayo, mayonnaise
 whippedcream/🍦 whipped cream, cool whip
 🥛 milk, half and half, cream, oat milk, almond milk, soy milk, creamer, heavy cream, buttermilk
 yogurt/🥣 yogurt, yoghurt, chobani
+cheerios/🥣 cheerios, honey nut cheerios
 🥣 cereal, oatmeal, oat, granola, sour cream
 🥚 egg
 🥓 bacon
@@ -148,6 +149,7 @@ pudding/🍮 pudding
 seltzer/🥤 seltzer, sparkling water, club soda, tonic
 💧 water, bottled water
 waterjug/💧 distilled water, spring water, gallon water
+powerade/🥤 powerade, power ade
 sportdrink/🥤 vitamin water, vitaminwater, gatorade, sports drink
 🍺 beer
 🍷 wine, red wine, white wine
