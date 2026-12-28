@@ -71,6 +71,11 @@ export function apply(items, op) {
   if (op.op === 'ride') { // Done shopping: what's on its way home, for the other phone to watch. Kept with the bell
     items.ride = { at: Number(op.t) || 0, who: tidy(op.who), store: tidy(op.name), names: (Array.isArray(op.names) ? op.names : []).slice(0, 60).map(tidy).filter(Boolean) }; return;
   }
+  if (op.op === 'usual') { // what you always get at a store, picked by hand: items.usual = { store: [name, …] }. The whole set comes each time
+    const s = tidy(op.name), { [s]: _, ...rest } = items.usual || {}, names = [...new Map((Array.isArray(op.names) ? op.names : []).slice(0, 200).map(n => [norm(n), tidy(n)])).values()].filter(Boolean);
+    if (s && Object.keys(rest).length < 20) items.usual = names.length ? { ...rest, [s]: names } : rest;
+    return;
+  }
   if (op.op === 'going') { // name: the store, off: not there after all (no name: nowhere). face: whose
     const who = tidy(op.face), store = tidy(op.name), { [who]: _, ...rest } = items.going || {};
     if (!who || (op.name != null && !open(items).includes(store)) || Object.keys(rest).length > 5) return;
@@ -81,6 +86,7 @@ export function apply(items, op) {
   const k = norm(op.name), it = items.get(k), t = Number(op.t) || 0;
   if (!k) return;
   const relearn = change => { for (const s of Object.keys(items.orders || {})) if (learned(items, s).includes(k)) items.orders = { ...items.orders, [s]: change(learned(items, s)) }; };
+  const reuse = change => { for (const [s, names] of Object.entries(items.usual || {})) if (names.some(n => norm(n) === k)) { const { [s]: _, ...rest } = items.usual, now = change(names); items.usual = now.length ? { ...rest, [s]: now } : rest; } };
   switch (op.op) {
     case 'need':
       if (!it) items.set(k, { norm: k, name: tidy(op.name).replace(/^./u, c => c.toUpperCase()), note: tidy(op.note), state: 'need', times: 0, at: t, star: op.star ? 1 : 0, who: tidy(op.who), shop: tidy(op.shop) });
@@ -118,7 +124,7 @@ export function apply(items, op) {
       break;
     }
     case 'forget':
-      relearn(o => o.filter(n => n !== k));
+      relearn(o => o.filter(n => n !== k)); reuse(all => all.filter(n => norm(n) !== k));
       items.delete(k);
       break;
     case 'edit': {
@@ -126,6 +132,7 @@ export function apply(items, op) {
       if (!it || !to) break;
       const other = to !== k && items.get(to);
       if (to !== k) relearn(o => o.includes(to) ? o.filter(n => n !== k) : o.map(n => n === k ? to : n));
+      reuse(all => all.filter(n => norm(n) !== to || to === k).map(n => norm(n) === k ? tidy(op.to) : n));
       items.delete(k);
       items.set(to, { ...it, norm: to, name: tidy(op.to), note: tidy(op.note), times: it.times + (other ? other.times : 0) });
     }

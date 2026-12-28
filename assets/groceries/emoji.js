@@ -153,7 +153,8 @@ powerade/🥤 powerade, power ade
 sportdrink/🥤 vitamin water, vitaminwater, gatorade, sports drink
 🍺 beer
 🍷 wine, red wine, white wine
-🧻 toilet paper, toilet roll, tissue, tp
+🧻 toilet paper, toilet roll, toilet tissue, bath tissue, tp
+tissuebox/🤧 tissue, tissue box, facial tissue, face tissue, kleenex
 napkins/🧻 napkin
 papertowels/🧻 paper towel
 🍽️ paper plate, plate

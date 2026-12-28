@@ -31,7 +31,7 @@ if (KEY) {
 @font-face { font-family: Fredoka; src: url(/assets/groceries/fredoka.woff2) format("woff2"); font-weight: 300 700; font-display: swap; }
 :root { color-scheme: light dark; --c: #0f6b7c; --f: #bfe3ea; --n: #12505e; --paper: light-dark(#fff, #1b2429); --ink: light-dark(#1d2226, #f1efe9); --grey: light-dark(#5a6268, #aeb8bd); --rule: light-dark(#e3e5e6, #343f45); --gold: light-dark(#f0a800, #ffc93c); }
 /* worked out again wherever a store sets its own three colours */
-:root, .shop, .to button, #shop-box, #ride { --ground: light-dark(var(--f), var(--n)); --go: light-dark(var(--c), var(--f)); --go-ink: light-dark(#fff, var(--n)); }
+:root, .shop, .to button, #shop-box, #usual, #ride { --ground: light-dark(var(--f), var(--n)); --go: light-dark(var(--c), var(--f)); --go-ink: light-dark(#fff, var(--n)); }
 *, ::before, ::after { box-sizing: border-box; }
 /* Pinching resizes the list instead of zooming the page: --u is one unit of its size, --v a gentler one for the buttons at the end of a row. */
 :root { --u: .0625rem; --v: .0625rem; }
@@ -144,6 +144,7 @@ li { display: flex; border-top: 2px dotted var(--rule); }
 .shop-n { margin-left: .4em; font-size: .8em; font-weight: 400; } .shop-n:empty { display: none; } .shop-head .bell { margin: 0 -10px 0 -4px; }
 .heads { display: flex; align-items: center; min-width: 48px; min-height: 48px; padding: 0 9px 0 5px; margin-left: -4px; } .heads .face, .nobody { flex: none; width: 34px; height: 34px; } .heads .face { background: light-dark(#fff, var(--f)); box-shadow: 0 0 0 2px var(--go); } .heads .face + .face { margin-left: -11px; }
 .nobody { display: block; border: 2px dashed var(--go); border-radius: 50%; } .nobody svg { display: block; width: 100%; height: 100%; color: var(--go); }
+.kit { flex: none; width: 44px; height: 44px; margin: -6px -4px -6px 2px; display: grid; place-items: center; } .kit svg { width: 31px; height: 31px; } .shop-head .kit { margin: 0 -2px 0 2px; }
 .shop-head .trolley { margin-left: auto; } .shop-head.slid { position: relative; z-index: 1; background: var(--ground); } .shop-head.slid.back { transition: transform .18s ease-out; }
 .shop-head .trolley { zoom: .66; }
 .mine, .whose { align-items: center; justify-content: center; gap: 9px; } .mine { display: flex; flex-wrap: wrap; gap: 0 22px; margin-top: 4px; color: inherit; } .whose { display: flex; } .mine .face { width: 30px; height: 30px; background: light-dark(#fff, var(--f)); }
@@ -188,9 +189,9 @@ li { display: flex; border-top: 2px dotted var(--rule); }
 .second { display: block; width: 100%; min-height: 48px; margin-top: 10px; border: 2px solid var(--go); border-radius: 14px; color: var(--go); font-weight: 600; text-align: center; }
 .bit { position: fixed; z-index: 5; pointer-events: none; } .bit.word { font-style: normal; font-size: 2.25rem; font-weight: 700; white-space: nowrap; -webkit-text-stroke: 7px var(--paper); paint-order: stroke fill; }
 /* everything you press gives a little */
-.solid, .star, .bell, .heads, .more, #shop-plus, .to button { transition: scale .25s cubic-bezier(.3, 2.2, .5, 1); } .solid:active, .to button:active { scale: .92; } .star:active, .bell:active, .heads:active, .more:active { scale: .8; }
+.solid, .star, .bell, .kit, .heads, .more, #shop-plus, .to button { transition: scale .25s cubic-bezier(.3, 2.2, .5, 1); } .solid:active, .to button:active { scale: .92; } .star:active, .bell:active, .kit:active, .heads:active, .more:active { scale: .8; }
 .tap .pic, .tap .box { transition: scale .25s cubic-bezier(.3, 2.2, .5, 1); } .tap:active .pic, .tap:active .box { scale: .84; }
-@media (prefers-reduced-motion: reduce) { .solid, .star, .bell, .heads, .more, #shop-plus, .to button, .tap .pic, .tap .box { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .solid, .star, .bell, .kit, .heads, .more, #shop-plus, .to button, .tap .pic, .tap .box { transition: none; } }
 .fly { position: fixed; z-index: 5; font-size: 2.25rem; line-height: 1; pointer-events: none; }
 #undo, #tell { position: fixed; z-index: 3; left: 14px; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); max-width: 36rem; margin: 0 auto; padding: 4px 18px; border-radius: 18px; background: var(--ink); color: var(--paper); box-shadow: 0 6px 24px rgb(0 0 0 / .3); }
 #undo div, #tell div { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
@@ -208,6 +209,16 @@ dialog .solid { width: 100%; margin-top: 4px; }
 #ask ul { max-height: 38dvh; overflow-y: auto; margin: 14px 0 18px; } #ask li { justify-content: center; align-items: center; gap: 10px; padding: 12px 4px; font-size: 1.3125rem; font-weight: 600; overflow-wrap: anywhere; } #ask li:first-child { border-top: 0; }
 #ask li > svg { flex: none; width: 27px; height: 27px; color: var(--gold); } #ask li > svg path { fill: currentColor; } #ask p { margin: 10px 0 18px; }
 #ask .link { width: 100%; margin-top: 8px; text-align: center; }
+/* the usual at a store: chips to tap, with the buttons always in view */
+#usual[open] { display: flex; flex-direction: column; max-height: 84dvh; margin-top: 7dvh; padding: 20px 18px 12px; box-sizing: border-box; } #usual > * { flex: none; }
+#usual p { margin: 6px 0 0; } #usual input { margin-top: 12px; height: 48px; }
+#usual-list { flex: 0 1 auto !important; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 14px -18px 0; padding: 0 18px 14px; border-bottom: 2px solid var(--rule); }
+#usual-list h3 { margin: 18px 0 8px; font-size: 1.0625rem; font-weight: 600; color: var(--grey); } #usual-list h3:first-child { margin-top: 0; }
+.chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.25rem, 1fr)); gap: 8px; }
+.chip { position: relative; display: flex; align-items: center; gap: 7px; min-width: 0; min-height: 52px; padding: 4px 15px 4px 9px; border: 2px solid var(--rule); border-radius: 15px; font-size: 1.0625rem; line-height: 1.15; text-align: left; color: var(--ink); }
+.chip > span:last-of-type { min-width: 0; overflow-wrap: anywhere; } .chip .pic { flex: none; font-size: 1.25rem; } .chip small { display: block; font-size: .8125rem; color: var(--grey); } .chip[aria-pressed=true] { background: var(--go); border-color: var(--go); color: var(--go-ink); }
+.chip > .ok { position: absolute; top: 4px; right: 5px; width: 13px; height: 13px; } .chip[aria-pressed=false] > .ok { display: none; } .chip:disabled { border-style: dashed; color: var(--grey); }
+#usual .solid { margin-top: 12px; } #usual .solid:disabled { opacity: .45; } #usual .link { min-height: 46px; }
 /* done shopping: the ride home, over the whole screen */
 #ride { width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border-radius: 0; overflow: hidden; background: light-dark(var(--f), var(--n)); }
 #ride:focus { outline: none; } #ride canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
@@ -228,7 +239,7 @@ dialog .solid { width: 100%; margin-top: 4px; }
   <div class="top">
     <div class="bar">
       <div>
-        <div class="title"><button type="button" class="heads" id="heads" hidden></button><h1><span id="title">Grocery list</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M3 5.5l5 5 5-5"/></svg><select id="store" aria-label="Which store"></select></h1><button class="bell" id="bell" aria-label="Ring the bell"></button></div>
+        <div class="title"><button type="button" class="heads" id="heads" hidden></button><h1><span id="title">Grocery list</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M3 5.5l5 5 5-5"/></svg><select id="store" aria-label="Which store"></select></h1><button class="kit" id="kit"></button><button class="bell" id="bell" aria-label="Ring the bell"></button></div>
         <p class="sub"><span id="count"></span><a class="link" id="text">Text the link</a></p>
       </div>
       <button id="trolley" class="trolley" aria-label="Go to the cart"><span aria-hidden="true"><span id="pile" class="pile"></span><svg viewBox="0 0 78 72" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15h9l10 36h38"/><path d="M14 25h56l-7 19H20z" fill="currentColor" fill-opacity=".22"/><path d="M31 26l3 17M44 26v17M57 26l-3 17" stroke-width="2.5"/><circle cx="28" cy="61" r="5" fill="currentColor" stroke="none"/><circle cx="55" cy="61" r="5" fill="currentColor" stroke="none"/></svg></span><b id="trolley-n" hidden></b></button>
@@ -254,7 +265,8 @@ dialog .solid { width: 100%; margin-top: 4px; }
 <div id="letters" aria-hidden="true"></div>
 <div id="undo" hidden><div><span id="undo-text" role="status"></span><button class="link" id="undo-go">Undo</button></div></div>
 <div id="tell" hidden><div><span id="tell-text" role="status"></span><button class="link" id="tell-no">Not now</button><button class="solid" id="tell-go"></button></div></div>
-<dialog id="bell-box" aria-labelledby="bell-t"><div id="bell-pic"></div><h2 id="bell-t">Should this phone ring too?</h2><p id="bell-p"></p><button class="solid" id="bell-yes">Yes, alert me</button><button class="link" id="bell-no">No thanks</button></dialog>
+<dialog id="bell-box" aria-labelledby="bell-t"><div id="bell-pic"></div><h2 id="bell-t"></h2><p id="bell-p"></p><button class="solid" id="bell-yes"></button><button class="link" id="bell-no"></button></dialog>
+<dialog id="usual" aria-labelledby="usual-t"><h2 id="usual-t"></h2><p class="grey" id="usual-p"></p><input id="usual-find" aria-label="Find or add an item" placeholder="Find, or type a new one" autocapitalize="sentences" autocomplete="off" enterkeyhint="done" maxlength="80"><div id="usual-list"></div><button class="solid" id="usual-go"></button><div class="foot"><button class="link" id="usual-edit">Change the usual</button><button class="link" id="usual-close"></button></div></dialog>
 <dialog id="num" aria-labelledby="num-t">
   <form method="dialog" id="num-form"><div id="num-face"></div><h2 id="num-t">What’s their number?</h2><p class="grey" style="margin:8px 0 14px">Asked just once, and kept only on this phone.</p>
     <label>Mobile number<input id="num-in" type="tel" inputmode="tel" autocomplete="off" maxlength="24"></label><button class="solid" id="num-ok">Save and text</button><button type="button" class="link" id="num-skip" style="width:100%;margin-top:8px;text-align:center">Pick in Messages each time</button></form>
@@ -281,27 +293,27 @@ dialog .solid { width: 100%; margin-top: 4px; }
   </form>
 </dialog>
 <script type="module">
-import { ANY, goingTo, seenBy, apply, inOrder, news, norm, open, shopOf, short, tidy } from '/assets/groceries/ops.js?v=276e2f60';
-import { drawing } from '/assets/groceries/art.js?v=38aa7fe8';
+import { ANY, goingTo, seenBy, apply, inOrder, news, norm, rang, open, shopOf, short, tidy } from '/assets/groceries/ops.js?v=992a023d';
+import { drawing } from '/assets/groceries/art.js?v=13edaaf2';
 import { capitals, suggestion, teach } from '/assets/groceries/spell.js?v=9d9cf61c';
 import { back, burst, climb, drive, fanfare, honk, land, look, plop, rest, settle, setup, squish, swoosh, thud, tick, touch, twinkle, whirl } from '/assets/groceries/fun.js?v=0d228f81';
-import { drawn, picture, words } from '/assets/groceries/emoji.js?v=cf291518';
+import { drawn, picture, words } from '/assets/groceries/emoji.js?v=b201a011';
 const $ = id => document.getElementById(id), API = '/api/groceries?k=' + encodeURIComponent(KEY), STORE = 'groceries-' + KEY;
 const STORES = { // strong, pale and night colours (night: rich enough to stand out from the near-black page and the dark paper); our own picks, not the stores' branding. A fourth one is the awning's other stripe, else white
   'Lee’s': ['#0f6b7c', '#bfe3ea', '#12505e'], 'Market Basket': ['#c02f2b', '#fbcfc7', '#7c2522'], 'Trader Joe’s': ['#b04a08', '#ffd8ab', '#7d3c10'],
   'Whole Foods': ['#2f6d2b', '#cfe6b8', '#2b5a26'], 'Stop & Shop': ['#6a3f98', '#dfd0f3', '#4d2f78'], 'BJ’s': ['#cc2a1c', '#fff0b4', '#8f2415', '#ffd457'], 'Any store': ['#8f5300', '#ffe28c', '#6b4700'],
 };
 STORES[''] = STORES[ANY];
-let server = [], store = '', orders = {}, bell = null, more = [], going = {}, called = {}, rev = -1, queue = [], items = new Map(), pastOpen = false, fresh = new Set(), editing = null, undoOps = null, undoTimer, bad = '', drag = null;
+let server = [], store = '', orders = {}, bell = null, more = [], going = {}, called = {}, usual = {}, rev = -1, queue = [], items = new Map(), pastOpen = false, fresh = new Set(), editing = null, undoOps = null, undoTimer, bad = '', drag = null;
 let doubt = null; // { from, to, box }: a spelling to ask about, shown under the Add box
 const glow = new Map(); // just added, lit up for a moment so you see where it went
 
 const load = () => {
-  try { const s = JSON.parse(localStorage.getItem(STORE)); if (s) { ({ server, store, orders = {}, bell = null, more = [], going = {}, called = {}, rev, queue } = s); if (!s.called) rev = -1; } } // saved before it had our names: ask for everything once
+  try { const s = JSON.parse(localStorage.getItem(STORE)); if (s) { ({ server, store, orders = {}, bell = null, more = [], going = {}, called = {}, usual = {}, rev, queue } = s); if (!s.called || !s.usual) rev = -1; } } // saved before it had our names or the usual items: ask for everything once
   catch { /* start fresh */ }
 };
-const save = () => { try { localStorage.setItem(STORE, JSON.stringify({ server, store, orders, bell, more, going, called, rev, queue })); } catch { /* storage off */ } };
-const work = () => { items = new Map(server.map(i => [i.norm, i])); items.store = store; items.orders = orders; items.more = more; items.going = going; queue.forEach(op => apply(items, op)); };
+const save = () => { try { localStorage.setItem(STORE, JSON.stringify({ server, store, orders, bell, more, going, called, usual, rev, queue })); } catch { /* storage off */ } };
+const work = () => { items = new Map(server.map(i => [i.norm, i])); items.store = store; items.orders = orders; items.more = more; items.going = going; items.usual = usual; queue.forEach(op => apply(items, op)); };
 
 /* ---- drawing ---- */
 const recall = k => { try { return localStorage.getItem(k) || ''; } catch { return ''; } }, remember = (k, v) => { try { localStorage.setItem(k, v); } catch { /* storage off */ } };
@@ -340,13 +352,14 @@ const shopTag = s => s === open(items)[0] ? '' : s; // how an item's store is wr
 // Each store's section. One is always there; more are made as stores are added. Which ones are folded is this phone's own business.
 let folded = new Set(); try { folded = new Set(JSON.parse(recall('groceries-folded') || '[]')); } catch { /* none */ }
 const BELL = (cord = '') => `<svg viewBox="0 0 48 48" aria-hidden="true">${cord}<g class="clap"><circle cx="24" cy="40.5" r="4.2" fill="#a86a12"/></g><g class="swing"><path d="M24 3.5a3.7 3.7 0 0 1 3.7 3.7c0 .5-.1 1-.3 1.5 6 1.6 9.6 6.8 9.6 13.3 0 7 1.5 10 4.3 12.6 1.2 1.1.5 3.4-1.3 3.4H8c-1.8 0-2.5-2.3-1.3-3.4C9.5 32 11 29 11 22c0-6.5 3.6-11.7 9.6-13.3-.2-.5-.3-1-.3-1.5A3.7 3.7 0 0 1 24 3.5z" fill="#f7b92b"/><path d="M27.4 8.7C33.4 10.3 37 15.5 37 22c0 7 1.5 10 4.3 12.6 1.2 1.1.5 3.4-1.3 3.4h-9c2-4 2.5-9 2.3-15-.2-6.5-2.3-11.5-5.9-14.3z" fill="#dd9414"/><path d="M16.5 15.5c-1.7 2.3-2 5-2 8.5" fill="none" stroke="#ffe7a3" stroke-width="2.6" stroke-linecap="round"/><rect x="6" y="34" width="36" height="4" rx="2" fill="#c47f10"/></g></svg>`;
+const KIT = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M27.500 21L33.500 5.500a4 4 0 0 1 7.400 2.900L36 22z" fill="#e0a24a"/><path d="M34 10.500l4.500 1.700M32.200 15l4.500 1.700" stroke="#b87826" stroke-width="1.800" stroke-linecap="round"/><path d="M12 21C7 17 7 11.500 11 9c.5-4 5.500-5.500 8-2.500 4-1 7 2 6 5.500 2.500 2.500 2 6.500-.5 9z" fill="#5fae4b"/><path d="M17.500 21c.6-4 .3-7-.8-10M17.500 16l4-3.500M17 17.500l-4.500-3" fill="none" stroke="#3d8433" stroke-width="1.800" stroke-linecap="round"/><path d="M7 18l3.400 2.600L13.800 18l3.400 2.600 3.400-2.600 3.400 2.600 3.400-2.600 3.400 2.600 3.400-2.600 3.400 2.600L41 18l-1.500 25a2.500 2.500 0 0 1-2.500 2.300H11A2.500 2.500 0 0 1 8.500 43z" fill="#d9a878"/><path d="M34.200 18l3.400 2.600L41 18l-1.500 25a2.500 2.500 0 0 1-2.500 2.300h-4.500z" fill="#b98352"/><path d="M22 39.500c-5-3.600-7.200-6-7.200-8.700 0-2.300 1.700-3.800 3.700-3.800 1.500 0 2.800.8 3.500 2.200.7-1.400 2-2.200 3.500-2.200 2 0 3.700 1.500 3.700 3.800 0 2.700-2.200 5.100-7.200 8.700z" fill="#d8402f"/></svg>';
 const NOBODY = '<span class="nobody"><svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="15" cy="11.5" r="4"/><path d="M7.500 22.500c1-4.500 4-6 7.500-6s6.500 1.500 7.500 6"/></svg></span>'; // tap to say who's going
 const keepFolds = () => remember('groceries-folded', JSON.stringify([...folded]));
 const boxes = []; let cur = null;
 const blocks = [], shut = b => isMany() && folded.has(b.store);
 function addBlock() {
   const root = el('div', 'shop'), name = x => blocks.length ? `class="${x}"` : `class="${x}" id="${x}"`; // the first one's parts keep their ids
-  root.innerHTML = `<div class="shop-top"><div class="shop-head"><button class="heads"></button><h2><button class="shop-fold"><span class="shop-name"></span><small class="shop-n"></small></button></h2><button class="bell">${BELL()}</button></div></div>
+  root.innerHTML = `<div class="shop-top"><div class="shop-head"><button class="heads"></button><h2><button class="shop-fold"><span class="shop-name"></span><small class="shop-n"></small></button></h2><button class="kit">${KIT}</button><button class="bell">${BELL()}</button></div></div>
     <section class="paper"><ul ${name('need')} aria-label="To get"></ul><p ${name('none').replace('class="', 'class="empty ')} hidden></p></section>
     <section ${name('out-box').replace('class="', 'class="paper ')} hidden><div class="head"><h2 class="out-t"></h2><button ${name('out-text').replace('class="', 'class="link ')}>Text again</button></div><ul ${name('out')}></ul></section>
     <section ${name('cart-box').replace('class="', 'class="paper ')} hidden><div class="head"><h2 class="cart-t"></h2><button ${name('finish').replace('class="', 'class="solid ')}>Done shopping</button></div><ul ${name('cart')}></ul></section>`;
@@ -355,7 +368,7 @@ function addBlock() {
   const b = { root, store: '', q: c => root.querySelector('.' + c) }; blocks.push(b); $('shops').append(root); addBox(box, b);
   cart.onclick = () => { folded.delete(b.store); keepFolds(); draw(); toCart(b); };
   b.q('shop-head').onclick = e => { if (e.target.closest('button:not(.shop-fold)')) return; folded.has(b.store) ? folded.delete(b.store) : folded.add(b.store); keepFolds(); draw(); };
-  b.q('bell').onclick = () => tapBell(b.q('bell'), b.store); b.q('heads').onclick = () => openShop(b.store);
+  b.q('kit').onclick = () => openKit(b.store); b.q('bell').onclick = () => tapBell(b.q('bell'), b.store); b.q('heads').onclick = () => openShop(b.store);
   b.q('finish').onclick = () => finish(b.store); b.q('out-text').onclick = () => send();
   return b;
 }
@@ -453,11 +466,11 @@ function fit(h, name, row, others, brief) {
   const text = h.querySelector('.shop-name, #title'); text.textContent = name; h.style.fontSize = '';
   const keeps = h.querySelector('svg') ? 25 : 0; // with one store there's an arrow, which keeps its size
   const room = row.clientWidth - others, wide = () => h.offsetWidth;
-  if (room > 40 && wide() > room) text.textContent = name.replace(/ list$/, '');
+  if (room > 40 && wide() > room) text.textContent = name === 'Grocery list' ? 'Groceries' : name.replace(/ list$/, '');
   if (brief && room > 40 && wide() > room * 1.25) text.textContent = brief; // MB rather than tiny letters
   if (room > 40 && wide() > room) h.style.fontSize = parseFloat(getComputedStyle(h).fontSize) * (room - keeps) / (wide() - keeps) + 'px';
 }
-const besides = () => 34 + $('heads').offsetWidth; // the bell, less the slack around it, and the heads
+const besides = () => 73 + $('heads').offsetWidth; // the bag and the bell, less the slack around them, and the heads
 function fitTitle() {
   const stores = view(), named = s => s && s !== ANY ? s + ' list' : 'Grocery list';
   if (stores.length < 2) return fit(document.querySelector('h1'), named(stores[0]), document.querySelector('.title'), besides(), short(stores[0]));
@@ -499,7 +512,7 @@ function draw() {
   const stores = view(), many = stores.length > 1, left = stores.map(s => inOrder(items, s)), total = left[0].length;
   const past = [...items.values()].filter(i => i.state === 'past').map(i => [abc(i.name), i]).sort((a, b) => a[0].localeCompare(b[0])).map(([, i]) => i);
   document.body.classList.toggle('many', many);
-  $('heads').hidden = many || !KEY; $('bell').setAttribute('aria-label', `Ring the bell for ${them()}`);
+  $('heads').hidden = many || !KEY; $('kit').hidden = many || !KEY; $('kit').setAttribute('aria-label', kitName(stores[0])); $('bell').setAttribute('aria-label', `Ring the bell for ${them()}`);
   if (FACES[me]) { $('me-t').hidden = !!called[me]; $('me-name').textContent = called[me] ? called[me] + '’s phone' : ''; $('me-name').hidden = !called[me]; $('me-face').replaceChildren(face(me)); }
   $('count').textContent = total && !many ? `${total} to get` : ''; $('count').hidden = many;
   $('store').value = label(stores[0]);
@@ -528,7 +541,7 @@ function draw() {
     const t = typed.find(t => t.s === x.b.store); x.what.value = t?.v || ''; if (t?.last) cur = x; if (t?.focus && document.activeElement !== x.what) x.what.focus(); // only if it moved: asking again brings back a keyboard that was put away
   }
   if (whose === blocks.map(b => b.store).join('|')) settle(seen, lists()); // not when the stores change places
-  if (sheet !== null) fillShop();
+  if (sheet !== null) fillShop(); if (kit && !kit.picking) fillKit();
   tell(); fitTitle(); if (many) stick();
   let letter = ''; // A to Z, each letter with its own small heading
   $('past').replaceChildren(...(pastOpen ? past : []).flatMap(i => {
@@ -587,7 +600,7 @@ function act(ops, undo, text) {
 }
 
 /* ---- the bell: rings the other phone. If the list is open there, a shop bell drops from the awning; if not, the phone shows an alert ---- */
-$('bell').innerHTML = BELL();
+$('bell').innerHTML = BELL(); $('kit').innerHTML = KIT;
 // The sound is made here, no file: two strikes of a small brass bell.
 let sound = null;
 const wake = () => { try { sound ||= new (window.AudioContext || window.webkitAudioContext)(); if (sound.state !== 'running') sound.resume(); } catch { /* no sound */ } };
@@ -613,7 +626,7 @@ function toast(text) { // a line at the bottom, in the same bar as Undo
   undoTimer = setTimeout(() => { $('undo').hidden = true; tell(); }, 5000);
 }
 const flush = async () => { for (let n = 0; n < 12 && queue.length; n++) { await sync(); if (queue.length) await new Promise(ok => setTimeout(ok, 400)); } };
-async function ring({ bell, shop } = rung) { // each store's bell tells about that store
+async function ring({ bell, shop } = rung, first = '') { // each store's bell tells about that store
   if (ringing === bell) return;
   ringing = bell; wake(); chime(); navigator.vibrate?.([40, 50, 40]);
   bell.classList.remove('ding'); void bell.offsetWidth; bell.classList.add('ding');
@@ -624,7 +637,7 @@ async function ring({ bell, shop } = rung) { // each store's bell tells about th
     if (!r.ok) throw new Error(r.status);
     text = (await r.json()).sent ? `Ding ding! Rang ${them()}${shop ? ' about ' + shop : ''}.` : `Rang. ${called[other()] || 'The other phone'} will see it when the list is open there. Alerts aren’t on over there yet.`;
   } catch { /* said below */ }
-  toast(text); setTimeout(() => { if (ringing === bell) ringing = null; }, 4000);
+  toast(first + text); setTimeout(() => { if (ringing === bell) ringing = null; }, 4000);
 }
 // Alerts with the list closed. An iPhone allows them only for a page opened from its Home Screen.
 const CAN = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window, APPLE = /iPhone|iPad/.test(navigator.userAgent);
@@ -641,23 +654,109 @@ async function enlist() {
   if (!r.ok) throw new Error(r.status);
   remember('groceries-alerts', mark);
 }
-let rung = null; // the bell tapped last, for when the alerts question comes first
+// A tap on a bell asks first, as a ring can't be taken back (Mat rang one by accident). It says what the other phone will hear.
+let rung = null, asking = false, shown = 0; // the bell tapped last; whether the box now asks about alerts; when it opened
 $('bell').onclick = () => tapBell($('bell'));
-function tapBell(bell, shop) {
-  rung = { bell, shop };
+function tapBell(from, shop) {
+  if (ringing === from) return;
+  rung = { bell: from, shop }; asking = false; shown = Date.now();
+  const names = news(items, rang(items, bell, me, shop || '', shown)).map(i => i.name), what = shop ? ` at ${label(shop)}` : '';
+  $('bell-pic').innerHTML = BELL(); $('bell-t').textContent = `Ring ${them()}?`;
+  $('bell-p').textContent = names.length ? `It’ll say what’s new${what}: ${and(names.length > 4 ? [...names.slice(0, 3), `${names.length - 3} more`] : names)}.` : `Nothing new${what} since your last ring. It’ll just say to take a look at the list.`;
+  $('bell-yes').textContent = 'Ring the bell'; $('bell-no').textContent = 'Not now'; $('bell-no').hidden = false; $('bell-box').showModal();
+}
+function askAlerts() { // the first ring from a phone also asks if it wants alerts itself; whatever the answer, the bell then rings
   const asked = recall('groceries-bell-asked');
-  if (asked === 'no' || (CAN ? Notification.permission !== 'default' : !APPLE || asked)) return ring();
-  $('bell-pic').innerHTML = BELL();
+  if (asked === 'no' || (CAN ? Notification.permission !== 'default' : !APPLE || asked)) return false;
+  asking = true; $('bell-t').textContent = 'Should this phone ring too?';
   $('bell-p').textContent = CAN ? 'When the bell is rung for you, you’ll get an alert, even with the list closed.' : 'An iPhone can do that once the list is on your Home Screen: tap Share, then Add to Home Screen. Open it from there and tap the bell again.';
-  $('bell-yes').textContent = CAN ? 'Yes, alert me' : 'Got it'; $('bell-no').hidden = !CAN; $('bell-box').showModal();
+  $('bell-yes').textContent = CAN ? 'Yes, alert me' : 'Got it'; $('bell-no').textContent = 'No thanks'; $('bell-no').hidden = !CAN; return true;
 }
 $('bell-yes').onclick = async () => {
+  if (Date.now() - shown < 350) return; // the second half of a double tap on the bell
+  if (!asking) { if (!askAlerts()) { $('bell-box').close(); ring(); } return; }
   if (!CAN) { remember('groceries-bell-asked', 'told'); $('bell-box').close(); return ring(); }
   const allowed = await Notification.requestPermission().catch(() => 'denied'); $('bell-box').close();
-  if (allowed !== 'granted') return toast('Alerts are off for this page. You can allow them in the browser’s settings.');
-  try { await enlist(); toast(`Alerts are on. Tap the bell again to ring ${them()}.`); } catch { toast('That didn’t work just now. It’ll try again next time the list opens.'); }
+  if (allowed !== 'granted') return ring(rung, 'Alerts are off for this page; the browser’s settings can allow them. ');
+  let on = 'Alerts are on. '; try { await enlist(); } catch { on = ''; } // not now: it tries again when the list next opens
+  ring(rung, on);
 };
-$('bell-no').onclick = () => { remember('groceries-bell-asked', 'no'); $('bell-box').close(); ring(); };
+$('bell-no').onclick = () => { $('bell-box').close(); if (asking) { remember('groceries-bell-asked', 'no'); ring(); } };
+$('bell-box').onclick = e => { if (e.target === $('bell-box') && !asking && Date.now() - shown > 350) $('bell-box').close(); };
+
+/* ---- the usual: what you always get at a store, on its list in two taps. Picked by hand, shared by both phones ---- */
+let kit = null; // the store it's open for, and in `on` what's picked: { store, picking, on: Map of norm -> name, groups }
+const usualAt = s => items.usual?.[label(s)] || [], kitName = s => s && s !== ANY ? `The usual at ${s}` : 'The usual';
+const sorted = names => [...names].sort((a, b) => abc(a).localeCompare(abc(b)));
+function openKit(s) { paint($('usual'), s); usualAt(s).length ? startAdding(s) : startPicking(s); $('usual').showModal(); $('usual-t').focus?.(); }
+const listed = n => { const i = items.get(norm(n)); return i && i.state !== 'past' ? i : null; }; // already on somebody's list
+function startAdding(s) { kit = { store: s, on: new Map(usualAt(s).map(n => [norm(n), n])) }; fillKit(); $('usual-list').scrollTop = 0; }
+function startPicking(s) {
+  const on = new Map(usualAt(s).map(n => [norm(n), n])), all = [...items.values()].filter(i => !on.has(i.norm));
+  const lately = i => i.state === 'past' ? i.shop === s : shopOf(items, i) === s, names = f => sorted(all.filter(f).map(i => i.name));
+  kit = { store: s, picking: true, on, groups: [['The usual', sorted(on.values())], [s && s !== ANY ? `Lately at ${s}` : 'Lately', names(lately)], ['Everything else', names(i => !lately(i))]] };
+  $('usual-find').value = ''; fillKit(); $('usual-list').scrollTop = 0;
+}
+function chip(name, on, tap, busy = '') {
+  const b = el('button', 'chip'), shown = picture(name) && el('span', 'pic'), words = el('span', '', name); b.type = 'button';
+  if (shown) { shown.append(sticker(name)); b.append(shown); }
+  if (busy) { words.append(el('small', '', busy)); b.disabled = true; } else { b.setAttribute('aria-pressed', on); b.onclick = tap; }
+  b.append(words); if (!busy) { b.insertAdjacentHTML('beforeend', CHECK); b.lastChild.classList.add('ok'); }
+  return b;
+}
+const pickChip = n => chip(n, kit.on.has(norm(n)), e => { const b = e.currentTarget, k = norm(n); kit.on.has(k) ? kit.on.delete(k) : kit.on.set(k, n); b.setAttribute('aria-pressed', kit.on.has(k)); plop(); countKit(); });
+function fillKit() {
+  if (!kit) return;
+  const { store: s, picking, on } = kit; $('usual').classList.toggle('picking', !!picking);
+  if (!picking && !usualAt(s).length) return $('usual').close(); // the other phone took them all out
+  $('usual-t').textContent = picking ? (s && s !== ANY ? `What do you always get at ${s}?` : 'What do you always get?') : kitName(s);
+  $('usual-find').hidden = !picking; $('usual-edit').hidden = !!picking; $('usual-close').textContent = picking ? 'Cancel' : 'Close';
+  if (!picking) {
+    const box = el('div', 'chips'), where = i => i.state === 'cart' ? 'In the cart' : i.state === 'out' ? 'Sold out' : shopOf(items, i) === s ? 'On the list' : `On ${label(shopOf(items, i))}’s list`.replace('’s’s', '’s').replace(`${ANY}’s`, 'another');
+    const names = sorted(usualAt(s)), off = kit.off ||= new Set();
+    names.sort((a, b) => !!listed(a) - !!listed(b)).forEach(n => { const k = norm(n), i = listed(n); box.append(chip(items.get(k)?.name || n, !off.has(k), e => { off.has(k) ? off.delete(k) : off.add(k); e.currentTarget.setAttribute('aria-pressed', !off.has(k)); plop(); countKit(); }, i && where(i))); });
+    $('usual-list').replaceChildren(box); return countKit();
+  }
+  const typed = capitals(tidy($('usual-find').value)), k = norm(typed), known = kit.groups.some(([, names]) => names.some(n => norm(n) === k)), out = [];
+  if (k && !known) { // something new
+    const box = el('div', 'chips'), b = chip(typed, false, addTyped); b.lastChild.remove(); b.removeAttribute('aria-pressed'); b.lastChild.prepend('Add '); box.append(b); out.push(box);
+  }
+  for (const [title, names] of kit.groups) {
+    const some = k ? names.filter(n => norm(n).includes(k)) : names; if (!some.length) continue;
+    const box = el('div', 'chips'); box.append(...some.map(pickChip)); out.push(el('h3', '', title), box);
+  }
+  $('usual-list').replaceChildren(...out); countKit();
+}
+function addTyped() {
+  const n = capitals(tidy($('usual-find').value)), k = norm(n); if (!k) return;
+  const old = kit.groups.flatMap(g => g[1]).find(x => norm(x) === k); kit.on.set(k, old || n); if (!old) kit.groups[0][1].unshift(n);
+  $('usual-find').value = ''; plop(); fillKit(); $('usual-list').scrollTop = 0;
+}
+const waiting = () => usualAt(kit.store).filter(n => !listed(n) && !kit.off.has(norm(n)));
+function countKit() {
+  const s = kit.store, n = kit.picking ? kit.on.size : waiting().length, all = !kit.picking && usualAt(s).every(listed);
+  $('usual-p').textContent = kit.picking ? 'Tap them once here. After that, the bag by the store’s name puts them all on the list.' : all ? 'It’s all on the list already.' : 'Tap anything you don’t need this time.';
+  $('usual-go').textContent = kit.picking ? (n ? `Save ${n} item${n > 1 ? 's' : ''}` : 'Save') : all ? 'Done' : n ? `Add ${n} item${n > 1 ? 's' : ''}` : 'Add';
+  $('usual-go').disabled = kit.picking ? !n && !usualAt(s).length : !all && !n;
+}
+$('kit').onclick = () => openKit(open(items)[0]);
+$('usual-find').oninput = () => fillKit();
+$('usual-find').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); e.target.value.trim() ? addTyped() : e.target.blur(); } };
+$('usual-edit').onclick = () => startPicking(kit.store);
+$('usual-close').onclick = () => $('usual').close();
+$('usual').onclick = e => { if (e.target === $('usual') && !kit?.picking) $('usual').close(); };
+$('usual').onclose = () => { kit = null; };
+$('usual-go').onclick = () => {
+  const s = kit.store;
+  if (kit.picking) { act([{ op: 'usual', name: label(s), names: sorted(kit.on.values()) }]); return usualAt(s).length ? startAdding(s) : $('usual').close(); }
+  const names = waiting(); $('usual').close(); if (!names.length) return;
+  if (!open(items).includes(s)) return toast(`${label(s)} was just taken off the list.`);
+  if (folded.delete(s)) keepFolds();
+  names.forEach(n => { fresh.add(norm(n)); glow.set(norm(n), Date.now()); });
+  const were = names.map(n => ({ op: items.has(norm(n)) ? 'shelve' : 'off', name: n }));
+  act(names.map(name => ({ op: 'need', name, shop: shopTag(s) })), were, `Added ${names.length === 1 ? names[0] : names.length + ' items'}${s && s !== ANY ? ` to ${label(s)}` : ''}`);
+  plop(); show(inOrder(items, s).find(i => names.some(n => norm(n) === i.norm))?.norm);
+};
 // The other phone rang.
 function heard(bell) {
   if (!bell || !me || drag || pinch || document.querySelector('dialog[open]') || bell.who === me || bell.at <= +recall('groceries-heard') || document.hidden) return;
@@ -1094,7 +1193,7 @@ async function sync() {
       const d = await r.json(); ok = true;
       const was = bad; bad = '';
       if (d.items || was) {
-        if (d.items) { server = d.items; store = d.store; orders = d.orders || {}; bell = d.bell || null; more = d.more || []; going = d.going || {}; called = d.names || {}; rev = d.rev; queue = queue.slice(sent.length); work(); save(); }
+        if (d.items) { server = d.items; store = d.store; orders = d.orders || {}; bell = d.bell || null; more = d.more || []; going = d.going || {}; called = d.names || {}; usual = d.usual || usual; rev = d.rev; queue = queue.slice(sent.length); work(); save(); }
         if (!pinch && !document.querySelector('[data-going]')) draw();
       }
     }
@@ -1105,7 +1204,7 @@ async function sync() {
 }
 // An app left open for days would never get an update. So when it's looked at again, it asks for the page, and if there's a newer one
 // it opens that: only when nothing is being typed, held or waiting to be sent, and once for each version.
-const BUILD = '653dfab3'; // the page's own fingerprint, from scripts/bust_cache.py
+const BUILD = 'd60e7db5'; // the page's own fingerprint, from scripts/bust_cache.py
 let looked = Date.now();
 async function renew() {
   if (document.hidden || Date.now() - looked < 60000) return; looked = Date.now();

@@ -6,6 +6,7 @@
 //          going TEXT NOT NULL DEFAULT '{}', names TEXT NOT NULL DEFAULT '{}')
 //          names: JSON, what each face is called { face: name }. Only here, never in the repo.
 //          orders: JSON, each store's learned order of items. bell: JSON, the last ring, see news in ops.js, and the last ride home. more: JSON, other stores open beside `store`. going: JSON, who's going to which store { face: { store, also, at } }
+//   usuals (list TEXT PRIMARY KEY, items TEXT)  what they always get at each store, picked by hand: JSON { store: [name] }. Made here on first use
 //   alerts (endpoint TEXT PRIMARY KEY, list, who, made)  phones that want an alert when the bell rings
 //   sender (id = 1, pair)  the key pair that signs those alerts. Made here on first use; it never leaves the database.
 //   items (list TEXT, norm TEXT, name TEXT, note TEXT, state TEXT, times INTEGER, at INTEGER,
@@ -34,9 +35,11 @@ const parsed = s => { try { return JSON.parse(s) || null; } catch { return null;
 
 export async function onRequest({ request, env }) {
   const url = new URL(request.url), db = env.GROCERIES, key = url.searchParams.get('k') || '';
-  const answer = (results, list) => {
+  // The usual items. Before anyone has picked any there's no table yet; if they can't be read, the list still answers without them.
+  const usuals = async () => parsed((await db.prepare('SELECT items FROM usuals WHERE list = ?').bind(key).first())?.items) || {};
+  const answer = async (results, list) => {
     const items = gather(results, list), base = { rev: list.rev, store: list.store };
-    return reply(url.searchParams.get('view') === 'widget' ? { ...base, store: items.more.length || list.store === ANY ? '' : list.store, items: forWidget(items) } : { ...base, more: items.more, going: items.going, names: parsed(list.names) || {}, orders: items.orders, bell: parsed(list.bell), items: results });
+    return reply(url.searchParams.get('view') === 'widget' ? { ...base, store: items.more.length || list.store === ANY ? '' : list.store, items: forWidget(items) } : { ...base, more: items.more, going: items.going, names: parsed(list.names) || {}, orders: items.orders, bell: parsed(list.bell), usual: await usuals().catch(e => /no such table/.test(e) ? {} : undefined), items: results });
   };
   const list = key && await db.prepare('SELECT rev, store, orders, bell, more, going, names FROM lists WHERE key = ?').bind(key).first();
   if (!list) return reply({ error: 'no such list' }, 404);
@@ -80,6 +83,9 @@ export async function onRequest({ request, env }) {
 
   const { results } = await db.prepare(ITEMS).bind(key).all();
   const before = new Map(results.map(i => [i.norm, i])), items = gather(results, list), orders = items.orders, more = items.more, going = items.going;
+  const picked = ops.some(op => ['usual', 'forget', 'edit'].includes(op?.op)); // these can change the usual items
+  if (picked) { await db.prepare("CREATE TABLE IF NOT EXISTS usuals (list TEXT PRIMARY KEY, items TEXT NOT NULL DEFAULT '{}')").run(); items.usual = await usuals(); }
+  const usual = items.usual;
   for (const op of ops) if (op && typeof op === 'object') apply(items, op);
   if (items.size > 3000) return reply({ error: 'list is full' }, 400);
 
@@ -94,6 +100,7 @@ export async function onRequest({ request, env }) {
   const others = items.more === more ? null : JSON.stringify(items.more);
   const heads = items.going === going ? null : JSON.stringify(items.going);
   const rides = items.ride ? JSON.stringify({ at: 0, who: '', ...parsed(list.bell), ride: items.ride }) : null; // rings nothing: the bell's time stays
+  if (items.usual !== usual) work.push(db.prepare('INSERT OR REPLACE INTO usuals (list, items) VALUES (?, ?)').bind(key, JSON.stringify(items.usual)));
   if (work.length || store !== null || placed || others || heads || rides) work.push(db.prepare('UPDATE lists SET rev = rev + 1, store = COALESCE(?, store), orders = COALESCE(?, orders), more = COALESCE(?, more), going = COALESCE(?, going), bell = COALESCE(?, bell) WHERE key = ?').bind(store, placed, others, heads, rides, key));
   const out = await db.batch([...work, db.prepare('SELECT rev, store, orders, bell, more, going, names FROM lists WHERE key = ?').bind(key), db.prepare(ITEMS).bind(key)]);
   return answer(out.at(-1).results, out.at(-2).results[0]);
