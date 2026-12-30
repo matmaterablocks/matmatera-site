@@ -87,6 +87,7 @@
       this.size = 7; this.opacity = 1;
       this.kind = 0;   // 0 Round, 1 Tattoo Inker, 2 Angled Square, 3 Achilles, 4 Achilles Roller
       this.edge = 0;   // 0 Hard, 1 Soft
+      this.pressureSize = 1; // 0 None .. 1 Normal .. 2 Dramatic
       this.straightLineHold = true;
       this.scale = 1; this.rotated = false;
       this.last = null; this.lastR = 0; this.lastP = 1;
@@ -241,10 +242,23 @@
     // ---- input contact (pressure in 0..1) ----
     radiusFor(p) {
       p = clamp(p, 0, 1);
-      if (this.kind === 1) return Math.max(0.55, this.size * (0.10 + Math.pow(p, 1.25) * 0.90) * 0.5);
-      if (this.kind === 3) return Math.max(1.0, this.size * (0.42 + p * 0.58) * 0.5);
-      if (this.kind === 4) return Math.max(1.5, this.size * (0.88 + p * 0.12) * 0.5);
-      return this.size * (0.25 + p * 0.75) * 0.5;
+      const amt = clamp(this.pressureSize, 0, 2);
+      const minFloor = this.kind === 1 ? 0.55 : this.kind === 3 ? 1.0 : this.kind === 4 ? 1.5 : 0.4;
+      if (amt <= 0) return Math.max(minFloor, this.size * 0.5);
+      const baseMin = this.kind === 1 ? 0.10 : this.kind === 3 ? 0.42 : this.kind === 4 ? 0.88 : 0.25;
+      const baseExp = this.kind === 1 ? 1.25 : 1.0;
+      let factor;
+      if (amt <= 1) {
+        const baseFactor = baseMin + Math.pow(p, baseExp) * (1 - baseMin);
+        factor = 1 - amt * (1 - baseFactor);
+      } else {
+        const extra = amt - 1;
+        const lo = this.kind === 4 ? Math.max(0.20, baseMin - 0.55 * extra) : baseMin * (1 - 0.85 * extra);
+        const hi = 1 + 0.25 * extra;
+        const exp = baseExp + (this.kind === 1 ? 0.55 : 0.65) * extra;
+        factor = lo + Math.pow(p, exp) * (hi - lo);
+      }
+      return Math.max(minFloor, this.size * factor * 0.5);
     }
     get defaultPressure() { return this.kind === 1 ? 0.85 : (this.kind === 3 || this.kind === 4) ? 0.78 : 1.0; }
 
@@ -266,6 +280,8 @@
       this.strokeAngle += diff * 0.35;
     }
 
+    eyeFor(pt) { return this.eyeTarget ? this.eyeTarget(pt) : pt; }
+
     beginContact(pt, r, p) {
       this.last = null; this.cStart = pt; this.cR = r; this.cP = p;
       this.curPt = pt; this.curR = r; this.curP = p;
@@ -275,12 +291,17 @@
       clearTimeout(this.holdTimer);
       clearTimeout(this.lineTimer);
       this.holdTimer = setTimeout(() => {
-        if (this.pending) { this.pending = false; this.loupe = true; this.eye = this.cStart; if (this.onLoupe) this.onLoupe(true, this.eye); }
+        if (this.pending) {
+          this.pending = false; this.loupe = true;
+          this.eye = this.eyeFor(this.cStart);
+          this.pick(this.eye);
+          if (this.onLoupe) this.onLoupe(true, this.eye);
+        }
       }, HOLD_MS);
     }
     continueContact(pt, r, p) {
       this.curPt = pt; this.curR = r; this.curP = p;
-      if (this.loupe) { this.eye = pt; this.pick(pt); if (this.onLoupe) this.onLoupe(true, pt); return; }
+      if (this.loupe) { this.eye = this.eyeFor(pt); this.pick(this.eye); if (this.onLoupe) this.onLoupe(true, this.eye); return; }
       if (this.pending) {
         const dx = pt.x - this.cStart.x, dy = pt.y - this.cStart.y;
         if (Math.sqrt(dx * dx + dy * dy) * this.scale < 12) return;
@@ -314,7 +335,7 @@
       clearTimeout(this.holdTimer);
       clearTimeout(this.lineTimer); this.lineTimer = 0;
       const wasLoupe = this.loupe;
-      if (wasLoupe) { this.eye = pt; this.pick(pt); }
+      if (wasLoupe) { this.eye = this.eyeFor(pt); this.pick(this.eye); }
       else if (this.lineSnapped) { this.snapToLine(pt, r, p); }
       else {
         if (this.pending) this.addPoint(this.cStart.x, this.cStart.y, this.cR, this.cP);

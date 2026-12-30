@@ -156,6 +156,14 @@ hr{border:0;border-top:1px solid #555;margin:4px 0 12px}
   </select>
   <p class="sub">EDGE</p>
   <select id="edge" aria-label="Brush edge"><option value="0">Hard edge</option><option value="1">Softer edge</option></select>
+  <p class="sub">PRESSURE SIZE</p>
+  <select id="pressureSize" aria-label="Brush size variation on pressure">
+    <option value="0">None (fixed size)</option>
+    <option value="0.5">Subtle</option>
+    <option value="1" selected>Normal</option>
+    <option value="1.5">Strong</option>
+    <option value="2">Dramatic</option>
+  </select>
   <label class="check"><input type="checkbox" id="straightLine" checked> Hold at end of stroke for straight line</label>
   <label class="check"><input type="checkbox" id="twoFingerFill" checked> Two-finger fill: drag two fingers to paint between them</label>
   <div class="row"><button id="painterBtn">Painter</button></div>
@@ -223,8 +231,8 @@ hr{border:0;border-top:1px solid #555;margin:4px 0 12px}
 <div id="floating"></div>
 <input type="file" id="fileIn" accept="image/png" hidden>
 
-<script src="js/engine.js?v=8"></script>
-<script src="js/pickers.js?v=8"></script>
-<script src="js/app.js?v=8"></script>
+<script src="js/engine.js?v=9"></script>
+<script src="js/pickers.js?v=9"></script>
+<script src="js/app.js?v=9"></script>
 </body>
 </html>

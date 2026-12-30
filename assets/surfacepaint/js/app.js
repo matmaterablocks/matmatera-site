@@ -32,7 +32,7 @@
   const KEY = 'surfacepaint.settings.v1';
 
   const S = { brush: { r: 23, g: 23, b: 23 }, bg: { r: 167, g: 162, b: 173 }, sizeIdx: SIZE_OPTS.indexOf(7), opIdx: OP_OPTS.indexOf(100),
-    kind: 0, edge: 0, taper: false, pscale: 1, prevShape: 0, prevScale: 1, straightLine: true, twoFingerFill: true, sliderVer: 2,
+    kind: 0, edge: 0, pressureSize: 1, taper: false, pscale: 1, prevShape: 0, prevScale: 1, straightLine: true, twoFingerFill: true, sliderVer: 2,
     imported: false, dx: 0, dy: 0, panelMin: false };
 
   const paint = new PaintSurface($('paint'));
@@ -67,6 +67,7 @@
     }
     S.sizeIdx = clamp(S.sizeIdx | 0, 0, SIZE_OPTS.length - 1); S.opIdx = clamp(S.opIdx | 0, 0, OP_OPTS.length - 1);
     S.kind = clamp(S.kind | 0, 0, 4);
+    S.pressureSize = [0, 0.5, 1, 1.5, 2].includes(+S.pressureSize) ? +S.pressureSize : 1;
     S.prevShape = clamp(S.prevShape | 0, 0, 2);
     S.prevScale = S.prevScale === 0.6 ? 0.6 : 1;
     S.straightLine = S.straightLine !== false;
@@ -211,19 +212,22 @@
     return paint.rotated ? { x: r.width / 2 - b * s, y: r.height / 2 + a * s } : { x: r.width / 2 + a * s, y: r.height / 2 + b * s };
   }
 
-  // ---------- eyedropper loupe ----------
+  // ---------- eyedropper loupe (samples right at the crosshairs just above your touch) ----------
+  paint.eyeTarget = (touchPt) => {
+    const p = toScreen(touchPt), vh = vp.clientHeight;
+    const baseOffset = 64;
+    const effOffset = p.y > vh - 80 ? baseOffset * clamp((vh - p.y - 8) / 72, 0, 1) : baseOffset;
+    const tp = toPixel({ clientX: vr.left + p.x, clientY: vr.top + Math.max(0, p.y - effOffset) });
+    return { x: clamp(tp.x, 0, Math.max(0, paint.w - 1)), y: clamp(tp.y, 0, Math.max(0, paint.h - 1)) };
+  };
   paint.onLoupe = (on, pt) => {
     const vw = vp.clientWidth, vh = vp.clientHeight;
     ovCtx.clearRect(0, 0, vw, vh);
     if (!on || !pt) return;
     paint.flush();
-    const D = 108, rad = D / 2, R = 14, zoom = D / (2 * R), p = toScreen(pt);
-    const gap = 12;
-    let cx = p.x;
-    let cy = p.y - rad - gap;
-    if (cy - rad < 6) cy = p.y + rad + gap + 2;
-    cx = clamp(cx, rad + 6, Math.max(rad + 6, vw - rad - 6));
-    cy = clamp(cy, rad + 6, Math.max(rad + 6, vh - rad - 6));
+    const D = 104, rad = D / 2, R = 14, zoom = D / (2 * R), sp = toScreen(pt);
+    const cx = clamp(sp.x, rad + 6, Math.max(rad + 6, vw - rad - 6));
+    const cy = clamp(sp.y, rad + 6, Math.max(rad + 6, vh - rad - 6));
 
     const pxX = clamp(Math.floor(pt.x), 0, paint.w - 1) + 0.5;
     const pxY = clamp(Math.floor(pt.y), 0, paint.h - 1) + 0.5;
@@ -458,6 +462,7 @@
   });
   $('shape').addEventListener('change', (e) => setBrushKind(+e.target.value));
   $('edge').addEventListener('change', (e) => { S.edge = paint.edge = +e.target.value; saveSettings(); });
+  $('pressureSize').addEventListener('change', (e) => { S.pressureSize = paint.pressureSize = +e.target.value; saveSettings(); });
   $('straightLine').addEventListener('change', (e) => { S.straightLine = paint.straightLineHold = e.target.checked; saveSettings(); });
   $('twoFingerFill').addEventListener('change', (e) => { S.twoFingerFill = e.target.checked; saveSettings(); });
   $('prevShape').addEventListener('change', (e) => { S.prevShape = clamp(+e.target.value | 0, 0, 2); applyPreviewSettings(); saveSettings(); });
@@ -667,7 +672,7 @@
 
   // Hosted on its own site: work offline, auto-update the installed phone app when a new
   // version is published, and go full screen after the first touch.
-  const APP_CACHE = 'surfacepaint-v8';
+  const APP_CACHE = 'surfacepaint-v9';
   if (!framed) {
     if ('serviceWorker' in navigator) {
       let pendingReload = false;
@@ -723,8 +728,9 @@
   // ---------- start ----------
   async function start(hot) {
     readSettings(hot);
-    paint.kind = S.kind; paint.edge = S.edge; paint.straightLineHold = S.straightLine;
+    paint.kind = S.kind; paint.edge = S.edge; paint.pressureSize = S.pressureSize; paint.straightLineHold = S.straightLine;
     syncBrushTypeUI(); $('edge').value = String(S.edge);
+    $('pressureSize').value = String(S.pressureSize);
     $('straightLine').checked = !!S.straightLine;
     $('twoFingerFill').checked = !!S.twoFingerFill;
     $('prevShape').value = String(S.prevShape);
