@@ -107,7 +107,6 @@ export function around(state, now) {
 }
 // A day ahead without anybody to help: a nurse or a doctor's visit doesn't count, one of us or family does. all: that day's visits.
 export const nobodyOn = (state, day, all, today) => day >= today && !!state.visits.length && !all.some(v => !v.off && (FACE.test(v.who) || ['helper', 'family'].includes(personOf(state, v.who)?.kind)));
-export const moot = (v, all) => !!v.off && all.some(x => !x.off && x.on === v.on && x.who === v.who && x.shift === v.shift); // not coming, yet here that same part of the day anyway: nothing to say
 export const awayOn = (state, day) => state.away.filter(a => a.from && a.from <= day && day <= a.to);
 
 /* ---- pay ---- */
@@ -196,6 +195,17 @@ function onward(state, v, d, next, rest) {
   const onto = l => l.v === v.id && l.d >= d ? { ...l, v: theirs(l.d) ? kept.id : next.id } : l; state.checks = state.checks.map(c => c.lines.some(l => !same(onto(l), l)) ? { ...c, lines: c.lines.map(onto) } : c); // what was paid stays paid
   return { next, kept };
 }
+// Somebody no longer comes on a weekday: from d on, they leave whatever else has them there that part of the day (or the whole day, once nothing regular is left on it):
+// single visits, routines that are only finishing, and days they took over from somebody else. Never an overnight, a monthly visit, or one with something written on it.
+function takeOff(state, who, d, { day, shift }) {
+  const on = k => k >= d && weekday(num(k)) === day, left = state.visits.some(v => v.who === who && v.every === 1 && !v.until && v.shift !== 'night' && v.days.includes(day)), hit = x => x.shift !== 'night' && (!left || x.shift === shift);
+  state.visits = state.visits.filter(v => v.who !== who || v.every || !on(v.date) || !hit(v) || Object.keys(v.marks || {}).length).map(v => {
+    if (!v.every) return v; const ex = { ...v.ex };
+    for (const [k, e] of Object.entries(ex)) if (e.who === who && !e.off && v.who !== who && on(e.on || k) && hit(e)) ex[k] = { ...e, off: 1 };
+    if (v.who === who && v.every === 1 && v.until && v.days.includes(day) && hit(v)) for (let n = Math.max(num(d), num(v.date)); n <= num(v.until); n++) { const k = iso(n), e = ex[k]; if (weekday(n) === day && falls(v, n) && (!e?.who || e.who === who)) ex[k] = e?.who ? { ...e, off: 1 } : { off: 1 }; }
+    return same(ex, v.ex || {}) ? v : { ...v, ex };
+  });
+}
 const LISTS = ['people', 'visits', 'away', 'checks', 'ticks'];
 // What undoes the step from one state to the next: what was there before, and what wasn't. byDay: only single days of routines changed, so only
 // those days are put back, and taking back one Monday doesn't depend on the other Mondays.
@@ -253,7 +263,7 @@ function change(state, op, ours) {
       const was = v.ex[d], given = op.ex ? cleanEx(op.ex.off && was?.who ? { ...was, off: 1 } : op.ex) : null; if (given && !given.off && !given.who) return;
       const ex = asUsual(v, d, given), other = shown(v, d, ex).who !== shown(v, d, was).who, now = { ...v, ex: only(v.ex, d, ex), ...(other ? { marks: only(v.marks, d, nightOnly(v.marks?.[d])) } : {}) }; if (same(ex, was || null)) return;
       state.visits = put(state.visits, now); const s = shown(now, d, ex);
-      note(ex?.off ? 'Not coming' : ex && !was?.off ? 'Changed' : 'Coming', tell(s, s.on) + (s.was ? `, instead of ${named(state, s.was, ours)}` : ''), s.on, v.id + d); return;
+      note(ex?.off ? 'Removed' : ex && !was?.off ? 'Changed' : 'Coming', tell(s, s.on) + (s.was ? `, instead of ${named(state, s.was, ours)}` : ''), s.on, v.id + d); return;
     }
     case 'tick': { // a checkoff is added, or goes from the list. gone: what was checked before keeps its name
       const x = { id: id(op.x?.id), name: tidy(op.x?.name, 24), ...(op.x?.gone ? { gone: 1 } : {}) }, was = state.ticks.find(y => y.id === x.id), here = state.ticks.filter(y => !y.gone && y.id !== x.id);
@@ -290,7 +300,7 @@ function change(state, op, ours) {
       note('Changed', `${tell(got.next)}, from ${dayText(d)} on${got.kept ? `. ${named(state, v.who, ours)} keeps ${daysText(got.kept.days)}` : ''}`, d, got.next.id); return;
     }
     case 'week': { // somebody's regular week, from one day on. parts: some weekdays of a routine get other hours (from), are new (no from), or go (off). A routine of somebody else's in from: they take those days over
-      const who = id(op.who), d0 = date(op.date), live = new Map(), was = JSON.stringify(state.visits); if (!who || !d0) return;
+      const who = id(op.who), d0 = date(op.date), live = new Map(), offs = [], was = JSON.stringify(state.visits); if (!who || !d0) return;
       for (const p of (Array.isArray(op.parts) ? op.parts : []).slice(0, 30)) {
         const from = id(p.from), v = from ? state.visits.find(x => x.id === (live.get(from) || from)) : null, old = from ? null : state.visits.find(x => x.id === id(p.id)); if (from && !v?.every || old?.every) continue;
         const d = v && v.date > d0 ? v.date : d0, next = cleanVisit({ ...(p.off ? v : p.v), id: p.id, who: p.off ? v.who : who, date: d, every: 1, days: p.days, until: p.off ? v.until : '', ex: {}, marks: old?.marks || {} }); if (!next.id || !next.days.length || state.visits.length > 8000) continue;
@@ -299,9 +309,11 @@ function change(state, op, ours) {
         if (!v) { state.visits = put(state.visits, next); continue; }
         const got = onward(state, v, d, next, id(p.rest)); if (!got) continue; if (got.kept) live.set(from, got.kept.id); const own = v.ex?.[d];
         // A single day already given to somebody else, or called off, stays that way: this is about the regular days only.
+        if (p.off && v.who === who) offs.push(...next.days.map(day => ({ day, shift: v.shift })));
         if (!p.off) { if (own && next.days.includes(weekday(num(d))) && own.who !== who && (own.who || v.who === who)) got.next.ex = { ...got.next.ex, [d]: own }; continue; }
         state.visits = state.visits.filter(x => x !== got.next); for (const [k, e] of Object.entries(v.ex || {})) if (k >= d && next.days.includes(weekday(num(k))) && e.who && e.who !== v.who) { const one = cleanVisit({ ...e, id: next.id + k.slice(5).replace('-', ''), date: e.on || k, every: 0, marks: v.marks?.[k] ? { [e.on || k]: v.marks[k] } : {} }); if (one.id) state.visits = put(state.visits, one); }
       }
+      for (const o of offs) takeOff(state, who, d0, o);
       if (JSON.stringify(state.visits) === was) return; const all = state.visits.filter(v => v.who === who && v.every && !v.until).sort((a, b) => a.days[0] - b.days[0]);
       note('Changed', `${named(state, who, ours)}, regular days from ${dayText(d0)} on: ${all.map(v => `${routineText(v)}, ${timeText(v)}`).join('; ') || 'none'}`, d0, who + 'week'); return;
     }

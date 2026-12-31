@@ -12,10 +12,10 @@
 <meta name="theme-color" content="#b4523a">
 <link rel="icon" href="/assets/care/icon-192.png?v=3" type="image/png">
 <link rel="apple-touch-icon" href="/assets/care/icon-180.png?v=3">
-<link rel="modulepreload" href="/assets/care/ops.js?v=5e4f5444">
+<link rel="modulepreload" href="/assets/care/ops.js?v=dfc9445a">
 <link rel="modulepreload" href="/assets/care/faces.js?v=ee93f799">
 <script>
-const BUILD = '96b6b6f1'; window.CARE_BUILD = BUILD; // the page's own fingerprint, from scripts/bust_cache.py
+const BUILD = '32d43520'; window.CARE_BUILD = BUILD; // the page's own fingerprint, from scripts/bust_cache.py
 // Just after an update a first visit can be handed an old script that doesn't fit, and nothing starts: then it's loaded again, three times at most.
 addEventListener('error', () => { const n = +sessionStorage.getItem('care-again') || 0; if (window.CARE_ON || n > 2) return; sessionStorage.setItem('care-again', n + 1); setTimeout(() => window.CARE_ON || location.reload(), 1500 * (n + 1)); }, true);
 // The code is in the link, and it's the grocery list's. A phone that has opened either one remembers it, so the plain address works too.
@@ -84,7 +84,7 @@ h1 { font-size: min(1.6875rem, 6.6vw); line-height: 1.1; font-weight: 600; white
 .visit > span:nth-child(2) { flex: 1; min-width: 0; line-height: 1.24; } .visit b { font-size: 1.1875rem; font-weight: 600; } .visit .t { display: block; font-weight: 500; } .visit small { display: block; font-size: 1rem; color: var(--grey); }
 .visit .t svg { width: 17px; height: 17px; margin-right: 5px; vertical-align: -.16em; }
 .visit.past { opacity: .6; } .visit.now { background: var(--ground); border-top-color: #0000; } .visit.now small { color: inherit; } .visit.now .grey { color: inherit; }
-.visit.off b, .visit.off .t { text-decoration: line-through; text-decoration-thickness: 2px; color: var(--grey); font-weight: 400; } .visit.off .face { filter: grayscale(1); opacity: .5; }
+
 /* a day with nobody: loud on purpose, so it can't be missed */
 .bare { --hot: #ff8a4c; box-shadow: 0 0 0 3px var(--hot); } .bare > header, .alarm { background: var(--hot); color: #351000; } .bare > header { border-radius: 16px 16px 0 0; } .bare > header .grey { color: inherit; } .bare .plus { color: #351000; } .bare .plus svg { background: #ffd9c2; }
 .alarm { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 2px 15px 14px; } .alarm:last-child { border-radius: 0 0 16px 16px; } .alarm > svg { width: 72px; height: 72px; flex: none; } .alarm > span { flex: 1; min-width: 8rem; line-height: 1.2; } .alarm b { display: block; font-size: 1.5rem; font-weight: 700; } .alarm small { font-size: 1.0625rem; }
@@ -167,8 +167,7 @@ textarea.field { height: auto; min-height: 66px; padding: 9px 13px; font: inheri
 .row { position: relative; display: flex; touch-action: pan-y; border-top: 2px dotted var(--rule); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } .row:last-child, .row:last-child .visit { border-radius: 0 0 18px 18px; } .row .visit { border-top: 0; background: var(--paper); } .row .visit.now { background: var(--ground); } .list .row { border-top: 2px dotted var(--rule); }
 .star { position: absolute; right: 2px; top: 0; bottom: 0; width: 50px; display: grid; place-items: center; color: light-dark(#8a9196, #87939a); } .star svg { width: 27px; height: 27px; } .star:active { scale: .8; } .row:has(.star) .visit { padding-right: 52px; }
 .visit .late { color: var(--red); font-weight: 500; } .visit.now .late { color: inherit; font-weight: 600; } .visit .said { color: var(--ink); }
-.visit.off { min-height: 50px; padding-top: 5px; padding-bottom: 5px; } .visit.off .face { width: 34px; height: 34px; margin: 0 7px; } .visit.off .t { display: none; }
-/* swiped left: not coming that day */
+/* swiped left: off that day */
 .day { overflow: clip; } .under { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; padding-right: 16px; background: var(--ground); font-weight: 600; transition: background .15s, color .15s; } .row:last-child .under { border-radius: 0 0 18px 18px; } .under.far { background: var(--go); color: var(--go-ink); } .slid .visit, .slid .star { z-index: 1; } .slid .star { opacity: 0; } .slid.back .visit { transition: transform .18s ease-out; }
 /* held: it lifts, and another card lights up when they can trade */
 .row.held .visit { opacity: .35; } .ghost { position: fixed; z-index: 5; pointer-events: none; margin: 0; border: 0; border-radius: 16px; background: var(--paper); box-shadow: 0 12px 28px 4px rgb(0 0 0 / .35); overflow: hidden; } .ghost .visit { background: none; } .ghost.chip { width: 68px; height: 68px; padding: 4px; border-radius: 50%; } .ghost.chip .face { display: block; width: 60px; height: 60px; margin: 0; } .ghost.settle { opacity: 0; transition: opacity .18s ease-out; } .row.over { z-index: 1; box-shadow: 0 0 0 4px var(--go); border-radius: 12px; } .row.over .visit { background: light-dark(var(--f), var(--n)); }
@@ -286,10 +285,10 @@ textarea.field { height: auto; min-height: 66px; padding: 9px 13px; font: inheri
   </div>
   <button class="solid">Save</button>
 </form></dialog>
-<dialog id="set" aria-labelledby="s-t"><div class="who"><span id="s-face"></span><h2 id="s-t" tabindex="-1" autofocus></h2><button class="link grey" id="me-too">Wrong face?</button></div><div class="rows"><a id="text"></a><button id="alerts">Alerts on this phone<b></b></button><button id="sounds">Sounds<b></b></button><a id="shop">Open the grocery list</a></div><h3>Recent changes</h3><ul class="log" id="log"></ul><button class="link" id="log-all">Show more</button><h3>Quick ways</h3><p class="grey" style="padding:4px 0 10px">Swipe a visit left: not coming that day. Press and hold it: someone else, or late. Hold and drag it onto another: the two trade places. Pay has a check for each helper.</p></dialog>
+<dialog id="set" aria-labelledby="s-t"><div class="who"><span id="s-face"></span><h2 id="s-t" tabindex="-1" autofocus></h2><button class="link grey" id="me-too">Wrong face?</button></div><div class="rows"><a id="text"></a><button id="alerts">Alerts on this phone<b></b></button><button id="sounds">Sounds<b></b></button><a id="shop">Open the grocery list</a></div><h3>Recent changes</h3><ul class="log" id="log"></ul><button class="link" id="log-all">Show more</button><h3>Quick ways</h3><p class="grey" style="padding:4px 0 10px">Swipe a visit left to take it off that day. Press and hold it: someone else, or late. Hold and drag it onto another: the two trade places. Pay has a check for each helper.</p></dialog>
 <dialog id="who" aria-labelledby="who-t"><h2 id="who-t" class="center">Which one are you?</h2><div class="pick" id="pick"></div></dialog>
 <dialog id="bell-box" class="center" aria-labelledby="bell-t"><div id="bell-pic"></div><h2 id="bell-t">Should this phone ring too?</h2><p id="bell-p" style="margin-top:8px"></p><button class="solid" id="bell-yes"></button><button class="link" id="bell-no" style="width:100%;justify-content:center">No thanks</button></dialog>
 <dialog id="ask" class="center" aria-labelledby="ask-t"><form method="dialog"><h2 id="ask-t"></h2><p id="ask-p" style="margin-top:8px"></p><button class="solid" value="yes" id="ask-yes"></button><button class="link" value="" style="width:100%;justify-content:center">Cancel</button></form></dialog>
-<script type="module" src="/assets/care/care.js?v=4de1a664"></script>
+<script type="module" src="/assets/care/care.js?v=a9438e6c"></script>
 </body>
 </html>
